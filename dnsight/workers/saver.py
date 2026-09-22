@@ -349,6 +349,13 @@ def calculate_storage_score(specs: Dict[str, str]) -> Optional[float]:
         elif target_unit == 'dwpd':
             return num
         return num
+    
+    def find_key_containing(*substrings):
+        for key in specs.keys():
+            key_lower = key.lower()
+            if any(sub in key_lower for sub in substrings):
+                return key
+        return None
 
     capacity = get_value(ATTR_STORAGE_CAPACITY, 'GB')
     read = get_value(ATTR_STORAGE_READ, 'MBps')
@@ -356,12 +363,16 @@ def calculate_storage_score(specs: Dict[str, str]) -> Optional[float]:
     tbw_raw = get_value(ATTR_STORAGE_TBW, 'TB')
     dwpd_raw = get_value(ATTR_STORAGE_DWPD, 'dwpd')
 
-    # Поиск гарантии по нескольким возможным ключам
+    # Поиск гарантии (гибко)
     warranty_raw = None
-    for key in [ATTR_STORAGE_WARRANTY, ATTR_STORAGE_WARRANTY_ALT, ATTR_STORAGE_WARRANTY_ALT2]:
-        if key in specs:
-            warranty_raw = specs[key]
-            break
+    warranty_key = find_key_containing("гарантия")
+    if warranty_key:
+        warranty_raw = specs[warranty_key]
+    else:
+        # Если нет "гарантия", ищем "срок эксплуатации" или "срок службы"
+        service_key = find_key_containing("срок эксплуатации", "срок службы")
+        if service_key:
+            warranty_raw = specs[service_key]
 
     tbw = tbw_raw
     dwpd = dwpd_raw
@@ -395,7 +406,7 @@ def calculate_storage_score(specs: Dict[str, str]) -> Optional[float]:
         logger.warning(f"Недостаточно данных для Storage: capacity={capacity}, read={read}, write={write}, tbw={tbw}, dwpd={dwpd}")
         return None
 
-    score = capacity * read * write * tbw * dwpd
+    score = (capacity * read * write * tbw * dwpd) ** (1 / 3)
     logger.info(f"Вычислен скор для Storage: {score:.2f} (capacity={capacity} GB, read={read} MB/s, write={write} MB/s, tbw={tbw} TB, dwpd={dwpd})")
     return score
 
