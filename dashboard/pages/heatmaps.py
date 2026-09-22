@@ -12,7 +12,7 @@ from dnsight.core.models import ProductType, Model, Product, Attribute, Attribut
 from dashboard.utils import normalize_matrix, get_last_score, get_last_benefit, get_delta_ratio
 from dnsight.services.component_service import ComponentService
 from dnsight.services.heatmap_service import HeatmapService
-from dnsight.config.settings import GPU_TARGET_MULTIPLIER, CACHE_TTL, TDP_PHASE_RATIO
+from dnsight.config.settings import GPU_TARGET_MULTIPLIER, CACHE_TTL, PHASE_TDP_RATIO, TDP_PHASE_RATIO
 
 
 # --- Функции получения компонентов (без кэширования, но с сортировкой) ---
@@ -126,7 +126,7 @@ def compute_heatmap_combined(db: Session):
     _, _, optimal_mat = res_optimal
     if benefit_mat is None or optimal_mat is None:
         return None, None, None
-    combined = [[(benefit_mat[i][j] * optimal_mat[i][j]) ** 0.5 for j in range(len(gpu_names))] for i in range(len(cpu_names))]
+    combined = [[benefit_mat[i][j] * optimal_mat[i][j] for j in range(len(gpu_names))] for i in range(len(cpu_names))]
     return cpu_names, gpu_names, combined
 
 
@@ -166,6 +166,9 @@ def compute_heatmap_power(db: Session):
             row = [None] * len(mbs)
             matrix.append(row)
             continue
+
+        required_phases = tdp / TDP_PHASE_RATIO
+
         for mb in mbs:
             if cpu["socket"] != mb["socket"]:
                 row.append(None)
@@ -174,12 +177,11 @@ def compute_heatmap_power(db: Session):
             if phase == 0:
                 row.append(None)
                 continue
-            diff = abs((tdp / TDP_PHASE_RATIO - phase) ** 0.5)
-            if diff == 0:
-                val = 1
-            else:
-                val = (1.0 / diff) ** 0.5
-            row.append(val)
+
+            supplied_tdp = phase * PHASE_TDP_RATIO
+            diff = supplied_tdp / required_phases
+
+            row.append(diff)
         matrix.append(row)
     return cpu_names, mb_names, matrix
 
@@ -203,7 +205,7 @@ def compute_heatmap_combined_cpu_mb(db: Session):
             if b is None or p is None:
                 row.append(None)
             else:
-                row.append((b * p) ** 0.5)
+                row.append(b * p)
         combined.append(row)
     return cpu_names, mb_names, combined
 
@@ -217,13 +219,7 @@ def render(db: Session):
         future_cpu = executor.submit(get_cpu_components, db)
         future_gpu = executor.submit(get_gpu_components, db)
         future_mb = executor.submit(get_mb_components, db)
-        # Ждём завершения, чтобы компоненты оказались в кэше (они не кэшируются,
-        # но их загрузка запустится параллельно с вычислениями ниже)
-        # Однако мы не будем явно ждать, так как вычисления всё равно будут использовать
-        # get_cpu_components и т.д., которые могут уже быть в процессе загрузки.
-        # Просто запускаем и не ждём, чтобы не блокировать отрисовку.
-        # Но для уверенности можно сохранить объекты future, чтобы они не были собраны сборщиком мусора.
-        pass  # Загрузка начнётся, но мы не блокируем
+        pass
 
     tabs = st.tabs([
         "📊 Benefit CPU × GPU",
@@ -266,7 +262,7 @@ def render(db: Session):
             norm_mat = normalize_matrix(raw_mat)
             fig = px.imshow(norm_mat, x=gpu_names, y=cpu_names,
                             labels=dict(x="GPU (чип)", y="CPU (модель)", color="Кривая (норм.)"),
-                            title="Тепловая карта: √(Benefit × Оптимальность)",
+                            title="Тепловая карта: Benefit × Оптимальность",
                             color_continuous_scale="Plasma", aspect="auto", height=4800)
             st.plotly_chart(fig, width='stretch')
 
@@ -289,8 +285,8 @@ def render(db: Session):
         else:
             norm_mat = normalize_matrix(raw_mat)
             fig = px.imshow(norm_mat, x=mb_names, y=cpu_names,
-                            labels=dict(x="Motherboard", y="CPU (модель)", color="Power (норм.)"),
-                            title="Тепловая карта: √(1/|TDP/10.58 - Phase|)",
+                            labels=dict(x="Motherboard", y="CPU (модель)", color="Запас мощности (норм.)"),
+                            title="Тепловая карта: (Phase * PHASE_TDP_RATIO) / (TDP / TDP_PHASE_RATIO)",
                             color_continuous_scale="Plasma", aspect="auto", height=4800)
             st.plotly_chart(fig, width='stretch')
 
@@ -302,6 +298,6 @@ def render(db: Session):
             norm_mat = normalize_matrix(raw_mat)
             fig = px.imshow(norm_mat, x=mb_names, y=cpu_names,
                             labels=dict(x="Motherboard", y="CPU (модель)", color="Кривая (норм.)"),
-                            title="Тепловая карта: √(Benefit_CPU_MB × Power_CPU_MB)",
+                            title="Тепловая карта: Benefit_CPU_MB × Power_CPU_MB",
                             color_continuous_scale="Plasma", aspect="auto", height=4800)
             st.plotly_chart(fig, width='stretch')
