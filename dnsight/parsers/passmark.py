@@ -32,11 +32,11 @@ class PassMarkParser:
             options.add_argument('--headless')
         options.add_argument('--no-sandbox')
         options.add_argument('--disable-dev-shm-usage')
-        self.driver = uc.Chrome(version_main=149, options=options)
+        self.driver = uc.Chrome(options=options)
         self.driver.set_page_load_timeout(REQUEST_TIMEOUT)
         time.sleep(5)
         self.driver.switch_to.window(self.driver.current_window_handle)
-        logger.info("Инициализирован ChromeDriver для PassMark (версия 148)")
+        logger.info("Инициализирован ChromeDriver для PassMark")
         return self.driver
 
     def _search_cpu(self, model_name: str) -> Optional[float]:
