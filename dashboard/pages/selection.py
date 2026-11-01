@@ -75,7 +75,7 @@ def render(db: Session):
                 for gpu_name, gpu_score, gpu_benefit, gpu_product_id in gpus:
                     if gpu_score is None:
                         continue
-                    price = get_last_price(db, gpu_product_id) if gpu_product_id else 0
+                    price = get_last_price(db, gpu_product_id) or 0
                     deviation = abs(gpu_score - target_gpu_score) / target_gpu_score if target_gpu_score > 0 else 999
                     gpu_data.append({
                         "Model Name": gpu_name,
@@ -150,7 +150,7 @@ def render(db: Session):
                 if cpu_score is None:
                     continue
                 if cpu_socket == socket:
-                    price = get_last_price(db, cpu_product_id) if cpu_product_id else 0
+                    price = get_last_price(db, cpu_product_id) or 0
                     compatible_cpu.append({
                         "Model Name": cpu_name,
                         "Score": cpu_score or 0,
@@ -181,7 +181,7 @@ def render(db: Session):
             compatible_mb = []
             for mb_name, mb_socket, mb_benefit, mb_product_id in mbs:
                 if mb_socket == socket:
-                    price = get_last_price(db, mb_product_id) if mb_product_id else 0
+                    price = get_last_price(db, mb_product_id) or 0
                     compatible_mb.append({
                         "Model Name": mb_name,
                         "Price (RUB)": price,
