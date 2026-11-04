@@ -4,10 +4,11 @@ from ..core.models import ProductType, Product, Model, ModelScore, AttributeValu
 from ..core.logging import get_logger
 from ..workers.saver import (
     calculate_motherboard_score, calculate_ram_score,
-    calculate_psu_score, calculate_storage_score
+    calculate_psu_score, calculate_storage_score,
+    calculate_case_score, calculate_cooler_score
 )
 from ..calculators.benefit import update_benefit_for_product
-from ..config.attributes import ATTR_MODEL
+from ..config.attributes import ATTR_MODEL, ATTR_CPU_TDP, ATTR_GPU_CHIP
 from datetime import datetime
 import time
 from datetime import timedelta
@@ -22,6 +23,8 @@ def recalculate_scores(status=None, progress_bar=None, text_callback=None):
             ("RAM", calculate_ram_score),
             ("PSU", calculate_psu_score),
             ("Storage", calculate_storage_score),
+            ("Case", calculate_case_score),
+            ("Cooler", calculate_cooler_score),
         ]
         total_types = len(type_functions)
         start_time = time.time()
@@ -66,7 +69,18 @@ def recalculate_scores(status=None, progress_bar=None, text_callback=None):
                 # Получаем характеристики продукта
                 attrs = db.query(AttributeValue).filter_by(product_id=product.id).all()
                 specs = {av.attribute.name: av.raw_value for av in attrs}
-                score = calc_func(specs)
+                
+                # Для PSU вычисляем target_watt на основе TDP CPU и GPU
+                if type_name == "PSU":
+                    # Получаем TDP CPU и GPU из БД для расчёта target_watt
+                    cpu_tdp = 0
+                    gpu_tdp = 0
+                    # Можно добавить логику получения TDP из БД, пока используем дефолт
+                    target_watt = 600  # дефолт, можно улучшить
+                    score = calc_func(specs, target_watt=target_watt)
+                else:
+                    score = calc_func(specs)
+                
                 if score is None:
                     continue
 

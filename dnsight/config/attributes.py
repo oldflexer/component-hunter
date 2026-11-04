@@ -17,6 +17,8 @@ ATTR_MB_FREQ = "Максимальная частота памяти (JEDEC / б
 ATTR_MB_MAX_RAM = "Максимальный объем памяти"
 ATTR_MB_SLOTS = "Количество слотов памяти"
 ATTR_MB_CHANNELS = "Количество каналов памяти"
+ATTR_MB_M2_SLOTS = "Количество разъемов M.2"
+ATTR_MB_LAN_SPEED = "Скорость сетевого адаптера"
 
 # RAM
 ATTR_RAM_TOTAL = "Суммарный объем памяти всего комплекта"
@@ -25,6 +27,7 @@ ATTR_RAM_ECC = "ECC-память"
 ATTR_RAM_FREQ = "Тактовая частота"
 ATTR_RAM_CAS = "CAS Latency (CL)"
 ATTR_RAM_HEATSINK = "Наличие радиатора"
+ATTR_RAM_CHANNELS = "Количество каналов памяти"
 
 # PSU
 ATTR_PSU_POWER = "Мощность (номинал)"
@@ -40,6 +43,18 @@ ATTR_STORAGE_READ = "Максимальная скорость последов�
 ATTR_STORAGE_WRITE = "Максимальная скорость последовательной записи"
 ATTR_STORAGE_TBW = "Максимальный ресурс записи (TBW)"
 ATTR_STORAGE_DWPD = "DWPD"
+ATTR_STORAGE_INTERFACE = "Интерфейс"
 ATTR_STORAGE_WARRANTY = "Гарантия продавца"
 ATTR_STORAGE_WARRANTY_ALT = "Гарантия продавца / производителя"
 ATTR_STORAGE_WARRANTY_ALT2 = "Гарантия"
+
+# Case
+ATTR_CASE_FORM_FACTOR = "Форм-фактор"
+ATTR_CASE_GPU_LENGTH = "Максимальная длина видеокарты"
+ATTR_CASE_CPU_COOLER_HEIGHT = "Максимальная высота кулера CPU"
+ATTR_CASE_FANS = "Количество вентиляторов"
+
+# Cooler
+ATTR_COOLER_TDP = "TDP обработки"
+ATTR_COOLER_TYPE = "Тип охлаждения"
+ATTR_COOLER_NOISE = "Уровень шума"

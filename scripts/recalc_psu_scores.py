@@ -26,7 +26,7 @@ def recalc_psu_scores():
         attrs = db.query(AttributeValue).filter_by(product_id=prod.id).all()
         specs = {av.attribute.name: av.raw_value for av in attrs}
 
-        score = calculate_psu_score(specs)
+        score = calculate_psu_score(specs, target_watt=600)
         if score is None:
             print(f"⚠️ Пропускаем {prod.name} – не удалось вычислить скор")
             continue
