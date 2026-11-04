@@ -54,7 +54,7 @@ def recalc_psu_scores():
                 model_id=model.id,
                 score=score,
                 source="psu_formula",
-                updated_at=datetime.utcnow()
+                updated_at=datetime.now(timezone.utc)
             )
             db.add(new_score)
             print(f"✅ Обновлён скор {score:.2f} для {model.name}")
@@ -65,5 +65,5 @@ def recalc_psu_scores():
 
 
 if __name__ == "__main__":
-    from datetime import datetime
+    from datetime import datetime, timezone
     recalc_psu_scores()

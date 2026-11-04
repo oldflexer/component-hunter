@@ -5,6 +5,8 @@ from dnsight.core.models import ProductType, Model, Product, Attribute, Attribut
 from dnsight.components.cpu import CPUComponent
 from dnsight.components.gpu import GPUComponent
 from dnsight.components.motherboard import MotherboardComponent
+from dnsight.components.case import CaseComponent
+from dnsight.components.cooler import CoolerComponent
 from dnsight.config.settings import ComponentType
 from dnsight.config.attributes import ATTR_MODEL
 from dashboard.utils import get_last_score, get_last_benefit, get_delta_ratio
@@ -61,4 +63,38 @@ class ComponentService:
             if not name:
                 name = attrs.get(ATTR_MODEL, prod.name)
             components.append(MotherboardComponent(self.db, prod.id, name, prod.model_id))
+        return components
+
+    def get_case_components(self) -> List[CaseComponent]:
+        products = self.get_products_by_type(ComponentType.CASE)
+        components = []
+        for prod in products:
+            score = get_last_score(self.db, prod.model_id) if prod.model_id else None
+            if score is not None:
+                attrs = {av.attribute.name: av.raw_value for av in self.db.query(AttributeValue).filter_by(product_id=prod.id).all()}
+                name = None
+                if prod.model_id:
+                    model = self.db.query(Model).filter_by(id=prod.model_id).first()
+                    if model:
+                        name = model.name
+                if not name:
+                    name = attrs.get(ATTR_MODEL, prod.name)
+                components.append(CaseComponent(self.db, prod.id, name, prod.model_id))
+        return components
+
+    def get_cooler_components(self) -> List[CoolerComponent]:
+        products = self.get_products_by_type(ComponentType.COOLER)
+        components = []
+        for prod in products:
+            score = get_last_score(self.db, prod.model_id) if prod.model_id else None
+            if score is not None:
+                attrs = {av.attribute.name: av.raw_value for av in self.db.query(AttributeValue).filter_by(product_id=prod.id).all()}
+                name = None
+                if prod.model_id:
+                    model = self.db.query(Model).filter_by(id=prod.model_id).first()
+                    if model:
+                        name = model.name
+                if not name:
+                    name = attrs.get(ATTR_MODEL, prod.name)
+                components.append(CoolerComponent(self.db, prod.id, name, prod.model_id))
         return components

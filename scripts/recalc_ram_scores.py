@@ -1,7 +1,7 @@
 # scripts/recalc_ram_scores.py
 import sys
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timezone
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
@@ -50,7 +50,7 @@ def recalc_ram_scores():
                 model_id=model.id,
                 score=score,
                 source="ram_formula",
-                updated_at=datetime.utcnow()
+                updated_at=datetime.now(timezone.utc)
             )
             db.add(new_score)
             print(f"✅ Обновлён скор {score:.2f} для {model.name}")
