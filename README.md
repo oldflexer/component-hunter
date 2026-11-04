@@ -12,7 +12,7 @@ DNSight — инструмент для автоматического сбор�
 - Исторические данные: отслеживание динамики цен, скоров и выгодности во времени.
 - Визуализация: интерактивные графики на Streamlit (Plotly).
 - Конфигуратор ПК: подбор компонентов с максимальным Benefit под заданный бюджет.
-- Гибкая БД: отдельные таблицы для каждого типа компонентов, полиморфные истории, поддержка миграций через Alembic.
+- Гибкая БД: отдельные таблицы для каждого типа компонентов, полиморфные истории, поддержка миграций через SQLAlchemy.
 - Автоматическое обновление: по расписанию (APScheduler или cron).
 
 ## Технологии
@@ -20,76 +20,103 @@ DNSight — инструмент для автоматического сбор�
 - Язык: Python 3.10+
 - База данных: SQLite (возможен переход на PostgreSQL)
 - ORM: SQLAlchemy 2.0
-- Миграции: Alembic
-- Парсинг: requests, BeautifulSoup4, cloudscraper (опционально)
+- Парсинг: requests, BeautifulSoup4, undetected-chromedriver, Selenium
 - Веб-интерфейс: Streamlit, Plotly
 - Планировщик: APScheduler
 
 ## Структура проекта
 
-dnsight/
-├── dnsight/
-│   ├── core/                 # БД, модели, конфиг
-│   ├── parsers/              # DNS и PassMark парсеры
-│   ├── calculators/          # benefit и метрики
-│   ├── workers/              # обновление данных (updater + scheduler)
-│   └── cli/                  # консольные команды
-├── streamlit/                # дашборд и конфигуратор
-│   ├── dashboard.py
-│   └── pages/
-├── scripts/                  # вспомогательные скрипты (seed data)
-├── data/                     # кэш, CSV-дампы
-├── logs/                     # логи парсинга
-├── migrations/               # Alembic миграции
+```
+component-hunter/
+├── dnsight/                 # Основной пакет
+│   ├── config/              # Конфигурация (settings.py, attributes.py)
+│   ├── calculators/         # Нормализация и расчёт benefit
+│   ├── components/          # Компоненты (CPU, GPU, Motherboard, Case, Cooler)
+│   ├── core/                # БД, модели, логирование
+│   ├── parsers/             # DNS и PassMark парсеры
+│   ├── services/            # Сервисы для дашборда
+│   └── workers/             # Фоновые задачи (recalc, saver, update_passmark)
+├── dashboard/               # Streamlit дашборд
+│   ├── pages/               # Страницы дашборда
+│   └── utils.py             # Утилиты для дашборда
+├── scripts/                 # Вспомогательные скрипты (пересчёт скоров, анализ)
+├── docs/                    # Документация
+├── logs/                    # Логи парсинга
 ├── requirements.txt
-├── run_updater.py            # точка входа для фонового обновления
+├── app.py                   # Точка входа Streamlit
+├── run_parser.py            # Точка входа для парсинга DNS
 └── README.md
+```
 
 ## Установка и запуск
 
 1. Клонировать репозиторий:
+   ```bash
    git clone https://github.com/yourusername/dnsight.git
    cd dnsight
+   ```
 
 2. Создать виртуальное окружение:
+   ```bash
    python -m venv venv
    source venv/bin/activate      # Linux/Mac
    venv\Scripts\activate         # Windows
+   ```
 
 3. Установить зависимости:
+   ```bash
    pip install -r requirements.txt
+   ```
 
 4. Настроить переменные окружения:
-   скопировать .env.example в .env и при необходимости указать прокси или URL БД.
+   скопировать `.env.example` в `.env` и при необходимости указать прокси или URL БД.
 
-5. Инициализировать базу данных и применить миграции:
-   alembic upgrade head
+5. Инициализировать базу данных:
+   ```bash
+   python -c "from dnsight.core.database import init_db; init_db()"
+   ```
 
-6. Заполнить справочники (типы компонентов, маппинг характеристик):
-   python scripts/seed_data.py
+6. Запустить парсинг DNS (пример):
+   ```bash
+   python run_parser.py
+   ```
 
-7. Запустить обновление данных (вручную или в фоне):
-   python run_updater.py --once      # однократно
-   python run_updater.py             # запуск с планировщиком (каждые 6 часов)
+7. Запустить обновление PassMark:
+   ```bash
+   python -m dnsight.workers.update_passmark
+   ```
 
-8. Запустить веб-дашборд:
-   streamlit run streamlit/dashboard.py
+8. Запустить пересчёт скоров:
+   ```bash
+   python -m dnsight.workers.recalc
+   ```
+
+9. Запустить веб-дашборд:
+   ```bash
+   streamlit run app.py
+   ```
 
 Дашборд будет доступен по адресу http://localhost:8501.
 
 ## Основные команды CLI
 
-- python -m dnsight.cli init — инициализация БД (создание таблиц)
-- python -m dnsight.cli add-component --type cpu --name "Intel i5-12400" --url ... — добавить компонент вручную
-- python -m dnsight.cli update --type cpu — запустить обновление для конкретного типа
+- `python -c "from dnsight.core.database import init_db; init_db()"` — инициализация БД (создание таблиц)
+- `python run_parser.py` — запуск парсера DNS
+- `python -m dnsight.workers.update_passmark` — обновление скоров PassMark
+- `python -m dnsight.workers.recalc` — пересчёт скоров по формулам
+- `python scripts/recalc_mb_scores.py` — пересчёт скоров материнских плат
+- `python scripts/recalc_ram_scores.py` — пересчёт скоров памяти
+- `python scripts/recalc_psu_scores.py` — пересчёт скоров блоков питания
+- `python scripts/recalc_benefit_for_types.py` — пересчёт Benefit
 
 ## Примеры использования
 
 Дашборд:
-- Главная страница: выбор типа компонента, просмотр текущей цены, скоры, Benefit.
+- Главная страница: выбор типа компонента, просмотр текущей цены, скоров, Benefit.
 - Графики истории: изменение цены, скоров и Benefit за время.
 - Топ-10: компоненты с максимальным Benefit на текущий момент.
 - Конфигуратор: задайте бюджет, получите список оптимальных деталей.
+- Тепловые карты: совместимость CPU/GPU, CPU/MB, power matching.
 
 Конфигуратор (первая версия):
 1. Выберите целевое назначение (игры, работа, универсал).
@@ -100,13 +127,14 @@ dnsight/
 
 Добавление нового типа компонента:
 - Создать новую таблицу в models.py (например, NVMeComponents).
-- Добавить запись в component_types.
+- Добавить запись в product_types.
 - Заполнить column_spec_mapping для характеристик.
 - Обновить парсер DNS, добавив обработку нового типа.
-- Создать миграцию Alembic: alembic revision --autogenerate -m "add nvme"
 
 Запуск тестов (если будут):
+```bash
 pytest tests/
+```
 
 ## Планы по развитию
 
