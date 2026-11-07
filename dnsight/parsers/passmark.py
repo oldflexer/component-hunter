@@ -11,6 +11,7 @@ from bs4 import BeautifulSoup
 
 from ..config.settings import REQUEST_TIMEOUT
 from ..core.logging import get_logger
+from ..utils.chrome_version import detect_chrome_version
 
 logger = get_logger("passmark", "logs/passmark.log", mode='w')
 
@@ -32,7 +33,7 @@ class PassMarkParser:
             options.add_argument('--headless')
         options.add_argument('--no-sandbox')
         options.add_argument('--disable-dev-shm-usage')
-        self.driver = uc.Chrome(options=options)
+        self.driver = uc.Chrome(options=options, version_main=detect_chrome_version())
         self.driver.set_page_load_timeout(REQUEST_TIMEOUT)
         time.sleep(5)
         self.driver.switch_to.window(self.driver.current_window_handle)
