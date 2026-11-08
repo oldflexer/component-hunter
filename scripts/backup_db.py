@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""
+Скрипт автоматического бэкапа базы данных SQLite.
+Создаёт копию БД с временной меткой, хранит последние 3 бэкапа.
+"""
+
+import shutil
+import os
+import sqlite3
+import logging
+from datetime import datetime
+from pathlib import Path
+
+# Конфигурация
+DB_PATH = Path(__file__).parent.parent / "dnsight.db"
+BACKUP_DIR = Path(__file__).parent.parent / "backups"
+MAX_BACKUPS = 3
+LOG_FILE = Path(__file__).parent.parent / "logs" / "backup.log"
+
+# Настройка логирования
+LOG_FILE.parent.mkdir(exist_ok=True)
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(levelname)s - %(message)s",
+    handlers=[
+        logging.FileHandler(LOG_FILE, encoding="utf-8"),
+        logging.StreamHandler()
+    ]
+)
+logger = logging.getLogger(__name__)
+
+
+def check_db_integrity(db_path: Path) -> bool:
+    """Проверка целостности базы данных через PRAGMA integrity_check."""
+    try:
+        conn = sqlite3.connect(db_path)
+        cursor = conn.cursor()
+        cursor.execute("PRAGMA integrity_check")
+        result = cursor.fetchone()
+        conn.close()
+        if result and result[0] == "ok":
+            logger.info("Проверка целостности БД: OK")
+            return True
+        else:
+            logger.error(f"Проверка целостности БД провалена: {result}")
+            return False
+    except Exception as e:
+        logger.error(f"Ошибка при проверке целостности БД: {e}")
+        return False
+
+
+def get_existing_backups() -> list[Path]:
+    """Получить список существующих бэкапов, отсортированных по времени (новые первые)."""
+    backups = list(BACKUP_DIR.glob("dnsight_*.db"))
+    backups.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+    return backups
+
+
+def rotate_backups():
+    """Удалить старые бэкапы, оставив только MAX_BACKUPS последних."""
+    backups = get_existing_backups()
+    if len(backups) > MAX_BACKUPS:
+        for old_backup in backups[MAX_BACKUPS:]:
+            try:
+                old_backup.unlink()
+                logger.info(f"Удалён старый бэкап: {old_backup.name}")
+            except Exception as e:
+                logger.error(f"Ошибка при удалении бэкапа {old_backup.name}: {e}")
+
+
+def create_backup() -> bool:
+    """Создать бэкап базы данных."""
+    if not DB_PATH.exists():
+        logger.error(f"Файл БД не найден: {DB_PATH}")
+        return False
+
+    # Проверка целостности перед бэкапом
+    if not check_db_integrity(DB_PATH):
+        logger.warning("Бэкап не создан из-за ошибки целостности БД")
+        return False
+
+    # Создание имени файла с timestamp
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    backup_name = f"dnsight_{timestamp}.db"
+    backup_path = BACKUP_DIR / backup_name
+
+    try:
+        # Копирование файла
+        shutil.copy2(DB_PATH, backup_path)
+        size_mb = backup_path.stat().st_size / (1024 * 1024)
+        logger.info(f"Бэкап создан: {backup_name} ({size_mb:.2f} MB)")
+
+        # Ротация старых бэкапов
+        rotate_backups()
+
+        return True
+    except Exception as e:
+        logger.error(f"Ошибка при создании бэкапа: {e}")
+        return False
+
+
+def main():
+    """Точка входа для запуска из командной строки или планировщика."""
+    logger.info("=" * 50)
+    logger.info("Запуск бэкапа базы данных")
+    logger.info("=" * 50)
+
+    BACKUP_DIR.mkdir(exist_ok=True)
+
+    success = create_backup()
+
+    if success:
+        logger.info("Бэкап завершён успешно")
+    else:
+        logger.error("Бэкап завершён с ошибкой")
+
+    logger.info("=" * 50)
+
+
+if __name__ == "__main__":
+    main()

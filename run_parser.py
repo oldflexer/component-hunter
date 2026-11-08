@@ -1,33 +1,20 @@
 import time
 import logging
 import asyncio
-from dnsight.core.database import init_db, get_db
+from dnsight.core.database import init_db, get_db, get_setting_json
 from dnsight.parsers.dns import DNSParser
 from dnsight.workers.saver import save_product_and_attributes
-from dnsight.config.settings import DNS_CATEGORIES
+from dnsight.config.settings import DNS_CATEGORIES, CATEGORY_MAPPING as CATEGORY_TO_TYPE
 import os
 from dnsight.core.logging import setup_logging
+
+# Импорт функции бэкапа
+from scripts.backup_db import create_backup
 
 os.makedirs("logs", exist_ok=True)
 setup_logging(level=logging.INFO, log_file="logs/parser.log", mode='w')
 
 logger = logging.getLogger(__name__)
-
-CATEGORY_TO_TYPE = {
-    "cpu": "CPU",
-    "gpu": "GPU",
-    "motherboard": "Motherboard",
-    "ram_dimm": "RAM",
-    "ram_sodimm": "RAM",
-    "psu": "PSU",
-    "case": "Case",
-    "cooler": "Cooler",
-    "lcs": "Cooler",
-    "ssd": "Storage",
-    "ssdm2": "Storage",
-    "hdd35": "Storage",
-    "hdd25": "Storage",
-}
 
 def parse_and_save_category(parser, db, category_key: str, max_pages: int = 1, max_items: int = 3):
     type_name = CATEGORY_TO_TYPE[category_key]
@@ -53,9 +40,22 @@ def main():
     logger.info("Запуск парсера DNSight")
     init_db()
     db = get_db()
+
+    # Бэкап перед парсингом
+    try:
+        create_backup()
+        logger.info("Бэкап БД создан перед парсингом")
+    except Exception as e:
+        logger.warning(f"Не удалось создать бэкап: {e}")
+
     parser = DNSParser(headless=True)
     try:
-        for cat_key in CATEGORY_TO_TYPE:
+        # Загружаем выбранные категории из БД
+        selected_categories = get_setting_json("dns_selected_categories", 
+                                               [k for k in CATEGORY_TO_TYPE if k in DNS_CATEGORIES])
+        logger.info(f"Выбрано категорий для парсинга: {len(selected_categories)}")
+        
+        for cat_key in selected_categories:
             if cat_key not in DNS_CATEGORIES:
                 logger.warning(f"Категория {cat_key} отсутствует в конфиге, пропускаем")
                 continue

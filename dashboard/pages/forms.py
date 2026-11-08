@@ -1,5 +1,5 @@
 import streamlit as st
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy.orm import Session
 from dnsight.calculators.benefit import update_benefit_for_product
 from dnsight.core.models import ProductType, Product, Attribute, AttributeValue, PriceHistory, ModelScore
@@ -31,7 +31,7 @@ def edit_attributes(db: Session, component_type: str):
         new_price = st.number_input("Новая цена (₽)", min_value=0.0, step=10.0, value=0.0, key=f"price_{component_type}_{selected_id}")
         if new_price > 0 and new_price != current_price:
             if st.checkbox("Добавить новую цену в историю", key=f"add_price_{component_type}_{selected_id}"):
-                price_history = PriceHistory(product_id=selected_id, price=new_price, timestamp=datetime.utcnow())
+                price_history = PriceHistory(product_id=selected_id, price=new_price, timestamp=datetime.now(timezone.utc))
                 db.add(price_history)
                 db.commit()
                 # Пересчитываем Benefit для этого продукта после добавления цены
@@ -57,7 +57,7 @@ def edit_attributes(db: Session, component_type: str):
                         model_id=product.model_id,
                         score=new_score,
                         source="manual",
-                        updated_at=datetime.utcnow()
+                        updated_at=datetime.now(timezone.utc)
                     )
                     db.add(new_score_record)
                     # Пересчитываем Benefit для всех продуктов этой модели
@@ -103,7 +103,7 @@ def edit_attributes(db: Session, component_type: str):
                         av = db.query(AttributeValue).filter_by(product_id=selected_id, attribute_id=attr.id).first()
                         if av:
                             av.raw_value = new_value
-                            av.updated_at = datetime.utcnow()
+                            av.updated_at = datetime.now(timezone.utc)
                 if new_attr_name and new_attr_value:
                     attr = db.query(Attribute).filter_by(name=new_attr_name).first()
                     if not attr:
