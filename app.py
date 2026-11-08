@@ -18,8 +18,8 @@ from dnsight.config.settings import DNS_CATEGORIES
 from dashboard.pages import summary, tables, diagnostics, forms, graphs, analytics, queries, selection, heatmaps, builds, settings
 from dnsight.config.settings import CATEGORY_MAPPING as CATEGORY_TO_TYPE
 
-# Импорт функции бэкапа
-from scripts.backup_db import create_backup
+# Импорт функций бэкапа
+from scripts.backup_db import create_backup, safe_create_backup
 
 def get_image_base64(path):
     with open(path, "rb") as f:
@@ -55,10 +55,7 @@ init_db()
 db = get_db()
 
 # Автоматический бэкап при запуске приложения
-try:
-    create_backup()
-except Exception as e:
-    st.warning(f"Не удалось создать автоматический бэкап: {e}")
+safe_create_backup()
 
 # Инициализация состояния блокировки
 if "busy" not in st.session_state:
@@ -81,13 +78,7 @@ if "selected_passmark_categories" not in st.session_state:
 def run_dns_parsing(progress_bar=None, text_callback=None, categories=None) -> set:
     """Парсинг DNS с обновлением прогресса."""
     # Бэкап перед парсингом
-    try:
-        create_backup()
-        if text_callback:
-            text_callback("📦 Бэкап БД создан")
-    except Exception as e:
-        if text_callback:
-            text_callback(f"⚠️ Бэкап не создан: {e}")
+    safe_create_backup(text_callback)
 
     parser = None
     dashboard_logger = get_logger("dashboard", "logs/dashboard.log", mode='w')
@@ -172,13 +163,7 @@ def run_dns_parsing(progress_bar=None, text_callback=None, categories=None) -> s
 def run_passmark_update(update_cpu=True, update_gpu=True, progress_bar=None, text_callback=None):
     """Обновление PassMark с прогрессом."""
     # Бэкап перед обновлением PassMark
-    try:
-        create_backup()
-        if text_callback:
-            text_callback("📦 Бэкап БД создан")
-    except Exception as e:
-        if text_callback:
-            text_callback(f"⚠️ Бэкап не создан: {e}")
+    safe_create_backup(text_callback)
 
     if not update_cpu and not update_gpu:
         if text_callback:
@@ -197,6 +182,9 @@ def run_passmark_update(update_cpu=True, update_gpu=True, progress_bar=None, tex
 
 def run_recalc_scores(progress_bar=None, text_callback=None):
     """Пересчёт баллов с прогрессом."""
+    # Бэкап перед пересчётом
+    safe_create_backup(text_callback)
+
     if text_callback:
         text_callback("Пересчёт баллов...")
     try:
@@ -300,7 +288,7 @@ with st.sidebar:
         status_text.text("Начинаем пересчёт...")
         try:
             st.session_state.busy = True
-            recalculate_scores(progress_bar=progress_bar, text_callback=status_text.text)
+            run_recalc_scores(progress_bar=progress_bar, text_callback=status_text.text)
             progress_bar.progress(1.0)
             status_text.text("✅ Пересчёт завершён!")
             st.success("✅ Пересчёт баллов завершён!")

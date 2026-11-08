@@ -2,7 +2,7 @@ import streamlit as st
 from datetime import datetime
 from dnsight.core.database import get_setting_json, set_setting_json
 from dnsight.config.settings import DNS_CATEGORIES, CATEGORY_MAPPING as CATEGORY_TO_TYPE, PASSMARK_CATEGORY_TO_TYPE
-from scripts.backup_db import create_backup
+from scripts.backup_db import create_backup, safe_create_backup
 
 
 def render(db):
@@ -77,14 +77,11 @@ def render(db):
     st.subheader("💾 Бэкап базы данных")
     if st.button("📦 Создать бэкап сейчас", width='stretch'):
         with st.spinner("Создание бэкапа..."):
-            try:
-                success = create_backup()
-                if success:
-                    st.success("✅ Бэкап успешно создан!")
-                else:
-                    st.error("❌ Ошибка при создании бэкапа")
-            except Exception as e:
-                st.error(f"❌ Ошибка: {e}")
+            success = safe_create_backup()
+            if success:
+                st.success("✅ Бэкап успешно создан!")
+            else:
+                st.error("❌ Ошибка при создании бэкапа (см. логи)")
 
     # Показать существующие бэкапы
     from pathlib import Path

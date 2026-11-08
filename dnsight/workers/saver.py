@@ -34,7 +34,7 @@ from dnsight.config.attributes import (
     ATTR_COOLER_TDP, ATTR_COOLER_TYPE, ATTR_COOLER_NOISE
 )
 
-logger = get_logger("saver", "logs/saver.log", mode='w')
+logger = get_logger("saver", "logs/saver.log", mode='a')
 
 def normalize_gpu_model(raw_model: str) -> str:
     """Нормализует название GPU до вида 'GeForce RTX 5060' или 'Radeon RX 7650 GRE'."""

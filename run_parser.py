@@ -8,8 +8,8 @@ from dnsight.config.settings import DNS_CATEGORIES, CATEGORY_MAPPING as CATEGORY
 import os
 from dnsight.core.logging import setup_logging
 
-# Импорт функции бэкапа
-from scripts.backup_db import create_backup
+# Импорт функций бэкапа
+from scripts.backup_db import create_backup, safe_create_backup
 
 os.makedirs("logs", exist_ok=True)
 setup_logging(level=logging.INFO, log_file="logs/parser.log", mode='w')
@@ -42,11 +42,10 @@ def main():
     db = get_db()
 
     # Бэкап перед парсингом
-    try:
-        create_backup()
-        logger.info("Бэкап БД создан перед парсингом")
-    except Exception as e:
-        logger.warning(f"Не удалось создать бэкап: {e}")
+    def log_callback(msg):
+        logger.info(msg)
+    
+    safe_create_backup(text_callback=log_callback)
 
     parser = DNSParser(headless=True)
     try:
