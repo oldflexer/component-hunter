@@ -1,6 +1,7 @@
 .venv
 chromedriver/*
 *pycache*
-dnsight.db
+*.db
 *.log
 .env
+backups/*
