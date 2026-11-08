@@ -5,3 +5,4 @@ chromedriver/*
 *.log
 .env
 backups/*
+.coverage
