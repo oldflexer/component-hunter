@@ -4,6 +4,7 @@
 Создаёт копию БД с временной меткой, хранит последние 3 бэкапа.
 """
 
+import argparse
 import shutil
 import os
 import sqlite3
@@ -49,6 +50,19 @@ def check_db_integrity(db_path: Path) -> bool:
         return False
 
 
+def vacuum_database(db_path: Path) -> bool:
+    """Выполнить VACUUM для освобождения места после удаления данных."""
+    try:
+        conn = sqlite3.connect(db_path)
+        conn.execute("VACUUM")
+        conn.close()
+        logger.info("VACUUM выполнен успешно")
+        return True
+    except Exception as e:
+        logger.error(f"Ошибка при VACUUM: {e}")
+        return False
+
+
 def get_existing_backups() -> list[Path]:
     """Получить список существующих бэкапов, отсортированных по времени (новые первые).
     
@@ -81,8 +95,12 @@ def rotate_backups():
                 logger.error(f"Ошибка при удалении бэкапа {old_backup.name}: {e}")
 
 
-def create_backup() -> bool:
-    """Создать бэкап базы данных."""
+def create_backup(vacuum_after: bool = False) -> bool:
+    """Создать бэкап базы данных.
+    
+    Args:
+        vacuum_after: Выполнить VACUUM после бэкапа и ротации
+    """
     if not DB_PATH.exists():
         logger.error(f"Файл БД не найден: {DB_PATH}")
         return False
@@ -114,23 +132,28 @@ def create_backup() -> bool:
         # Ротация старых бэкапов
         rotate_backups()
 
+        # VACUUM после ротации (если включено)
+        if vacuum_after:
+            vacuum_database(DB_PATH)
+
         return True
     except Exception as e:
         logger.error(f"Ошибка при создании бэкапа: {e}")
         return False
 
 
-def safe_create_backup(text_callback=None) -> bool:
+def safe_create_backup(text_callback=None, vacuum_after: bool = False) -> bool:
     """Безопасное создание бэкапа с единообразной обработкой ошибок.
     
     Args:
         text_callback: Опциональная функция для вывода статуса (например, st.empty().text)
+        vacuum_after: Выполнить VACUUM после бэкапа и ротации
     
     Returns:
         True если бэкап создан успешно, False при ошибке
     """
     try:
-        success = create_backup()
+        success = create_backup(vacuum_after=vacuum_after)
         if success:
             msg = "📦 Бэкап БД создан"
             logger.info(msg)
@@ -152,13 +175,18 @@ def safe_create_backup(text_callback=None) -> bool:
 
 def main():
     """Точка входа для запуска из командной строки или планировщика."""
+    parser = argparse.ArgumentParser(description="Скрипт бэкапа базы данных DNSight")
+    parser.add_argument("--vacuum", action="store_true", 
+                        help="Выполнить VACUUM после бэкапа для освобождения места")
+    args = parser.parse_args()
+
     logger.info("=" * 50)
     logger.info("Запуск бэкапа базы данных")
     logger.info("=" * 50)
 
     BACKUP_DIR.mkdir(exist_ok=True)
 
-    success = create_backup()
+    success = create_backup(vacuum_after=args.vacuum)
 
     if success:
         logger.info("Бэкап завершён успешно")
