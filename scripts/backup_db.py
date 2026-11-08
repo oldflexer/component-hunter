@@ -50,9 +50,22 @@ def check_db_integrity(db_path: Path) -> bool:
 
 
 def get_existing_backups() -> list[Path]:
-    """Получить список существующих бэкапов, отсортированных по времени (новые первые)."""
+    """Получить список существующих бэкапов, отсортированных по времени (новые первые).
+    
+    Сортируем по имени файла (содержит timestamp), так как shutil.copy2 сохраняет mtime исходного файла.
+    """
     backups = list(BACKUP_DIR.glob("dnsight_*.db"))
-    backups.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+    # Извлекаем timestamp из имени файла для сортировки
+    def extract_timestamp(path: Path) -> str:
+        # Формат: dnsight_YYYYMMDD_HHMMSS_mmmmmm.db или dnsight_YYYYMMDD_HHMMSS_mmmmmm_N.db
+        name = path.stem  # убираем .db
+        parts = name.split('_')
+        if len(parts) >= 3:
+            # Возвращаем YYYYMMDD_HHMMSS_mmmmmm для сортировки
+            return '_'.join(parts[1:4]) if len(parts) >= 4 else '_'.join(parts[1:3])
+        return name
+    
+    backups.sort(key=extract_timestamp, reverse=True)
     return backups
 
 
@@ -79,10 +92,18 @@ def create_backup() -> bool:
         logger.warning("Бэкап не создан из-за ошибки целостности БД")
         return False
 
-    # Создание имени файла с timestamp
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    # Создание имени файла с timestamp (включая микросекунды для уникальности)
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     backup_name = f"dnsight_{timestamp}.db"
     backup_path = BACKUP_DIR / backup_name
+
+    # Дополнительная защита: если файл уже существует (маловероятно, но возможно),
+    # добавляем счётчик
+    counter = 0
+    while backup_path.exists():
+        counter += 1
+        backup_name = f"dnsight_{timestamp}_{counter}.db"
+        backup_path = BACKUP_DIR / backup_name
 
     try:
         # Копирование файла
@@ -96,6 +117,36 @@ def create_backup() -> bool:
         return True
     except Exception as e:
         logger.error(f"Ошибка при создании бэкапа: {e}")
+        return False
+
+
+def safe_create_backup(text_callback=None) -> bool:
+    """Безопасное создание бэкапа с единообразной обработкой ошибок.
+    
+    Args:
+        text_callback: Опциональная функция для вывода статуса (например, st.empty().text)
+    
+    Returns:
+        True если бэкап создан успешно, False при ошибке
+    """
+    try:
+        success = create_backup()
+        if success:
+            msg = "📦 Бэкап БД создан"
+            logger.info(msg)
+            if text_callback:
+                text_callback(msg)
+        else:
+            msg = "⚠️ Бэкап не создан (см. логи)"
+            logger.warning(msg)
+            if text_callback:
+                text_callback(msg)
+        return success
+    except Exception as e:
+        msg = f"⚠️ Ошибка бэкапа: {e}"
+        logger.error(msg)
+        if text_callback:
+            text_callback(msg)
         return False
 
 
