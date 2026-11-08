@@ -1,7 +1,7 @@
 # saver.py
 from sqlalchemy.orm import Session
 from typing import Optional, Dict
-from datetime import datetime
+from datetime import datetime, timezone
 import re
 from ..core.models import Product, Attribute, AttributeValue, ProductType, PriceHistory, Model, ModelScore
 from ..core.logging import get_logger
@@ -484,7 +484,7 @@ def save_product_and_attributes(
     product = db.query(Product).filter_by(url=url).first()
     if product:
         product.name = product_name
-        product.updated_at = datetime.utcnow()
+        product.updated_at = datetime.now(timezone.utc)
         if model:
             product.model_id = model.id
     else:
@@ -503,7 +503,7 @@ def save_product_and_attributes(
         price_history = PriceHistory(
             product_id=product.id,
             price=price,
-            timestamp=datetime.utcnow()
+            timestamp=datetime.now(timezone.utc)
         )
         db.add(price_history)
         logger.debug(f"Добавлена цена {price} для продукта {product.id}")
@@ -517,7 +517,7 @@ def save_product_and_attributes(
         ).first()
         if existing:
             existing.raw_value = value
-            existing.updated_at = datetime.utcnow()
+            existing.updated_at = datetime.now(timezone.utc)
         else:
             attr_value = AttributeValue(
                 product_id=product.id,
@@ -535,7 +535,7 @@ def save_product_and_attributes(
                 model_id=model.id,
                 score=score,
                 source="dns_mb_formula",
-                updated_at=datetime.utcnow()
+                updated_at=datetime.now(timezone.utc)
             )
             db.add(new_score)
             logger.info(f"Добавлен скор {score} для модели MB {model.name}")
@@ -548,7 +548,7 @@ def save_product_and_attributes(
                 model_id=model.id,
                 score=score,
                 source="ram_formula",
-                updated_at=datetime.utcnow()
+                updated_at=datetime.now(timezone.utc)
             )
             db.add(new_score)
             logger.info(f"Добавлен скор {score} для модели RAM {model.name}")
@@ -561,7 +561,7 @@ def save_product_and_attributes(
                 model_id=model.id,
                 score=score,
                 source="psu_formula",
-                updated_at=datetime.utcnow()
+                updated_at=datetime.now(timezone.utc)
             )
             db.add(new_score)
             logger.info(f"Добавлен скор {score} для модели PSU {model.name}")
@@ -574,7 +574,7 @@ def save_product_and_attributes(
                 model_id=model.id,
                 score=score,
                 source="dns_storage_formula",
-                updated_at=datetime.utcnow()
+                updated_at=datetime.now(timezone.utc)
             )
             db.add(new_score)
             logger.info(f"Добавлен скор {score} для модели Storage {model.name}")
@@ -587,7 +587,7 @@ def save_product_and_attributes(
                 model_id=model.id,
                 score=score,
                 source="dns_case_formula",
-                updated_at=datetime.utcnow()
+                updated_at=datetime.now(timezone.utc)
             )
             db.add(new_score)
             logger.info(f"Добавлен скор {score} для модели Case {model.name}")
@@ -600,7 +600,7 @@ def save_product_and_attributes(
                 model_id=model.id,
                 score=score,
                 source="dns_cooler_formula",
-                updated_at=datetime.utcnow()
+                updated_at=datetime.now(timezone.utc)
             )
             db.add(new_score)
             logger.info(f"Добавлен скор {score} для модели Cooler {model.name}")

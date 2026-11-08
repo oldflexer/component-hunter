@@ -9,7 +9,7 @@ from ..workers.saver import (
 )
 from ..calculators.benefit import update_benefit_for_product
 from ..config.attributes import ATTR_MODEL, ATTR_CPU_TDP, ATTR_GPU_CHIP
-from datetime import datetime
+from datetime import datetime, timezone
 import time
 from datetime import timedelta
 
@@ -92,7 +92,7 @@ def recalculate_scores(status=None, progress_bar=None, text_callback=None):
                     model_id=model.id,
                     score=score,
                     source=source,
-                    updated_at=datetime.utcnow()
+                    updated_at=datetime.now(timezone.utc)
                 )
                 db.add(new_score)
                 updated += 1

@@ -6,7 +6,7 @@ import time
 import pandas as pd
 from sqlalchemy.orm import Session
 
-from ..core.database import get_db
+from ..core.database import get_db, get_setting_json
 from ..core.models import ProductType, Model, ModelScore, Product, Attribute, AttributeValue
 from ..core.logging import get_logger
 from ..parsers.passmark import PassMarkParser
@@ -56,6 +56,13 @@ def update_passmark_scores(headless: bool = True, update_cpu: bool = True, updat
     db = get_db()
     parser = PassMarkParser(headless=headless)
 
+    # Загружаем выбранные категории PassMark из БД
+    selected_categories = get_setting_json("passmark_selected_categories", ["cpu", "gpu"])
+    update_cpu = update_cpu and "cpu" in selected_categories
+    update_gpu = update_gpu and "gpu" in selected_categories
+
+    logger.info(f"Выбрано категорий PassMark для обновления: {selected_categories}")
+
     try:
         # --- Обновление CPU ---
         if update_cpu:
@@ -87,7 +94,7 @@ def update_passmark_scores(headless: bool = True, update_cpu: bool = True, updat
             else:
                 logger.warning("Тип CPU не найден в БД")
         else:
-            logger.info("Обновление CPU пропущено (update_cpu=False)")
+            logger.info("Обновление CPU пропущено (не выбрано в настройках)")
 
         # --- Обновление GPU ---
         if update_gpu:
@@ -117,7 +124,7 @@ def update_passmark_scores(headless: bool = True, update_cpu: bool = True, updat
                     time.sleep(2)
                     db.commit()
         else:
-            logger.info("Обновление GPU пропущено (update_gpu=False)")
+                logger.info("Обновление GPU пропущено (не выбрано в настройках)")
 
     except Exception as e:
         logger.exception("Ошибка при обновлении PassMark")

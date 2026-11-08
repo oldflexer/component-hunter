@@ -2,20 +2,24 @@ import sys
 from pathlib import Path
 import time
 import base64
+import json
 from datetime import timedelta
 
 from dnsight.core.logging import get_logger
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 import streamlit as st
-from dnsight.core.database import init_db, get_db
+from dnsight.core.database import init_db, get_db, get_setting_json, set_setting_json
 from dnsight.parsers.dns import DNSParser
 from dnsight.workers.saver import save_product_and_attributes
 from dnsight.workers.update_passmark import update_passmark_scores
 from dnsight.workers.recalc import recalculate_scores
 from dnsight.config.settings import DNS_CATEGORIES
-from dashboard.pages import summary, tables, diagnostics, forms, graphs, analytics, queries, selection, heatmaps, builds
+from dashboard.pages import summary, tables, diagnostics, forms, graphs, analytics, queries, selection, heatmaps, builds, settings
 from dnsight.config.settings import CATEGORY_MAPPING as CATEGORY_TO_TYPE
+
+# Импорт функции бэкапа
+from scripts.backup_db import create_backup
 
 def get_image_base64(path):
     with open(path, "rb") as f:
@@ -50,22 +54,49 @@ st.markdown("""
 init_db()
 db = get_db()
 
+# Автоматический бэкап при запуске приложения
+try:
+    create_backup()
+except Exception as e:
+    st.warning(f"Не удалось создать автоматический бэкап: {e}")
+
 # Инициализация состояния блокировки
 if "busy" not in st.session_state:
     st.session_state.busy = False
+
+# Инициализация состояния выбранных категорий для парсинга DNS (загрузка из БД)
+if "selected_categories" not in st.session_state:
+    st.session_state.selected_categories = get_setting_json("dns_selected_categories", 
+                                                            [k for k in CATEGORY_TO_TYPE if k in DNS_CATEGORIES])
+
+# Инициализация состояния выбранных категорий для PassMark (загрузка из БД)
+if "selected_passmark_categories" not in st.session_state:
+    st.session_state.selected_passmark_categories = get_setting_json("passmark_selected_categories",
+                                                                      ["cpu", "gpu"])
 
 # ------------------------------------------------------------------
 # Функции с поддержкой прогресс-бара
 # ------------------------------------------------------------------
 
-def run_dns_parsing(progress_bar=None, text_callback=None) -> set:
+def run_dns_parsing(progress_bar=None, text_callback=None, categories=None) -> set:
     """Парсинг DNS с обновлением прогресса."""
+    # Бэкап перед парсингом
+    try:
+        create_backup()
+        if text_callback:
+            text_callback("📦 Бэкап БД создан")
+    except Exception as e:
+        if text_callback:
+            text_callback(f"⚠️ Бэкап не создан: {e}")
+
     parser = None
     dashboard_logger = get_logger("dashboard", "logs/dashboard.log", mode='w')
     processed_types = set()
 
-    categories_to_parse = [k for k in CATEGORY_TO_TYPE if k in DNS_CATEGORIES]
-    total_categories = len(categories_to_parse)
+    if categories is None:
+        categories = st.session_state.selected_categories
+    
+    total_categories = len(categories)
 
     if text_callback:
         text_callback(f"Всего категорий: {total_categories}")
@@ -75,7 +106,7 @@ def run_dns_parsing(progress_bar=None, text_callback=None) -> set:
 
     try:
         parser = DNSParser(headless=False)
-        for idx_cat, cat_key in enumerate(categories_to_parse, 1):
+        for idx_cat, cat_key in enumerate(categories, 1):
             type_name = CATEGORY_TO_TYPE[cat_key]
             if text_callback:
                 text_callback(f"DNS: {cat_key} ({idx_cat}/{total_categories})")
@@ -140,6 +171,15 @@ def run_dns_parsing(progress_bar=None, text_callback=None) -> set:
 
 def run_passmark_update(update_cpu=True, update_gpu=True, progress_bar=None, text_callback=None):
     """Обновление PassMark с прогрессом."""
+    # Бэкап перед обновлением PassMark
+    try:
+        create_backup()
+        if text_callback:
+            text_callback("📦 Бэкап БД создан")
+    except Exception as e:
+        if text_callback:
+            text_callback(f"⚠️ Бэкап не создан: {e}")
+
     if not update_cpu and not update_gpu:
         if text_callback:
             text_callback("PassMark пропущен (нет CPU/GPU)")
@@ -179,7 +219,7 @@ def run_full_update():
 
         # Этап 1: DNS
         status_text.text("Запуск DNS...")
-        processed = run_dns_parsing(progress_bar=progress_bar, text_callback=status_text.text)
+        processed = run_dns_parsing(progress_bar=progress_bar, text_callback=status_text.text, categories=st.session_state.selected_categories)
 
         # Этап 2: PassMark (если есть CPU/GPU)
         update_cpu = "CPU" in processed
@@ -226,7 +266,7 @@ with st.sidebar:
         status_text.text("Начинаем парсинг DNS...")
         try:
             st.session_state.busy = True
-            run_dns_parsing(progress_bar=progress_bar, text_callback=status_text.text)
+            run_dns_parsing(progress_bar=progress_bar, text_callback=status_text.text, categories=st.session_state.selected_categories)
             progress_bar.progress(1.0)
             status_text.text("✅ DNS завершён")
             st.success("✅ Парсинг DNS завершён!")
@@ -279,7 +319,7 @@ with st.sidebar:
 
     # Список страниц
     pages = ["Сводка", "Таблицы", "Диагностика", "Формы", "Графики",
-             "Аналитика", "Запросы", "Подбор компонентов", "Тепловые карты", "ПК-подбор"]
+             "Аналитика", "Запросы", "Подбор компонентов", "Тепловые карты", "ПК-подбор", "Настройки"]
 
     # Radio с синхронизацией с session_state
     selected = st.radio(
@@ -316,3 +356,5 @@ elif selected_page == "Тепловые карты":
     heatmaps.render(db)
 elif selected_page == "ПК-подбор":
     builds.render(db)
+elif selected_page == "Настройки":
+    settings.render(db)

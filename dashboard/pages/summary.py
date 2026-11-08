@@ -93,12 +93,23 @@ def get_current_and_prev_avg(component_type: str, days_ago: int = 7):
 def render(db: Session):  # db используется только для получения типов, но можно не использовать
     st.markdown("<h2><i class='fas fa-chart-simple'></i> Общая сводка</h2>", unsafe_allow_html=True)
 
-    # Получаем типы, для которых есть продукты (используем переданную сессию)
+    # Получаем все типы продуктов
     product_types = db.query(ProductType).order_by(ProductType.name).all()
-    component_types = [pt.name for pt in product_types if db.query(Product).filter_by(type_id=pt.id).first() is not None]
+    
+    # Проверяем, есть ли продукты для каждого типа
+    component_types = []
+    type_info = {}
+    for pt in product_types:
+        product_count = db.query(Product).filter_by(type_id=pt.id).count()
+        type_info[pt.name] = {
+            "product_count": product_count,
+            "has_products": product_count > 0
+        }
+        if product_count > 0:
+            component_types.append(pt.name)
 
     if not component_types:
-        st.info("Нет данных о типах продуктов в БД.")
+        st.info("В базе данных есть типы продуктов, но пока нет ни одного продукта. Запустите парсинг DNS для заполнения базы.")
         return
 
     # Загружаем данные для всех типов параллельно
