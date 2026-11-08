@@ -11,7 +11,7 @@ from bs4 import BeautifulSoup
 
 from ..config.settings import REQUEST_TIMEOUT
 from ..core.logging import get_logger
-from ..utils.chrome_version import detect_chrome_version
+from ..utils.chrome_version import detect_chrome_version, is_chrome_installed
 
 logger = get_logger("passmark", "logs/passmark.log", mode='w')
 
@@ -26,6 +26,13 @@ class PassMarkParser:
     def _get_driver(self):
         if self.driver is not None:
             return self.driver
+
+        # Проверка наличия Chrome перед запуском
+        if not is_chrome_installed():
+            raise RuntimeError(
+                "Google Chrome не найден в системе. "
+                "Установите Chrome и попробуйте снова."
+            )
 
         options = uc.ChromeOptions()
         options.page_load_strategy = 'eager'
