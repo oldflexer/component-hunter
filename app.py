@@ -54,9 +54,6 @@ st.markdown("""
 init_db()
 db = get_db()
 
-# Автоматический бэкап при запуске приложения
-safe_create_backup()
-
 # Инициализация состояния блокировки
 if "busy" not in st.session_state:
     st.session_state.busy = False
@@ -359,3 +356,6 @@ elif selected_page == "ПК-подбор":
     builds.render(db)
 elif selected_page == "Настройки":
     settings.render(db)
+
+# Закрываем сессию БД в конце скрипта
+db.close()
