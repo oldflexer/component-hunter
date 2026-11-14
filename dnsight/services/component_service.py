@@ -7,6 +7,9 @@ from dnsight.components.gpu import GPUComponent
 from dnsight.components.motherboard import MotherboardComponent
 from dnsight.components.case import CaseComponent
 from dnsight.components.cooler import CoolerComponent
+from dnsight.components.ram import RAMComponent
+from dnsight.components.psu import PSUComponent
+from dnsight.components.storage import StorageComponent
 from dnsight.config.settings import ComponentType
 from dnsight.config.attributes import ATTR_MODEL
 from dashboard.utils import get_last_score, get_last_benefit, get_delta_ratio
@@ -80,6 +83,33 @@ class ComponentService:
                 if not name:
                     name = attrs.get(ATTR_MODEL, prod.name)
                 components.append(CaseComponent(self.db, prod.id, name, prod.model_id))
+        return components
+
+    def get_ram_components(self) -> List[RAMComponent]:
+        models = self.get_models_by_type(ComponentType.RAM)
+        components = []
+        for model in models:
+            score = get_last_score(self.db, model.id)
+            if score is not None:
+                components.append(RAMComponent(self.db, model.id, model.name))
+        return components
+
+    def get_psu_components(self) -> List[PSUComponent]:
+        models = self.get_models_by_type(ComponentType.PSU)
+        components = []
+        for model in models:
+            score = get_last_score(self.db, model.id)
+            if score is not None:
+                components.append(PSUComponent(self.db, model.id, model.name))
+        return components
+
+    def get_storage_components(self) -> List[StorageComponent]:
+        models = self.get_models_by_type(ComponentType.STORAGE)
+        components = []
+        for model in models:
+            score = get_last_score(self.db, model.id)
+            if score is not None:
+                components.append(StorageComponent(self.db, model.id, model.name))
         return components
 
     def get_cooler_components(self) -> List[CoolerComponent]:
