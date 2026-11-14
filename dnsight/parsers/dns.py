@@ -136,7 +136,7 @@ class DNSParser:
             time.sleep(random.uniform(5, 10))
         except Exception as e:
             self.logger.warning(f"Не удалось сменить город: {e}. Продолжаем с текущим городом.")
-# --- Парсинг ---
+        # --- Парсинг ---
         self.logger.info(f"Начинаем парсинг категории {category_key} (бесконечная прокрутка)")
 
         products = []
