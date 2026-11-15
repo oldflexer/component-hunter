@@ -389,6 +389,12 @@ RETRY_ATTEMPTS_EMPTY = int(os.getenv('RETRY_ATTEMPTS_EMPTY', '3'))
 RETRY_DELAY_EMPTY = int(os.getenv('RETRY_DELAY_EMPTY', '30'))
 URL_LOAD_ATTEMPTS = int(os.getenv('URL_LOAD_ATTEMPTS', '2'))
 SCROLL_MAX_ATTEMPTS = int(os.getenv('SCROLL_MAX_ATTEMPTS', '10'))
+COOLDOWN_SECONDS = int(os.getenv('COOLDOWN_SECONDS', '300'))
+SAFE_GET_MAX_ATTEMPTS = int(os.getenv('SAFE_GET_MAX_ATTEMPTS', '3'))
+EXPAND_SLEEP_MIN = int(os.getenv('EXPAND_SLEEP_MIN', '5'))
+EXPAND_SLEEP_MAX = int(os.getenv('EXPAND_SLEEP_MAX', '10'))
+ITEM_SLEEP_DELAY = float(os.getenv('ITEM_SLEEP_DELAY', '0.5'))
+DRIVER_RESTART_PAGES = int(os.getenv('DRIVER_RESTART_PAGES', '50'))
 
 # --- Константы для детекции аномальных цен ---
 ANOMALY_THRESHOLD = int(os.getenv('ANOMALY_THRESHOLD', '10000000'))
