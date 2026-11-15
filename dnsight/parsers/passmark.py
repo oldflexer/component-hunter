@@ -9,7 +9,7 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from bs4 import BeautifulSoup
 
-from ..config.settings import REQUEST_TIMEOUT
+from ..config.settings import REQUEST_TIMEOUT, SCRIPT_TIMEOUT
 from ..core.logging import get_logger
 from ..utils.chrome_version import detect_chrome_version, is_chrome_installed
 
@@ -40,9 +40,16 @@ class PassMarkParser:
             options.add_argument('--headless')
         options.add_argument('--no-sandbox')
         options.add_argument('--disable-dev-shm-usage')
+        options.add_argument('--disable-gpu')
+        options.add_argument('--disable-features=VizDisplayCompositor')
+        options.add_argument('--disable-blink-features=AutomationControlled')
+        options.add_argument('--disable-extensions')
+        options.add_argument('--disable-plugins')
+        options.add_argument('--window-size=1920,1080')
         self.driver = uc.Chrome(options=options, version_main=detect_chrome_version())
         self.driver.set_page_load_timeout(REQUEST_TIMEOUT)
-        time.sleep(5)
+        self.driver.set_script_timeout(SCRIPT_TIMEOUT)
+        WebDriverWait(self.driver, 10).until(EC.presence_of_element_located((By.TAG_NAME, "body")))
         self.driver.switch_to.window(self.driver.current_window_handle)
         logger.info("Инициализирован ChromeDriver для PassMark")
         return self.driver
