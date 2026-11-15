@@ -55,6 +55,6 @@ ATTR_CASE_CPU_COOLER_HEIGHT = "Максимальная высота кулер�
 ATTR_CASE_FANS = "Количество вентиляторов"
 
 # Cooler
-ATTR_COOLER_TDP = "TDP обработки"
-ATTR_COOLER_TYPE = "Тип охлаждения"
+ATTR_COOLER_TDP = "Рассеиваемая мощность"
+ATTR_COOLER_TYPE = "Тип конструкции"
 ATTR_COOLER_NOISE = "Уровень шума"

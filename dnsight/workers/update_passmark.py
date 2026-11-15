@@ -6,6 +6,7 @@ import time
 import pandas as pd
 from datetime import datetime, timezone
 from sqlalchemy.orm import Session
+import os
 
 from ..core.database import get_db, get_setting_json
 from ..core.models import ProductType, Model, ModelScore, Product, Attribute, AttributeValue
@@ -13,6 +14,7 @@ from ..core.logging import get_logger
 from ..parsers.passmark import PassMarkParser
 from ..calculators.benefit import update_benefit_for_product
 from ..config.attributes import ATTR_GPU_CHIP
+from dnsight.config.settings import PASSMARK_REQUEST_DELAY
 
 logger = get_logger("passmark_updater", "logs/passmark_updater.log", mode='a')
 
@@ -88,7 +90,7 @@ def update_passmark_scores(headless: bool = False, update_cpu: bool = True, upda
                                 update_benefit_for_product(prod, db)
                         else:
                             logger.warning(f"Не удалось получить скор для CPU {model.name}")
-                        time.sleep(2)
+                        time.sleep(PASSMARK_REQUEST_DELAY)
                         db.commit()
                 else:
                     logger.info("Нет CPU моделей в БД")
@@ -122,7 +124,7 @@ def update_passmark_scores(headless: bool = False, update_cpu: bool = True, upda
                     else:
                         logger.warning(f"Не удалось получить скор для GPU: {raw_val}")
 
-                    time.sleep(2)
+                    time.sleep(PASSMARK_REQUEST_DELAY)
                     db.commit()
         else:
             logger.info("Обновление GPU пропущено (не выбрано в настройках)")
