@@ -15,9 +15,8 @@ from dnsight.parsers.dns import DNSParser
 from dnsight.workers.saver import save_product_and_attributes
 from dnsight.workers.update_passmark import update_passmark_scores
 from dnsight.workers.recalc import recalculate_scores
-from dnsight.config.settings import DNS_CATEGORIES, PASSMARK_CATEGORY_TO_TYPE
+from dnsight.config.settings import DNS_CATEGORIES, PASSMARK_CATEGORY_TO_TYPE, CATEGORY_MAPPING as CATEGORY_TO_TYPE
 from dashboard.pages import summary, tables, diagnostics, forms, graphs, analytics, queries, selection, heatmaps, builds, settings
-from dnsight.config.settings import CATEGORY_MAPPING as CATEGORY_TO_TYPE
 
 # Импорт функций бэкапа
 from scripts.backup_db import create_backup, safe_create_backup
