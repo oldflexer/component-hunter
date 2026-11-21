@@ -2,6 +2,7 @@ import streamlit as st
 from datetime import datetime, timedelta
 from sqlalchemy.orm import Session
 from concurrent.futures import ThreadPoolExecutor
+import statistics
 from dnsight.core.database import SessionLocal
 from dnsight.core.models import ProductType, Product, PriceHistory, ModelScore, BenefitHistory
 from dashboard.utils import get_last_benefit, get_last_score
@@ -18,15 +19,16 @@ def get_current_and_prev_avg(component_type: str, days_ago: int = 7):
         products = db.query(Product).filter_by(type_id=type_obj.id).all()
         product_ids = [p.id for p in products]
 
-        # средняя цена сегодня
+        # цены сегодня
         prices_today = []
         for pid in product_ids:
             ph = db.query(PriceHistory).filter_by(product_id=pid).order_by(PriceHistory.timestamp.desc()).first()
             if ph and ph.price:
                 prices_today.append(ph.price)
         avg_price_now = sum(prices_today) / len(prices_today) if prices_today else 0.0
+        median_price_now = statistics.median(prices_today) if prices_today else 0.0
 
-        # средняя цена days_ago дней назад
+        # цены days_ago дней назад
         cutoff = datetime.now() - timedelta(days=days_ago)
         prices_prev = []
         for pid in product_ids:
@@ -37,6 +39,7 @@ def get_current_and_prev_avg(component_type: str, days_ago: int = 7):
             if ph and ph.price:
                 prices_prev.append(ph.price)
         avg_price_prev = sum(prices_prev) / len(prices_prev) if prices_prev else avg_price_now
+        median_price_prev = statistics.median(prices_prev) if prices_prev else median_price_now
 
         # средний скор сегодня
         scores_now = []
@@ -81,10 +84,13 @@ def get_current_and_prev_avg(component_type: str, days_ago: int = 7):
         return {
             "price_now": avg_price_now,
             "price_prev": avg_price_prev,
+            "median_price_now": median_price_now,
+            "median_price_prev": median_price_prev,
             "score_now": avg_score_now,
             "score_prev": avg_score_prev,
             "benefit_now": avg_benefit_now,
             "benefit_prev": avg_benefit_prev,
+            "product_count": len(products),
         }
     finally:
         db.close()
@@ -135,12 +141,13 @@ def render(db: Session):  # db используется только для по
             st.markdown(f"<h3>{emojis.get(ct, '')} {ct}</h3>", unsafe_allow_html=True)
             stats_data = stats[ct]
             if stats_data:
-                st.metric("Средняя цена (₽)", f"{stats_data['price_now']:.0f}",
-                          delta=f"{stats_data['price_now'] - stats_data['price_prev']:.0f}",
+                st.metric("Медианная цена (₽)", f"{stats_data['median_price_now']:.0f}",
+                          delta=f"{stats_data['median_price_now'] - stats_data['median_price_prev']:.0f}",
                           delta_color="inverse")
                 st.metric("Средний балл", f"{stats_data['score_now']:.0f}",
                           delta=f"{stats_data['score_now'] - stats_data['score_prev']:.0f}")
                 st.metric("Средний Benefit", f"{stats_data['benefit_now']:.4f}",
                           delta=f"{stats_data['benefit_now'] - stats_data['benefit_prev']:.4f}")
+                st.metric("Товаров (шт.)", stats_data['product_count'])
             else:
                 st.info(f"Нет данных по {ct}")
