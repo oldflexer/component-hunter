@@ -44,7 +44,7 @@ class StorageComponent(BaseComponent):
         name: Название продукта
     """
 
-    def __init__(self, db: Session, model_id: int, name: str):
+    def __init__(self, db: Session, model_id: int, name: str, product=None, attrs=None):
         """
         Инициализация компонента накопителя.
 
@@ -52,10 +52,18 @@ class StorageComponent(BaseComponent):
             db: Сессия базы данных
             model_id: ID модели в таблице Model
             name: Название продукта
+            product: Опциональный объект Product (для оптимизации)
+            attrs: Опциональный словарь атрибутов (для оптимизации)
         """
         super().__init__(db, model_id, name)
-        self._product = db.query(Product).filter_by(model_id=model_id).first()
-        self._attrs = self._load_attrs()
+        if product is not None:
+            self._product = product
+        else:
+            self._product = db.query(Product).filter_by(model_id=model_id).first()
+        if attrs is not None:
+            self._attrs = attrs
+        else:
+            self._attrs = self._load_attrs()
 
     def _load_attrs(self) -> dict:
         """Загружает атрибуты продукта из БД."""
