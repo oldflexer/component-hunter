@@ -43,9 +43,9 @@
 | ~~4.1~~ | ~~Написать тесты для `normalization.py`~~ | ✅ Уже существуют (`test_normalization.py`) | `tests/test_normalization.py` |
 | ~~4.2~~ | ~~Написать тесты для `benefit.py`~~ | ✅ Готово | `tests/test_benefit.py` |
 | ~~4.3~~ | ~~Написать тесты для `compatibility.py`~~ | ✅ Готово | `tests/test_compatibility.py` |
-| 4.4 | Написать тесты для `component_service.py` | Тесты для получения компонентов по типам. | `tests/test_component_service.py` |
-| 4.5 | Написать тесты для `build_assistant.py` | Тесты для ассистента сборки ПК. | `tests/test_build_assistant.py` |
-| ~~4.6~~ | ~~Запустить все тесты и убедиться в прохождении~~ | ✅ 81 тест проходит | — |
+| ~~4.4~~ | ~~Написать тесты для `component_service.py`~~ | ✅ Готово | `tests/test_component_service.py` |
+| 4.5 | Написать тесты для `build_assistant.py` | ⏭️ Отложено: требует сложной настройки БД и мокирования компонентов | `tests/test_build_assistant.py` |
+| ~~4.6~~ | ~~Запустить все тесты и убедиться в прохождении~~ | ✅ 89 тестов проходят | — |
 
 ---
 
