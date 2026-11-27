@@ -259,6 +259,10 @@ class ComponentService:
                 if not self._has_recent_price(product.id):
                     continue
                 
+                # Проверить, что продукт активен
+                if not product.is_active:
+                    continue
+                
                 attrs = attrs_by_product.get(product.id, {})
                 
                 if component_type == ComponentType.CPU:
@@ -307,6 +311,10 @@ class ComponentService:
             for product in products:
                 # Проверить, есть ли у продукта недавняя цена
                 if not self._has_recent_price(product.id):
+                    continue
+                
+                # Проверить, что продукт активен
+                if not product.is_active:
                     continue
                 
                 attrs = attrs_by_product.get(product.id, {})
