@@ -17,10 +17,20 @@ def _init_default_settings():
     """Инициализация настроек по умолчанию."""
     from dnsight.config.settings import DNS_CATEGORIES, CATEGORY_MAPPING
     from dnsight.config.settings import PASSMARK_CATEGORIES, PASSMARK_CATEGORY_TO_TYPE
+    from dnsight.config.settings import ComponentType
     from ..config.settings import CATEGORY_MAPPING as CATEGORY_TO_TYPE
+    from ..core.models import ProductType
     
     db = SessionLocal()
     try:
+        # Создаём типы продуктов, если их ещё нет
+        for component_type in ComponentType:
+            existing = db.query(ProductType).filter_by(name=component_type.value).first()
+            if not existing:
+                pt = ProductType(name=component_type.value)
+                db.add(pt)
+                db.flush()
+
         # Настройки DNS категорий
         dns_categories = [k for k in CATEGORY_TO_TYPE if k in DNS_CATEGORIES]
         _set_setting_if_not_exists(db, "dns_selected_categories", json.dumps(dns_categories), 
