@@ -147,7 +147,7 @@ def run_dns_parsing(progress_bar=None, text_callback=None, categories=None) -> s
             # Mark unseen products as inactive for this category
             mark_unseen_products_inactive(db, type_name)
 
-        except Exception as e:
+    except Exception as e:
         dashboard_logger.exception("Критическая ошибка в DNS")
         if text_callback:
             text_callback(f"❌ Критическая ошибка: {e}")
