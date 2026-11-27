@@ -19,8 +19,8 @@
 
 | # | Задача | Описание | Файлы |
 |---|--------|----------|-------|
-| 2.1 | Удалить дублирующиеся константы в `settings.py` | `PSU_CERT_MAPPING`, `STORAGE_INTERFACE_MAPPING`, `RAM_FREQ_MIN/MAX`, `RAM_CL_MIN/MAX` определены дважды — второе определение перекрывает первое. Нужно оставить только одно определение каждой константы. | `dnsight/config/settings.py` |
-| 2.2 | Синхронизировать `docs/STAGE1_AUDIT.md` с текущим кодом | Документ описывает старые формулы (перемножение сырых значений, возврат `None`), в то время как `saver.py` уже содержит переработанные версии с нормализацией 0–100 и весами. Документ устарел и вводит в заблуждение. | `docs/STAGE1_AUDIT.md` |
+| ~~2.1~~ | ~~Удалить дублирующиеся константы в `settings.py`~~ | ✅ Готово | `dnsight/config/settings.py` |
+| ~~2.2~~ | ~~Синхронизировать `docs/STAGE1_AUDIT.md` с текущим кодом~~ | ✅ Готово | `docs/STAGE1_AUDIT.md` |
 | 2.3 | Унифицировать сигнатуры компонентов в `ComponentService` | `MotherboardComponent`, `CaseComponent`, `CoolerComponent` принимают `product_id`, а `CPUComponent`, `GPUComponent`, `RAMComponent`, `PSUComponent`, `StorageComponent` — `model_id`. Это создаёт несоответствия в `get_product_component()`. | `dnsight/services/component_service.py`, `dnsight/components/*.py` |
 
 ---

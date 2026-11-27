@@ -66,7 +66,7 @@ class ComponentService:
                     name = model.name
             if not name:
                 name = attrs.get(ATTR_MODEL, prod.name)
-            components.append(MotherboardComponent(self.db, prod.id, name, prod.model_id))
+            components.append(MotherboardComponent(self.db, prod.model_id, name, product_id=prod.id, product=prod))
         return components
 
     def get_case_components(self) -> List[CaseComponent]:
@@ -83,7 +83,7 @@ class ComponentService:
                         name = model.name
                 if not name:
                     name = attrs.get(ATTR_MODEL, prod.name)
-                components.append(CaseComponent(self.db, prod.id, name, prod.model_id))
+                components.append(CaseComponent(self.db, prod.model_id, name, product_id=prod.id, product=prod))
         return components
 
     def get_ram_components(self) -> List[RAMComponent]:
@@ -127,7 +127,7 @@ class ComponentService:
                         name = model.name
                 if not name:
                     name = attrs.get(ATTR_MODEL, prod.name)
-                components.append(CoolerComponent(self.db, prod.id, name, prod.model_id))
+                components.append(CoolerComponent(self.db, prod.model_id, name, product_id=prod.id, product=prod))
         return components
 
     def get_product_component(self, product: Product):
@@ -322,13 +322,13 @@ class ComponentService:
                 name = model.name if model else attrs.get(ATTR_MODEL, product.name)
                 
                 if component_type == ComponentType.MOTHERBOARD:
-                    comp = MotherboardComponent(self.db, product.id, name, product.model_id, product=product, attrs=attrs)
+                    comp = MotherboardComponent(self.db, product.model_id, name, product_id=product.id, product=product, attrs=attrs)
                     result.append((product, comp))
                 elif component_type == ComponentType.CASE:
-                    comp = CaseComponent(self.db, product.id, name, product.model_id, product=product, attrs=attrs)
+                    comp = CaseComponent(self.db, product.model_id, name, product_id=product.id, product=product, attrs=attrs)
                     result.append((product, comp))
                 elif component_type == ComponentType.COOLER:
-                    comp = CoolerComponent(self.db, product.id, name, product.model_id, product=product, attrs=attrs)
+                    comp = CoolerComponent(self.db, product.model_id, name, product_id=product.id, product=product, attrs=attrs)
                     result.append((product, comp))
             
             return result
