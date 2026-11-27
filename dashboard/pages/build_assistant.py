@@ -117,59 +117,6 @@ def render_selected_components(assistant, component_service):
                         st.rerun()
 
 
-def render_selected_components(assistant, component_service):
-    state = assistant.get_state()
-    st.markdown('### Выбранные компоненты')
-    if state.get_selected_count() == 0:
-        st.info('Пока не выбрано ни одного компонента. Начните сборку.')
-        return
-    for step in RECOMMENDED_STEPS:
-        product = state.get_selected(step.value)
-        if product:
-            component = component_service.get_product_component(product)
-            price = get_last_price(component_service.db, product.id)
-            specs = []
-            if component:
-                if hasattr(component, 'get_socket'):
-                    socket = component.get_socket()
-                    if socket: specs.append('Сокет: ' + socket)
-                if hasattr(component, 'get_tdp'):
-                    tdp = component.get_tdp()
-                    if tdp: specs.append('TDP: ' + str(tdp) + 'W')
-                if hasattr(component, 'get_memory_type'):
-                    mem_type = component.get_memory_type()
-                    if mem_type: specs.append('Память: ' + mem_type)
-                if hasattr(component, 'get_form_factor'):
-                    ff = component.get_form_factor()
-                    if ff: specs.append('Форм-фактор: ' + ff.upper())
-                if hasattr(component, 'get_length'):
-                    length = component.get_length()
-                    if length: specs.append('Длина: ' + str(length) + ' мм')
-                if hasattr(component, 'get_power'):
-                    power = component.get_power()
-                    if power: specs.append('Потребление: ' + str(power) + 'W')
-                if hasattr(component, 'get_sockets'):
-                    sockets = component.get_sockets()
-                    if sockets: specs.append('Сокеты: ' + ', '.join(sockets))
-                if hasattr(component, 'get_height'):
-                    height = component.get_height()
-                    if height: specs.append('Высота: ' + str(height) + ' мм')
-                if hasattr(component, 'get_pcie_version'):
-                    pcie = component.get_pcie_version()
-                    if pcie: specs.append('PCIe: ' + str(pcie))
-            spec_str = ' • '.join(specs) if specs else '—'
-            with st.container():
-                col1, col2, col3 = st.columns([3, 2, 1])
-                with col1:
-                    st.markdown('**' + STEP_ICONS[step] + ' ' + STEP_NAMES_RU[step] + ':** ' + product.name)
-                    st.caption(spec_str)
-                with col2:
-                    st.markdown('**Цена:** ' + format_price(price))
-                with col3:
-                    if st.button('Убрать', key='remove_' + str(step.value), help='Убрать компонент'):
-                        assistant.deselect_component(step.value)
-                        st.rerun()
-
 
 def render_current_step_options(assistant, component_service):
     state = assistant.get_state()
@@ -221,6 +168,7 @@ def render_current_step_options(assistant, component_service):
             "price": price,
             "benefit": benefit,
             "specs": specs,
+            "is_fallback": is_fallback,
         })
     
     if current_step == BuildStep.GPU and state.is_component_selected(BuildStep.CPU.value):
@@ -285,7 +233,7 @@ def render_current_step_options(assistant, component_service):
         with st.container():
             if has_conflict:
                 st.error('⚠️ Конфликт совместимости')
-            elif is_fallback:
+            elif row.get("is_fallback", False):
                 st.warning('⚠️ Нет совместимых вариантов — показаны все (есть конфликты)')
             else:
                 st.success('✅ Совместим')
