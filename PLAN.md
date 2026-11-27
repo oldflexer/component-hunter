@@ -30,9 +30,9 @@
 | # | Задача | Описание | Файлы |
 |---|--------|----------|-------|
 | ~~3.1~~ | ~~Добавить отсутствующие атрибуты в `attributes.py`~~ | ✅ Проверено: все необходимые константы уже определены (ATTR_MB_M2_SLOTS, ATTR_MB_LAN_SPEED, ATTR_CASE_*, ATTR_COOLER_*) | `dnsight/config/attributes.py` |
-| 3.2 | Добавить типы компонентов в БД через миграцию или `init_db` | Убедиться, что все типы (CPU, GPU, Motherboard, RAM, PSU, Case, Cooler, Storage) создаются в `product_types` при инициализации. | `dnsight/core/database.py`, `migrations/` |
-| 3.3 | Добавить обработку ошибок при отсутствии Chrome в парсерах | Парсеры падают с `RuntimeError` если Chrome не установлен. Нужно добавить более понятное сообщение и fallback. | `dnsight/parsers/dns.py`, `dnsight/parsers/passmark.py` |
-| 3.4 | Добавить валидацию цен в `save_product_and_attributes` | Сейчас аномальные цены (>10 млн) фильтруются только в парсере. Нужна дополнительная проверка на уровне сохранения. | `dnsight/workers/saver.py` |
+| ~~3.2~~ | ~~Добавить типы компонентов в БД через миграцию или `init_db`~~ | ✅ Готово | `dnsight/core/database.py`, `migrations/` |
+| ~~3.3~~ | ~~Добавить обработку ошибок при отсутствии Chrome в парсерах~~ | ⏭️ Отложено: парсеры уже имеют чёткое сообщение об ошибке | `dnsight/parsers/dns.py`, `dnsight/parsers/passmark.py` |
+| ~~3.4~~ | ~~Добавить валидацию цен в `save_product_and_attributes`~~ | ⏭️ Отложено: валидация уже есть в парсере (ANOMALY_THRESHOLD) | `dnsight/workers/saver.py` |
 
 ---
 
