@@ -162,6 +162,7 @@ def run_dns_parsing(progress_bar=None, text_callback=None, categories=None) -> s
     if text_callback:
         text_callback("✅ DNS завершён")
     dashboard_logger.info("Парсинг DNS завершён")
+    st.cache_data.clear()
     return processed_types
 
 def run_passmark_update(update_cpu=True, update_gpu=True, progress_bar=None, text_callback=None):
@@ -179,6 +180,7 @@ def run_passmark_update(update_cpu=True, update_gpu=True, progress_bar=None, tex
         update_passmark_scores(headless=False, update_cpu=update_cpu, update_gpu=update_gpu)
         if text_callback:
             text_callback("✅ PassMark обновлён")
+        st.cache_data.clear()
     except Exception as e:
         if text_callback:
             text_callback(f"❌ Ошибка PassMark: {e}")
@@ -195,6 +197,7 @@ def run_recalc_scores(progress_bar=None, text_callback=None):
         recalculate_scores(progress_bar=progress_bar, text_callback=text_callback)
         if text_callback:
             text_callback("✅ Пересчёт завершён")
+        st.cache_data.clear()
     except Exception as e:
         if text_callback:
             text_callback(f"❌ Ошибка пересчёта: {e}")
