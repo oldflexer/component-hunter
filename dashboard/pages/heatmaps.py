@@ -15,19 +15,22 @@ from dnsight.services.heatmap_service import HeatmapService
 from dnsight.config.settings import GPU_TARGET_MULTIPLIER, CACHE_TTL, PHASE_TDP_RATIO, TDP_PHASE_RATIO
 
 
-# --- Функции получения компонентов (без кэширования, но с сортировкой) ---
+# --- Функции получения компонентов (с кэшированием и сортировкой) ---
+@st.cache_data(ttl=CACHE_TTL)
 def get_cpu_components(db: Session):
     service = ComponentService(db)
     cpus = service.get_cpu_components()
     cpus.sort(key=lambda cpu: cpu.get_score() if cpu.get_score() is not None else 0, reverse=True)
     return cpus
 
+@st.cache_data(ttl=CACHE_TTL)
 def get_gpu_components(db: Session):
     service = ComponentService(db)
     gpus = service.get_gpu_components()
     gpus.sort(key=lambda gpu: gpu.get_score() if gpu.get_score() is not None else 0, reverse=True)
     return gpus
 
+@st.cache_data(ttl=CACHE_TTL)
 def get_mb_components(db: Session):
     service = ComponentService(db)
     return service.get_mb_components()
