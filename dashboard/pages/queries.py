@@ -114,20 +114,28 @@ def render(db: Session):
         st.info("Нет данных о типах продуктов в БД.")
         return
 
-    # Ленивая загрузка: загружаем данные только для активного таба
-    # Используем session_state для хранения загруженных данных
+    # Ленивая загрузка: только активная вкладка загружает данные
+    tab_names = [pt.name for pt in types_with_products]
     active_tab_key = "active_queries_tab"
     if active_tab_key not in st.session_state:
-        st.session_state[active_tab_key] = types_with_products[0].name
+        st.session_state[active_tab_key] = 0
 
-    tabs = st.tabs([pt.name for pt in types_with_products])
-    
-    # Определяем активный таб по индексу (Streamlit не дает прямого доступа, 
-    # но мы можем использовать key для отслеживания)
-    for i, (tab, pt) in enumerate(zip(tabs, types_with_products)):
-        with tab:
-            # Загружаем данные только для этого таба (ленивая загрузка)
-            data_key = f"queries_data_{pt.name}"
-            if data_key not in st.session_state:
-                st.session_state[data_key] = get_component_data(pt.name)
-            render_table(st.session_state[data_key], pt.name)
+    selected = st.radio(
+        "Тип компонента",
+        options=range(len(tab_names)),
+        format_func=lambda i: tab_names[i],
+        index=st.session_state[active_tab_key],
+        key="queries_tab_selector",
+        horizontal=True,
+    )
+
+    if selected != st.session_state[active_tab_key]:
+        st.session_state[active_tab_key] = selected
+        st.rerun()
+
+    pt = types_with_products[selected]
+    # Загружаем данные только для активного таба (ленивая загрузка)
+    data_key = f"queries_data_{pt.name}"
+    if data_key not in st.session_state:
+        st.session_state[data_key] = get_component_data(pt.name)
+    render_table(st.session_state[data_key], pt.name)
