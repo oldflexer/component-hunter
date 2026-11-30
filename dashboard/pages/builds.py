@@ -318,7 +318,7 @@ def _socket_match(cpu_socket, mb_socket):
 
 def select_builds_by_budget(
     cpu_data, gpu_data, mb_data, ram_data, case_data, cooler_data, psu_data, storage_data,
-    budget, num_variants=3,
+    budget, num_variants=3, optimization_criterion="benefit",
 ):
     if budget <= 0:
         return []
@@ -356,17 +356,17 @@ def select_builds_by_budget(
 
             remaining = budget - subtotal
 
-            gpu = _select_best(gpus, remaining, {cpu["name"], mb["name"]})
+            gpu = _select_best_by_criterion(gpus, remaining, {cpu["name"], mb["name"]}, criterion=optimization_criterion)
             if not gpu:
                 continue
             remaining -= gpu["price"] or 0
 
-            ram = _select_best(rams, remaining, {cpu["name"], mb["name"], gpu["name"]})
+            ram = _select_best_by_criterion(rams, remaining, {cpu["name"], mb["name"], gpu["name"]}, criterion=optimization_criterion)
             if not ram:
                 continue
             remaining -= ram["price"] or 0
 
-            case = _select_best(cases, remaining, {cpu["name"], mb["name"], gpu["name"], ram["name"]})
+            case = _select_best_by_criterion(cases, remaining, {cpu["name"], mb["name"], gpu["name"], ram["name"]}, criterion=optimization_criterion)
             if not case:
                 continue
             gpu_length = gpu.get("gpu_length") or 0
@@ -384,12 +384,12 @@ def select_builds_by_budget(
                 case = alt_case
             remaining -= case["price"] or 0
 
-            cooler = _select_best(coolers, remaining, {cpu["name"], mb["name"], gpu["name"], ram["name"], case["name"]})
+            cooler = _select_best_by_criterion(coolers, remaining, {cpu["name"], mb["name"], gpu["name"], ram["name"], case["name"]}, criterion=optimization_criterion)
             if not cooler:
                 continue
             remaining -= cooler["price"] or 0
 
-            psu = _select_best(psus, remaining, {cpu["name"], mb["name"], gpu["name"], ram["name"], case["name"], cooler["name"]})
+            psu = _select_best_by_criterion(psus, remaining, {cpu["name"], mb["name"], gpu["name"], ram["name"], case["name"], cooler["name"]}, criterion=optimization_criterion)
             if not psu:
                 continue
             cpu_tdp = cpu.get("tdp") or 0
@@ -409,7 +409,7 @@ def select_builds_by_budget(
                 psu = alt_psu
             remaining -= psu["price"] or 0
 
-            storage = _select_best(storages, remaining, {cpu["name"], mb["name"], gpu["name"], ram["name"], case["name"], cooler["name"], psu["name"]})
+            storage = _select_best_by_criterion(storages, remaining, {cpu["name"], mb["name"], gpu["name"], ram["name"], case["name"], cooler["name"], psu["name"]}, criterion=optimization_criterion)
             if not storage:
                 continue
             remaining -= storage["price"] or 0
@@ -455,6 +455,22 @@ def select_builds_by_budget(
     return variants[:num_variants]
 
 
+def _select_best_by_criterion(components, max_price, exclude_names=None, criterion="benefit"):
+    exclude_names = exclude_names or set()
+    candidates = [
+        c for c in components
+        if c.get("price") and 0 < c["price"] <= max_price and c["name"] not in exclude_names
+    ]
+    if not candidates:
+        return None
+    if criterion == "performance":
+        return max(candidates, key=lambda x: x.get("score", 0) or 0)
+    elif criterion == "balanced":
+        return max(candidates, key=lambda x: (x.get("benefit", 0) or 0) * 0.6 + (x.get("score", 0) or 0) / 100 * 0.4)
+    else:
+        return max(candidates, key=lambda x: x.get("benefit", 0) or 0)
+
+
 def render_budget_tab(cpu_data, gpu_data, mb_data, ram_data, case_data, cooler_data, psu_data, storage_data):
     st.header("Подбор сборки по бюджету")
     st.markdown(
@@ -481,6 +497,12 @@ def render_budget_tab(cpu_data, gpu_data, mb_data, ram_data, case_data, cooler_d
             step=1,
             key="num_variants",
         )
+        optimization_criterion = st.selectbox(
+            "Критерий подбора",
+            options=["benefit", "performance", "balanced"],
+            format_func=lambda x: {"benefit": "Выгода (Benefit)", "performance": "Производительность", "balanced": "Сбалансировано"}[x],
+            key="optimization_criterion",
+        )
 
     if st.button("Подобрать сборку", key="budget_select", type="primary"):
         if budget <= 0:
@@ -489,7 +511,7 @@ def render_budget_tab(cpu_data, gpu_data, mb_data, ram_data, case_data, cooler_d
 
         variants = select_builds_by_budget(
             cpu_data, gpu_data, mb_data, ram_data, case_data, cooler_data, psu_data, storage_data,
-            budget, num_variants,
+            budget, num_variants, optimization_criterion=optimization_criterion,
         )
 
         if not variants:
