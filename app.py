@@ -251,6 +251,14 @@ st.markdown("""
         background-color: #00ff41 !important;
         border-color: #00ff41 !important;
     }
+    .stRadio input[type="radio"]:checked + div {
+        background-color: #00ff41 !important;
+        border-color: #00ff41 !important;
+    }
+    .stRadio div[data-checked="true"] > div:first-child {
+        background-color: #00ff41 !important;
+        border-color: #00ff41 !important;
+    }
     /* Вкладки - цифровое зеленое подчеркивание вместо оранжевого */
     .stTabs [data-baseweb="tab-list"] {
         border-bottom: none !important;
