@@ -60,6 +60,90 @@ def get_mb_data():
         db.close()
 
 
+@st.cache_data(ttl=CACHE_TTL)
+def get_ram_data():
+    db = SessionLocal()
+    try:
+        service = ComponentService(db)
+        rams = service.get_ram_components()
+        return [{
+            "name": ram.name,
+            "score": ram.get_score(),
+            "benefit": ram.get_benefit(),
+            "price": get_last_price(db, ram._product.id) if ram._product else 0,
+        } for ram in rams if ram.get_score() is not None]
+    finally:
+        db.close()
+
+
+@st.cache_data(ttl=CACHE_TTL)
+def get_case_data():
+    db = SessionLocal()
+    try:
+        service = ComponentService(db)
+        cases = service.get_case_components()
+        return [{
+            "name": case.name,
+            "score": case.get_score(),
+            "benefit": case.get_benefit(),
+            "price": get_last_price(db, case.product_id) if case.product_id else 0,
+            "gpu_length_max": case.get_gpu_length_max(),
+            "cooler_height_max": case.get_cooler_height_max(),
+        } for case in cases]
+    finally:
+        db.close()
+
+
+@st.cache_data(ttl=CACHE_TTL)
+def get_cooler_data():
+    db = SessionLocal()
+    try:
+        service = ComponentService(db)
+        coolers = service.get_cooler_components()
+        return [{
+            "name": cooler.name,
+            "score": cooler.get_score(),
+            "benefit": cooler.get_benefit(),
+            "price": get_last_price(db, cooler.product_id) if cooler.product_id else 0,
+            "tdp": cooler.get_tdp(),
+        } for cooler in coolers]
+    finally:
+        db.close()
+
+
+@st.cache_data(ttl=CACHE_TTL)
+def get_psu_data():
+    db = SessionLocal()
+    try:
+        service = ComponentService(db)
+        psus = service.get_psu_components()
+        return [{
+            "name": psu.name,
+            "score": psu.get_score(),
+            "benefit": psu.get_benefit(),
+            "price": get_last_price(db, psu.product_id) if psu.product_id else 0,
+            "power": psu.get_power(),
+        } for psu in psus]
+    finally:
+        db.close()
+
+
+@st.cache_data(ttl=CACHE_TTL)
+def get_storage_data():
+    db = SessionLocal()
+    try:
+        service = ComponentService(db)
+        storages = service.get_storage_components()
+        return [{
+            "name": storage.name,
+            "score": storage.get_score(),
+            "benefit": storage.get_benefit(),
+            "price": get_last_price(db, storage.product_id) if storage.product_id else 0,
+        } for storage in storages]
+    finally:
+        db.close()
+
+
 def calculate_combined_gpu(cpu_benefit, gpu_benefit, cpu_delta, gpu_delta, cpu_score, gpu_score):
     if cpu_score is None or gpu_score is None:
         return 0.0
@@ -209,6 +293,225 @@ def render_cpu_mb_tab(cpu_data, mb_data):
     st.dataframe(df[["CPU", "Motherboard", "Сумма баллов", "Стоимость (₽)", "Combined"]], width='stretch')
 
 
+def _filter_by_budget(components, max_price):
+    return sorted(
+        [c for c in components if c.get("price") and 0 < c["price"] <= max_price],
+        key=lambda x: x.get("benefit", 0) or 0,
+        reverse=True,
+    )
+
+
+def _select_best(components, max_price, exclude_names=None):
+    exclude_names = exclude_names or set()
+    candidates = [
+        c for c in components
+        if c.get("price") and 0 < c["price"] <= max_price and c["name"] not in exclude_names
+    ]
+    if not candidates:
+        return None
+    return max(candidates, key=lambda x: x.get("benefit", 0) or 0)
+
+
+def _socket_match(cpu_socket, mb_socket):
+    return bool(cpu_socket and mb_socket and cpu_socket == mb_socket)
+
+
+def select_builds_by_budget(
+    cpu_data, gpu_data, mb_data, ram_data, case_data, cooler_data, psu_data, storage_data,
+    budget, num_variants=3,
+):
+    if budget <= 0:
+        return []
+
+    cpus = _filter_by_budget(cpu_data, budget)
+    gpus = _filter_by_budget(gpu_data, budget)
+    mbs = _filter_by_budget(mb_data, budget)
+    rams = _filter_by_budget(ram_data, budget)
+    cases = _filter_by_budget(case_data, budget)
+    coolers = _filter_by_budget(cooler_data, budget)
+    psus = _filter_by_budget(psu_data, budget)
+    storages = _filter_by_budget(storage_data, budget)
+
+    if not cpus or not mbs or not gpus or not rams or not cases or not coolers or not psus or not storages:
+        return []
+
+    variants = []
+    used_combos = set()
+
+    for cpu in cpus[:10]:
+        cpu_price = cpu["price"] or 0
+        if cpu_price >= budget:
+            continue
+
+        cpu_socket = cpu.get("socket")
+        compatible_mbs = [mb for mb in mbs if _socket_match(cpu_socket, mb.get("socket"))]
+        if not compatible_mbs:
+            continue
+
+        for mb in compatible_mbs[:5]:
+            mb_price = mb["price"] or 0
+            subtotal = cpu_price + mb_price
+            if subtotal >= budget:
+                continue
+
+            remaining = budget - subtotal
+
+            gpu = _select_best(gpus, remaining, {cpu["name"], mb["name"]})
+            if not gpu:
+                continue
+            remaining -= gpu["price"] or 0
+
+            ram = _select_best(rams, remaining, {cpu["name"], mb["name"], gpu["name"]})
+            if not ram:
+                continue
+            remaining -= ram["price"] or 0
+
+            case = _select_best(cases, remaining, {cpu["name"], mb["name"], gpu["name"], ram["name"]})
+            if not case:
+                continue
+            gpu_length = gpu.get("gpu_length") or 0
+            case_gpu_max = case.get("gpu_length_max") or 0
+            if gpu_length and case_gpu_max and gpu_length > case_gpu_max:
+                alt_cases = [c for c in cases if c["name"] != case["name"] and c.get("price") and 0 < c["price"] <= remaining]
+                alt_case = None
+                for c in sorted(alt_cases, key=lambda x: x.get("benefit", 0) or 0, reverse=True):
+                    c_gpu_max = c.get("gpu_length_max") or 0
+                    if not gpu_length or not c_gpu_max or gpu_length <= c_gpu_max:
+                        alt_case = c
+                        break
+                if not alt_case:
+                    continue
+                case = alt_case
+            remaining -= case["price"] or 0
+
+            cooler = _select_best(coolers, remaining, {cpu["name"], mb["name"], gpu["name"], ram["name"], case["name"]})
+            if not cooler:
+                continue
+            remaining -= cooler["price"] or 0
+
+            psu = _select_best(psus, remaining, {cpu["name"], mb["name"], gpu["name"], ram["name"], case["name"], cooler["name"]})
+            if not psu:
+                continue
+            cpu_tdp = cpu.get("tdp") or 0
+            gpu_power = gpu.get("power") or 0
+            required_psu = int((cpu_tdp + gpu_power) * 1.5) if (cpu_tdp or gpu_power) else 0
+            psu_power = psu.get("power") or 0
+            if required_psu and psu_power and psu_power < required_psu:
+                alt_psus = [p for p in psus if p["name"] != psu["name"] and p.get("price") and 0 < p["price"] <= remaining]
+                alt_psu = None
+                for p in sorted(alt_psus, key=lambda x: x.get("benefit", 0) or 0, reverse=True):
+                    p_power = p.get("power") or 0
+                    if not required_psu or p_power >= required_psu:
+                        alt_psu = p
+                        break
+                if not alt_psu:
+                    continue
+                psu = alt_psu
+            remaining -= psu["price"] or 0
+
+            storage = _select_best(storages, remaining, {cpu["name"], mb["name"], gpu["name"], ram["name"], case["name"], cooler["name"], psu["name"]})
+            if not storage:
+                continue
+            remaining -= storage["price"] or 0
+
+            total_price = (
+                (cpu["price"] or 0) + (mb["price"] or 0) + (gpu["price"] or 0)
+                + (ram["price"] or 0) + (case["price"] or 0) + (cooler["price"] or 0)
+                + (psu["price"] or 0) + (storage["price"] or 0)
+            )
+            total_benefit = sum(
+                c.get("benefit", 0) or 0
+                for c in [cpu, mb, gpu, ram, case, cooler, psu, storage]
+            )
+
+            combo_key = tuple(sorted(c["name"] for c in [cpu, mb, gpu, ram, case, cooler, psu, storage]))
+            if combo_key in used_combos:
+                continue
+            used_combos.add(combo_key)
+
+            variants.append({
+                "total_price": total_price,
+                "total_benefit": total_benefit,
+                "remaining_budget": budget - total_price,
+                "components": {
+                    "CPU": cpu,
+                    "Motherboard": mb,
+                    "GPU": gpu,
+                    "RAM": ram,
+                    "Case": case,
+                    "Cooler": cooler,
+                    "PSU": psu,
+                    "Storage": storage,
+                },
+            })
+
+            if len(variants) >= num_variants:
+                break
+
+        if len(variants) >= num_variants:
+            break
+
+    variants.sort(key=lambda v: v["total_benefit"], reverse=True)
+    return variants[:num_variants]
+
+
+def render_budget_tab(cpu_data, gpu_data, mb_data, ram_data, case_data, cooler_data, psu_data, storage_data):
+    st.header("Подбор сборки по бюджету")
+    st.markdown(
+        "Укажите общий бюджет сборки, и система подберет оптимальные варианты "
+        "комплектующих во всех категориях с учетом совместимости (сокет CPU→MB, "
+        "TDP CPU+GPU → БП, длина GPU → корпус, высота кулера → корпус)."
+    )
+
+    col1, col2 = st.columns(2)
+    with col1:
+        budget = st.number_input(
+            "Общий бюджет сборки (₽)",
+            min_value=0,
+            value=100_000,
+            step=10_000,
+            key="budget_input",
+        )
+    with col2:
+        num_variants = st.number_input(
+            "Количество вариантов",
+            min_value=1,
+            max_value=10,
+            value=3,
+            step=1,
+            key="num_variants",
+        )
+
+    if st.button("Подобрать сборку", key="budget_select", type="primary"):
+        if budget <= 0:
+            st.warning("Укажите бюджет больше 0.")
+            return
+
+        variants = select_builds_by_budget(
+            cpu_data, gpu_data, mb_data, ram_data, case_data, cooler_data, psu_data, storage_data,
+            budget, num_variants,
+        )
+
+        if not variants:
+            st.warning("Не удалось подобрать сборку в рамках указанного бюджета.")
+            return
+
+        st.subheader(f"Найдено {len(variants)} вариантов сборки")
+        for i, variant in enumerate(variants, 1):
+            with st.expander(
+                f"Вариант {i} — стоимость {variant['total_price']:,.0f} ₽, "
+                f"Benefit {variant['total_benefit']:.2f}, "
+                f"остаток бюджета {variant['remaining_budget']:,.0f} ₽"
+            ):
+                for comp_type, comp in variant["components"].items():
+                    price = comp.get("price") or 0
+                    benefit = comp.get("benefit", 0) or 0
+                    st.write(
+                        f"**{comp_type}:** {comp['name']} — {price:,.0f} ₽ "
+                        f"(Benefit {benefit:.2f})"
+                    )
+
+
 def render(db: Session):
     st.markdown("<h2><i class='fas fa-circle-check'></i> ПК-подбор</h2>", unsafe_allow_html=True)
 
@@ -217,12 +520,24 @@ def render(db: Session):
         future_cpu = executor.submit(get_cpu_data)
         future_gpu = executor.submit(get_gpu_data)
         future_mb = executor.submit(get_mb_data)
+        future_ram = executor.submit(get_ram_data)
+        future_case = executor.submit(get_case_data)
+        future_cooler = executor.submit(get_cooler_data)
+        future_psu = executor.submit(get_psu_data)
+        future_storage = executor.submit(get_storage_data)
         cpu_data = future_cpu.result()
         gpu_data = future_gpu.result()
         mb_data = future_mb.result()
+        ram_data = future_ram.result()
+        case_data = future_case.result()
+        cooler_data = future_cooler.result()
+        psu_data = future_psu.result()
+        storage_data = future_storage.result()
 
-    tabs = st.tabs(["CPU+GPU", "CPU+MB"])
+    tabs = st.tabs(["CPU+GPU", "CPU+MB", "Подбор по бюджету"])
     with tabs[0]:
         render_cpu_gpu_tab(cpu_data, gpu_data)
     with tabs[1]:
         render_cpu_mb_tab(cpu_data, mb_data)
+    with tabs[2]:
+        render_budget_tab(cpu_data, gpu_data, mb_data, ram_data, case_data, cooler_data, psu_data, storage_data)
