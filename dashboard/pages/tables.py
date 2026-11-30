@@ -2,10 +2,39 @@ import streamlit as st
 import pandas as pd
 from sqlalchemy.orm import Session
 from sqlalchemy import text
+from dnsight.core.database import SessionLocal
 from dnsight.core.models import (
     ProductType, Model, ModelScore, Product, Attribute,
     AttributeValue, PriceHistory, BenefitHistory
 )
+from dnsight.config.settings import CACHE_TTL
+
+
+@st.cache_data(ttl=CACHE_TTL)
+def get_table_data(table_name: str):
+    """Загружает все данные таблицы в кэш. Пагинация выполняется в памяти."""
+    db = SessionLocal()
+    try:
+        model_map = {
+            "product_types": ProductType,
+            "models": Model,
+            "model_scores": ModelScore,
+            "products": Product,
+            "attributes": Attribute,
+            "attribute_values": AttributeValue,
+            "price_history": PriceHistory,
+            "benefit_history": BenefitHistory,
+        }
+        model = model_map.get(table_name)
+        if model is None:
+            return []
+        rows = db.query(model).all()
+        return [
+            {c.name: getattr(r, c.name) for c in model.__table__.columns}
+            for r in rows
+        ]
+    finally:
+        db.close()
 
 
 def parse_id_input(id_input: str) -> list:
@@ -25,17 +54,19 @@ def parse_id_input(id_input: str) -> list:
     return sorted(ids)
 
 
-def render_table_with_data_editor(db: Session, table_name: str, query, id_column: str, display_columns: list, column_names: list = None):
+def render_table_with_data_editor(db: Session, table_name: str, id_column: str, display_columns: list, column_names: list = None):
     """Отображает таблицу с данными с поддержкой пагинации.
 
     Args:
         db: Активная сессия SQLAlchemy.
         table_name: Имя таблицы для отображения.
-        query: SQLAlchemy запрос для получения данных.
         id_column: Название столбца с идентификатором.
         display_columns: Список столбцов для отображения.
         column_names: Опциональные имена столбцов для отображения.
     """
+    # Загружаем данные из кэша (только при первом обращении к таблице)
+    all_data = get_table_data(table_name)
+
     # Инициализация состояния пагинации для таблицы
     page_key = f"page_{table_name}"
     page_size_key = f"page_size_{table_name}"
@@ -47,8 +78,7 @@ def render_table_with_data_editor(db: Session, table_name: str, query, id_column
     page = st.session_state[page_key]
     page_size = st.session_state[page_size_key]
 
-    # Общее количество записей
-    total_count = query.count()
+    total_count = len(all_data)
     total_pages = max(1, (total_count + page_size - 1) // page_size)
 
     # Корректировка страницы если она вышла за границы
@@ -56,8 +86,10 @@ def render_table_with_data_editor(db: Session, table_name: str, query, id_column
         st.session_state[page_key] = total_pages
         page = total_pages
 
-    # Загрузка только текущей страницы
-    data = query.offset((page - 1) * page_size).limit(page_size).all()
+    # Пагинация в памяти из кэшированных данных
+    start = (page - 1) * page_size
+    end = start + page_size
+    data = all_data[start:end]
 
     if not data and total_count > 0:
         st.info(f"На странице {page} нет данных. Переход на последнюю страницу.")
@@ -69,15 +101,15 @@ def render_table_with_data_editor(db: Session, table_name: str, query, id_column
         return
 
     rows = []
-    for row in data:
-        row_dict = {}
+    for row_dict in data:
+        row = {}
         for col in display_columns:
             if isinstance(col, str):
-                val = getattr(row, col)
+                val = row_dict.get(col)
             else:
                 val = col
-            row_dict[col if isinstance(col, str) else str(col)] = val
-        rows.append(row_dict)
+            row[col if isinstance(col, str) else str(col)] = val
+        rows.append(row)
 
     df = pd.DataFrame(rows)
     if column_names:
@@ -302,31 +334,31 @@ def render(db: Session):
     )
 
     with tab1:
-        render_table_with_data_editor(db, "product_types", db.query(ProductType), "id",
+        render_table_with_data_editor(db, "product_types", "id",
                                       ["id", "name", "description"], ["id", "name", "description"])
     with tab2:
-        render_table_with_data_editor(db, "models", db.query(Model), "id",
+        render_table_with_data_editor(db, "models", "id",
                                       ["id", "name", "type_id"], ["id", "name", "type_id"])
     with tab3:
-        render_table_with_data_editor(db, "model_scores", db.query(ModelScore), "id",
+        render_table_with_data_editor(db, "model_scores", "id",
                                       ["id", "model_id", "score", "source", "updated_at"],
                                       ["id", "model_id", "score", "source", "updated_at"])
     with tab4:
-        render_table_with_data_editor(db, "products", db.query(Product), "id",
+        render_table_with_data_editor(db, "products", "id",
                                       ["id", "type_id", "model_id", "name", "url", "created_at", "updated_at"],
                                       ["id", "type_id", "model_id", "name", "url", "created_at", "updated_at"])
     with tab5:
-        render_table_with_data_editor(db, "attributes", db.query(Attribute), "id",
+        render_table_with_data_editor(db, "attributes", "id",
                                       ["id", "name", "type_id"], ["id", "name", "type_id"])
     with tab6:
-        render_table_with_data_editor(db, "attribute_values", db.query(AttributeValue), "id",
+        render_table_with_data_editor(db, "attribute_values", "id",
                                       ["id", "product_id", "attribute_id", "raw_value", "updated_at"],
                                       ["id", "product_id", "attribute_id", "raw_value", "updated_at"])
     with tab7:
-        render_table_with_data_editor(db, "price_history", db.query(PriceHistory), "id",
+        render_table_with_data_editor(db, "price_history", "id",
                                       ["id", "product_id", "price", "timestamp"],
                                       ["id", "product_id", "price", "timestamp"])
     with tab8:
-        render_table_with_data_editor(db, "benefit_history", db.query(BenefitHistory), "id",
+        render_table_with_data_editor(db, "benefit_history", "id",
                                       ["id", "product_id", "benefit", "timestamp"],
                                       ["id", "product_id", "benefit", "timestamp"])
