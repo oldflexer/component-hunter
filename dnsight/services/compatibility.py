@@ -121,6 +121,13 @@ class CompatibilityService:
         violations = []
         for comp in build_components:
             violations.extend(self.check_pair(candidate, comp))
+
+        # R7: Мощность БП >= (TDP CPU + TDP GPU) * 1.5
+        if isinstance(candidate, PSUComponent):
+            cpu = next((c for c in build_components if isinstance(c, CPUComponent)), None)
+            gpu = next((c for c in build_components if isinstance(c, GPUComponent)), None)
+            violations.extend(self.check_psu_total_power(candidate, cpu, gpu))
+
         return violations
 
     def validate_full_build(self, components: list) -> list[CompatibilityViolation]:
@@ -257,6 +264,20 @@ class CompatibilityService:
                     message=f"Кулер не поддерживает сокет процессора: CPU={cpu_socket}, Cooler поддерживает={', '.join(cooler_sockets)}",
                     suggestion=f"Выберите кулер с поддержкой сокета {cpu_socket}"
                 ))
+
+        # R9: TDP кулера >= TDP процессора (предупреждение)
+        cooler_tdp = cooler.get_tdp()
+        cpu_tdp = cpu.get_tdp()
+        if cooler_tdp > 0 and cpu_tdp > 0 and cooler_tdp < cpu_tdp:
+            violations.append(CompatibilityViolation(
+                rule_id="R9",
+                severity=Severity.WARNING,
+                component_a=f"Cooler: {cooler.name}",
+                component_b=f"CPU: {cpu.name}",
+                message=f"Кулер может быть недостаточно мощным: кулер={cooler_tdp}W, CPU TDP={cpu_tdp}W",
+                suggestion=f"Выберите кулер с TDP >= {cpu_tdp}W"
+            ))
+
         return violations
 
     def _check_mb_case(self, mb: MotherboardComponent, case: CaseComponent) -> list[CompatibilityViolation]:
