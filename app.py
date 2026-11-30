@@ -73,6 +73,49 @@ st.markdown("""
         font-weight: 600;
         letter-spacing: -0.02em;
     }
+    /* Кнопки - цифровой зеленый при наведении */
+    .stButton > button {
+        background-color: #1a1a1a;
+        color: #e0e0e0;
+        border: 1px solid #2a2a2a;
+        border-radius: 4px;
+    }
+    .stButton > button:hover {
+        background-color: #222222;
+        border-color: #00ff41;
+        color: #00ff41;
+    }
+    .stButton > button[kind="primary"] {
+        background-color: #00ff41;
+        color: #0a0a0a;
+        border: none;
+    }
+    .stButton > button[kind="primary"]:hover {
+        background-color: #00cc33;
+    }
+    /* Инпуты и селектбоксы - цифровой зеленый при фокусе */
+    .stTextInput > div > div > input {
+        background-color: #1a1a1a;
+        color: #e0e0e0;
+        border: 1px solid #2a2a2a;
+        border-radius: 4px;
+    }
+    .stTextInput > div > div > input:focus {
+        border-color: #00ff41;
+    }
+    .stSelectbox > div > div {
+        background-color: #1a1a1a;
+        color: #e0e0e0;
+        border: 1px solid #2a2a2a;
+    }
+    .stSelectbox > div > div:focus-within {
+        border-color: #00ff41;
+    }
+    /* Карточки компонентов - цифровой зеленый при наведении */
+    .component-card:hover {
+        border-color: #00ff41;
+        background-color: #161616;
+    }
     /* Адаптивность для мобильных устройств */
     @media (max-width: 768px) {
         .stSidebar {
