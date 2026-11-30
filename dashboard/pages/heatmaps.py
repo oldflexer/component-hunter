@@ -230,11 +230,11 @@ def render(db: Session):
 
     tabs = st.tabs([
         "[График] Benefit CPU × GPU",
-        "🎯 Оптимальность CPU и GPU",
-        "🔗 Кривая подбора CPU и GPU",
+        "[Цель] Оптимальность CPU и GPU",
+        "[Связь] Кривая подбора CPU и GPU",
         "[График] Benefit CPU × MB",
         "[Быстро] Power CPU и MB",
-        "🔗 Кривая подбора CPU и MB"
+        "[Связь] Кривая подбора CPU и MB"
     ])
 
     with tabs[0]:
