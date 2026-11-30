@@ -32,6 +32,7 @@ st.set_page_config(page_title="Component Hunter", layout="wide", page_icon="stat
 
 st.markdown("""
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
     [data-testid="stSidebarHeader"] {
         display: none !important;
@@ -180,6 +181,33 @@ st.markdown("""
     .stCaption {
         color: #888888;
     }
+    /* Типографика - шрифт Inter */
+    html, body, [class*="st"] {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    h1, h2, h3, h4, h5, h6 {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+    }
+    .stMarkdown, .stText, .stCaption {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    .stButton > button {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        font-weight: 500;
+    }
+    .stSelectbox > div > div {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    .stTextInput > div > div > input {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+</style>
+""", unsafe_allow_html=True)
+
+st.markdown("""
+<style>
     /* Минималистичные карточки компонентов */
     .component-card {
         background-color: #121212;
