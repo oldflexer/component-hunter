@@ -362,22 +362,23 @@ class CompatibilityService:
         Returns:
             Список нарушений (пустой, если мощности достаточно).
         """
+        violations = []
         psu_power = psu.get_power()
-        
+
         if psu_power <= 0:
             return violations
-        
+
         total_tdp = 0
         if cpu:
             cpu_tdp = cpu.get_tdp()
             if cpu_tdp > 0:
                 total_tdp += cpu_tdp
-        
+
         if gpu:
             gpu_power = gpu.get_power()
             if gpu_power > 0:
                 total_tdp += gpu_power
-        
+
         if total_tdp > 0:
             required_power = int(total_tdp * 1.5)
             if psu_power < required_power:
@@ -386,9 +387,8 @@ class CompatibilityService:
                     severity=Severity.CRITICAL,
                     component_a=f"PSU: {psu.name}",
                     component_b=f"System (CPU+GPU)",
-                    message=f"  : PSU={psu_power},  >={required_power} (CPU+GPU={total_tdp} x 1.5)",
-                    suggestion=f"   >={required_power}"
+                    message=f"Мощность БП недостаточна: PSU={psu_power}W, требуется >={required_power}W (CPU+GPU={total_tdp}W x 1.5)",
+                    suggestion=f"Выберите БП мощностью >={required_power}W"
                 ))
-        
-        return violations
+
         return violations
