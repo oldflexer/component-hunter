@@ -401,10 +401,15 @@ def run_dns_parsing(progress_bar=None, text_callback=None, categories=None) -> s
                 try:
                     specs = parser.parse_product_details(prod['url'])
                     save_product_and_attributes(db, type_name, prod['name'], prod['url'], prod['price'], specs)
-                except Exception as e:
-                    dashboard_logger.error(f"Ошибка обработки {prod['name']}: {e}")
+                except ValueError as ve:
+                    dashboard_logger.warning(f"Пропуск продукта {prod.get('name', 'unknown')}: {ve}")
                     if text_callback:
-                        text_callback(f"! Ошибка: {e}")
+                        text_callback(f"! Пропуск: {prod.get('name', 'unknown')[:50]} — {ve}")
+                    continue
+                except Exception as e:
+                    dashboard_logger.error(f"Ошибка обработки {prod.get('name', 'unknown')}: {e}")
+                    if text_callback:
+                        text_callback(f"! Ошибка: {prod.get('name', 'unknown')[:50]} — {e}")
                     continue
 
                 total_products_processed += 1
