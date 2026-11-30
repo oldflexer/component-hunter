@@ -20,6 +20,8 @@ from dnsight.config.settings import ComponentType
 
 
 class Severity(str, Enum):
+    """Уровень серьёзности нарушения совместимости."""
+
     CRITICAL = "critical"
     WARNING = "warning"
     INFO = "info"
@@ -27,6 +29,17 @@ class Severity(str, Enum):
 
 @dataclass
 class CompatibilityViolation:
+    """Запись о нарушении совместимости между двумя компонентами.
+
+    Attributes:
+        rule_id: Идентификатор правила (R1, R2, ..., W1).
+        severity: Уровень серьёзности (CRITICAL, WARNING, INFO).
+        component_a: Название первого компонента.
+        component_b: Название второго компонента.
+        message: Описание нарушения.
+        suggestion: Предложение по устранению (опционально).
+    """
+
     rule_id: str
     severity: Severity
     component_a: str
@@ -36,10 +49,26 @@ class CompatibilityViolation:
 
 
 class CompatibilityService:
+    """Сервис проверки совместимости компонентов ПК."""
+
     def __init__(self, db: Session):
+        """Инициализация сервиса с сессией базы данных.
+
+        Args:
+            db: Активная сессия SQLAlchemy.
+        """
         self.db = db
 
     def check_pair(self, comp_a, comp_b) -> list[CompatibilityViolation]:
+        """Проверить совместимость пары компонентов.
+
+        Args:
+            comp_a: Первый компонент.
+            comp_b: Второй компонент.
+
+        Returns:
+            Список нарушений совместимости.
+        """
         violations = []
 
         if isinstance(comp_a, CPUComponent) and isinstance(comp_b, MotherboardComponent):
@@ -80,12 +109,31 @@ class CompatibilityService:
         return violations
 
     def check_against_build(self, candidate, build_components: list) -> list[CompatibilityViolation]:
+        """Проверить кандидата против всех компонентов сборки.
+
+        Args:
+            candidate: Кандидатский компонент.
+            build_components: Список уже выбранных компонентов сборки.
+
+        Returns:
+            Список нарушений совместимости.
+        """
         violations = []
         for comp in build_components:
             violations.extend(self.check_pair(candidate, comp))
         return violations
 
     def validate_full_build(self, components: list) -> list[CompatibilityViolation]:
+        """Проверить совместимость всей сборки между всеми парами компонентов.
+
+        Также проверяет мощность БП против суммарного TDP CPU + GPU.
+
+        Args:
+            components: Список всех компонентов сборки.
+
+        Returns:
+            Список всех нарушений совместимости.
+        """
         violations = []
         for i, comp_a in enumerate(components):
             for comp_b in components[i+1:]:
@@ -100,6 +148,16 @@ class CompatibilityService:
         return violations
 
     def get_compatible_options(self, component_type: ComponentType, build_components: list, all_candidates: list) -> list:
+        """Получить список совместимых вариантов компонента для текущей сборки.
+
+        Args:
+            component_type: Тип искомого компонента.
+            build_components: Список уже выбранных компонентов.
+            all_candidates: Все возможные кандидаты данного типа.
+
+        Returns:
+            Список кандидатов без критических нарушений совместимости.
+        """
         compatible = []
         for candidate in all_candidates:
             violations = self.check_against_build(candidate, build_components)
@@ -109,6 +167,14 @@ class CompatibilityService:
         return compatible
 
     def _normalize_memory_type(self, memory_type: str) -> set:
+        """Нормализовать строку типа памяти во множество типов (DDR2, DDR3, DDR4, DDR5).
+
+        Args:
+            memory_type: Строка с типом памяти.
+
+        Returns:
+            Множество нормализованных типов памяти.
+        """
         types = set()
         mt = memory_type.upper()
         if "DDR5" in mt:
@@ -263,8 +329,18 @@ class CompatibilityService:
         return violations
 
     def check_psu_total_power(self, psu: PSUComponent, cpu: Optional[CPUComponent], gpu: Optional[GPUComponent]) -> list[CompatibilityViolation]:
-        """R7: PSU >= (TDP CPU + TDP GPU) x 1.5"""
-        violations = []
+        """Проверить, достаточно ли мощности БП для CPU + GPU (правило R7).
+
+        Требуемая мощность = (TDP CPU + TDP GPU) * 1.5.
+
+        Args:
+            psu: Блок питания.
+            cpu: Процессор (опционально).
+            gpu: Видеокарта (опционально).
+
+        Returns:
+            Список нарушений (пустой, если мощности достаточно).
+        """
         psu_power = psu.get_power()
         
         if psu_power <= 0:

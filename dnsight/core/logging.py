@@ -28,6 +28,17 @@ def setup_logging(level=logging.INFO, log_file: str = None, mode='w'):
 
 
 def get_logger(name: str, log_file: str = None, level=logging.INFO, mode='w'):
+    """Создать и настроить логгер с заданным именем.
+
+    Args:
+        name: Имя логгера (обычно __name__ модуля).
+        log_file: Путь к файлу для записи логов (опционально).
+        level: Уровень логирования (по умолчанию INFO).
+        mode: Режим открытия файла логов (по умолчанию 'w').
+
+    Returns:
+        Настроенный экземпляр logging.Logger.
+    """
     logger = logging.getLogger(name)
     logger.setLevel(level)
 

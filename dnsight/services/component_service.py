@@ -17,26 +17,62 @@ from dashboard.utils import get_last_score, get_last_benefit, get_delta_ratio, g
 
 
 class ComponentService:
+    """Сервис для получения компонентов ПК из базы данных."""
+
     def __init__(self, db: Session):
+        """Инициализация сервиса с сессией базы данных.
+
+        Args:
+            db: Активная сессия SQLAlchemy.
+        """
         self.db = db
 
     def get_type_id(self, type_name: ComponentType) -> Optional[int]:
-        pt = self.db.query(ProductType).filter_by(name=type_name).first()
+        """Получить ID типа продукта по имени типа.
+
+        Args:
+            type_name: Тип компонента (ComponentType).
+
+        Returns:
+            ID типа продукта или None, если тип не найден.
+        """
+        pt = self.db.query(ProductType).filter_by(name=type_name.value).first()
         return pt.id if pt else None
 
     def get_models_by_type(self, type_name: ComponentType) -> List[Model]:
+        """Получить все модели заданного типа компонента.
+
+        Args:
+            type_name: Тип компонента (ComponentType).
+
+        Returns:
+            Список моделей типа.
+        """
         type_id = self.get_type_id(type_name)
         if not type_id:
             return []
         return self.db.query(Model).filter_by(type_id=type_id).all()
 
     def get_products_by_type(self, type_name: ComponentType) -> List[Product]:
+        """Получить все продукты заданного типа компонента.
+
+        Args:
+            type_name: Тип компонента (ComponentType).
+
+        Returns:
+            Список продуктов типа.
+        """
         type_id = self.get_type_id(type_name)
         if not type_id:
             return []
         return self.db.query(Product).filter_by(type_id=type_id).all()
 
     def get_cpu_components(self) -> List[CPUComponent]:
+        """Получить все компоненты процессоров с доступными скорами.
+
+        Returns:
+            Список объектов CPUComponent.
+        """
         models = self.get_models_by_type(ComponentType.CPU)
         components = []
         for model in models:
@@ -46,6 +82,11 @@ class ComponentService:
         return components
 
     def get_gpu_components(self) -> List[GPUComponent]:
+        """Получить все компоненты видеокарт с доступными скорами.
+
+        Returns:
+            Список объектов GPUComponent.
+        """
         models = self.get_models_by_type(ComponentType.GPU)
         components = []
         for model in models:
@@ -55,6 +96,11 @@ class ComponentService:
         return components
 
     def get_mb_components(self) -> List[MotherboardComponent]:
+        """Получить все компоненты материнских плат с доступными скорами.
+
+        Returns:
+            Список объектов MotherboardComponent.
+        """
         products = self.get_products_by_type(ComponentType.MOTHERBOARD)
         components = []
         for prod in products:
@@ -70,6 +116,11 @@ class ComponentService:
         return components
 
     def get_case_components(self) -> List[CaseComponent]:
+        """Получить все компоненты корпусов с доступными скорами.
+
+        Returns:
+            Список объектов CaseComponent.
+        """
         products = self.get_products_by_type(ComponentType.CASE)
         components = []
         for prod in products:
@@ -87,6 +138,11 @@ class ComponentService:
         return components
 
     def get_ram_components(self) -> List[RAMComponent]:
+        """Получить все компоненты оперативной памяти с доступными скорами.
+
+        Returns:
+            Список объектов RAMComponent.
+        """
         models = self.get_models_by_type(ComponentType.RAM)
         components = []
         for model in models:
@@ -96,6 +152,11 @@ class ComponentService:
         return components
 
     def get_psu_components(self) -> List[PSUComponent]:
+        """Получить все компоненты блоков питания с доступными скорами.
+
+        Returns:
+            Список объектов PSUComponent.
+        """
         models = self.get_models_by_type(ComponentType.PSU)
         components = []
         for model in models:
@@ -105,6 +166,11 @@ class ComponentService:
         return components
 
     def get_storage_components(self) -> List[StorageComponent]:
+        """Получить все компоненты накопителей с доступными скорами.
+
+        Returns:
+            Список объектов StorageComponent.
+        """
         models = self.get_models_by_type(ComponentType.STORAGE)
         components = []
         for model in models:
@@ -114,6 +180,11 @@ class ComponentService:
         return components
 
     def get_cooler_components(self) -> List[CoolerComponent]:
+        """Получить все компоненты кулеров с доступными скорами.
+
+        Returns:
+            Список объектов CoolerComponent.
+        """
         products = self.get_products_by_type(ComponentType.COOLER)
         components = []
         for prod in products:
@@ -131,7 +202,14 @@ class ComponentService:
         return components
 
     def get_product_component(self, product: Product):
-        """Создать компонент соответствующего типа для продукта."""
+        """Создать компонент соответствующего типа для продукта.
+
+        Args:
+            product: Объект продукта.
+
+        Returns:
+            Экземпляр компонента соответствующего типа или None, если тип не поддерживается.
+        """
         type_id = product.type_id
         if not type_id:
             return None
@@ -186,12 +264,26 @@ class ComponentService:
         return None
     
     def get_last_price(self, product_id: int):
-        """Получить последнюю цену продукта."""
+        """Получить последнюю цену продукта.
+
+        Args:
+            product_id: ID продукта.
+
+        Returns:
+            Значение последней цены или None.
+        """
         from dashboard.utils import get_last_price
         return get_last_price(self.db, product_id)
     
     def _has_recent_price(self, product_id: int) -> bool:
-        """Проверить, есть ли у продукта цена, обновленная не позднее COMPONENT_PRICE_MAX_AGE_DAYS дней назад."""
+        """Проверить, есть ли у продукта цена, обновлённая не позднее COMPONENT_PRICE_MAX_AGE_DAYS дней назад.
+
+        Args:
+            product_id: ID продукта.
+
+        Returns:
+            True, если есть недавняя цена, иначе False.
+        """
         from dashboard.utils import get_last_price
         from dnsight.core.models import PriceHistory
         from datetime import datetime, timedelta
@@ -205,11 +297,28 @@ class ComponentService:
         return latest_price is not None
     
     def get_product_by_id(self, product_id: int):
-        """Получить продукт по ID."""
+        """Получить продукт по ID.
+
+        Args:
+            product_id: ID продукта.
+
+        Returns:
+            Объект Product или None, если продукт не найден.
+        """
         return self.db.query(Product).filter_by(id=product_id).first()
     
     def get_all_components_with_products(self, component_type: ComponentType):
-        """Получить список кортежей (product, component) для типа компонента."""
+        """Получить список кортежей (product, component) для типа компонента.
+
+        Для типов с model_id (CPU, GPU, RAM, PSU, STORAGE) используются модели.
+        Для типов с product_id (MOTHERBOARD, CASE, COOLER) используются продукты.
+
+        Args:
+            component_type: Тип компонента (ComponentType).
+
+        Returns:
+            Список кортежей (Product, компонент).
+        """
         # Для типов с model_id (CPU, GPU, RAM, PSU, STORAGE) - используем модели
         if component_type in [ComponentType.CPU, ComponentType.GPU, ComponentType.RAM, 
                               ComponentType.PSU, ComponentType.STORAGE]:

@@ -63,6 +63,40 @@ def render_table(component_data: list, component_type: str):
     df = df.sort_values(by="benefit", ascending=False)
     st.dataframe(df[["product_name", "model_name", "score", "price", "benefit", "benefit %"]], width='stretch', height=600)
 
+    # ---- Экспорт в CSV и Excel ----
+    from datetime import datetime
+    col_csv, col_xlsx = st.columns(2)
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    filename_base = f"queries_{component_type}_{timestamp}"
+
+    with col_csv:
+        csv = df.to_csv(index=False, encoding='utf-8-sig')
+        st.download_button(
+            label="📥 Скачать CSV",
+            data=csv,
+            file_name=f"{filename_base}.csv",
+            mime="text/csv",
+            key=f"download_csv_{component_type}",
+            use_container_width=True
+        )
+
+    with col_xlsx:
+        try:
+            import io
+            buffer = io.BytesIO()
+            df.to_excel(buffer, index=False, engine='openpyxl')
+            buffer.seek(0)
+            st.download_button(
+                label="📥 Скачать Excel",
+                data=buffer,
+                file_name=f"{filename_base}.xlsx",
+                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                key=f"download_xlsx_{component_type}",
+                use_container_width=True
+            )
+        except ImportError:
+            st.error("Библиотека openpyxl не установлена. Экспорт в Excel недоступен.")
+
 
 def render(db: Session):
     st.markdown("<h2><i class='fas fa-file-circle-question'></i> Запросы</h2>", unsafe_allow_html=True)

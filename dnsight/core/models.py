@@ -5,6 +5,8 @@ from datetime import datetime, timezone
 Base = declarative_base()
 
 class ProductType(Base):
+    """Тип продукта (CPU, GPU, Motherboard, RAM, Case, Cooler, PSU, Storage)."""
+
     __tablename__ = "product_types"
     id = Column(Integer, primary_key=True)
     name = Column(String(50), unique=True, nullable=False)
@@ -14,7 +16,10 @@ class ProductType(Base):
     attributes = relationship("Attribute", back_populates="product_type")
     models = relationship("Model", back_populates="product_type")
 
+
 class Model(Base):
+    """Модель компонента (например, «Ryzen 5 5600», «RTX 3060»)."""
+
     __tablename__ = "models"
     id = Column(Integer, primary_key=True)
     name = Column(String(200), nullable=False)
@@ -28,7 +33,10 @@ class Model(Base):
     scores = relationship("ModelScore", back_populates="model", cascade="all, delete-orphan")
     products = relationship("Product", back_populates="model")
 
+
 class ModelScore(Base):
+    """Балл производительности модели (из PassMark или расчётный)."""
+
     __tablename__ = "model_scores"
     id = Column(Integer, primary_key=True)
     model_id = Column(Integer, ForeignKey("models.id"), nullable=False)
@@ -38,7 +46,10 @@ class ModelScore(Base):
 
     model = relationship("Model", back_populates="scores")
 
+
 class Product(Base):
+    """Конкретный товар с ценой и характеристиками."""
+
     __tablename__ = "products"
     id = Column(Integer, primary_key=True)
     type_id = Column(Integer, ForeignKey("product_types.id"), nullable=False)
@@ -56,7 +67,10 @@ class Product(Base):
     price_history = relationship("PriceHistory", back_populates="product", cascade="all, delete-orphan")
     benefit_history = relationship("BenefitHistory", back_populates="product", cascade="all, delete-orphan")
 
+
 class Attribute(Base):
+    """Название характеристики продукта (например, «Сокет», «TDP»)."""
+
     __tablename__ = "attributes"
     id = Column(Integer, primary_key=True)
     name = Column(String(200), nullable=False)
@@ -65,7 +79,10 @@ class Attribute(Base):
     product_type = relationship("ProductType", back_populates="attributes")
     attribute_values = relationship("AttributeValue", back_populates="attribute", cascade="all, delete-orphan")
 
+
 class AttributeValue(Base):
+    """Значение характеристики для конкретного продукта."""
+
     __tablename__ = "attribute_values"
     id = Column(Integer, primary_key=True)
     product_id = Column(Integer, ForeignKey("products.id"), nullable=False)
@@ -76,7 +93,10 @@ class AttributeValue(Base):
     product = relationship("Product", back_populates="attribute_values")
     attribute = relationship("Attribute", back_populates="attribute_values")
 
+
 class PriceHistory(Base):
+    """История цен продукта во времени."""
+
     __tablename__ = "price_history"
     id = Column(Integer, primary_key=True)
     product_id = Column(Integer, ForeignKey("products.id"), nullable=False)
@@ -85,7 +105,10 @@ class PriceHistory(Base):
 
     product = relationship("Product", back_populates="price_history")
 
+
 class BenefitHistory(Base):
+    """История расчёта Benefit продукта во времени."""
+
     __tablename__ = "benefit_history"
     id = Column(Integer, primary_key=True)
     product_id = Column(Integer, ForeignKey("products.id"), nullable=False)
@@ -94,7 +117,10 @@ class BenefitHistory(Base):
 
     product = relationship("Product", back_populates="benefit_history")
 
+
 class Setting(Base):
+    """Настройка приложения (ключ-значение)."""
+
     __tablename__ = "settings"
     key = Column(String(100), primary_key=True)
     value = Column(Text, nullable=False)
