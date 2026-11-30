@@ -33,7 +33,11 @@ class TestProductStatusPage:
             self.db.commit()
         self.db.rollback()
         self.db.close()
-        self.db.engine.dispose()
+        # Dispose engine to release all SQLite connections
+        try:
+            self.db.get_bind().dispose()
+        except Exception:
+            pass
 
     def _setup_test_data(self):
         """Создаёт тестовые данные."""
