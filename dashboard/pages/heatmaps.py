@@ -15,26 +15,33 @@ from dnsight.services.heatmap_service import HeatmapService
 from dnsight.config.settings import GPU_TARGET_MULTIPLIER, CACHE_TTL, PHASE_TDP_RATIO, TDP_PHASE_RATIO
 
 
+# TTL для тепловых карт — 24 часа (данные меняются редко, только при парсинге)
+HEATMAP_CACHE_TTL = 86400
+
+
 # --- Функции получения компонентов (с кэшированием и сортировкой) ---
+@st.cache_data(ttl=HEATMAP_CACHE_TTL, hash_funcs={Session: lambda _: None})
 def get_cpu_components(db: Session):
     service = ComponentService(db)
     cpus = service.get_cpu_components()
     cpus.sort(key=lambda cpu: cpu.get_score() if cpu.get_score() is not None else 0, reverse=True)
     return cpus
 
+@st.cache_data(ttl=HEATMAP_CACHE_TTL, hash_funcs={Session: lambda _: None})
 def get_gpu_components(db: Session):
     service = ComponentService(db)
     gpus = service.get_gpu_components()
     gpus.sort(key=lambda gpu: gpu.get_score() if gpu.get_score() is not None else 0, reverse=True)
     return gpus
 
+@st.cache_data(ttl=HEATMAP_CACHE_TTL, hash_funcs={Session: lambda _: None})
 def get_mb_components(db: Session):
     service = ComponentService(db)
     return service.get_mb_components()
 
 
 # --- Кэшируемые функции для CPU/MB (сериализуемые данные) ---
-@st.cache_data(ttl=CACHE_TTL, hash_funcs={Session: lambda _: None})
+@st.cache_data(ttl=HEATMAP_CACHE_TTL, hash_funcs={Session: lambda _: None})
 def get_cpu_socket_pcie(db: Session):
     """Возвращает список процессоров с сокетом, версией PCIe и TDP (используется в MB‑вкладках)"""
     cpus = get_cpu_components(db)
@@ -62,7 +69,7 @@ def get_cpu_socket_pcie(db: Session):
     return result
 
 
-@st.cache_data(ttl=CACHE_TTL, hash_funcs={Session: lambda _: None})
+@st.cache_data(ttl=HEATMAP_CACHE_TTL, hash_funcs={Session: lambda _: None})
 def get_mb_socket_pcie(db: Session):
     """Возвращает список материнских плат с сокетом, версией PCIe и количеством фаз"""
     mbs = get_mb_components(db)
@@ -86,7 +93,7 @@ def get_mb_socket_pcie(db: Session):
 
 
 # --- Кэшируемые матричные вычисления ---
-@st.cache_data(ttl=CACHE_TTL, hash_funcs={Session: lambda _: None})
+@st.cache_data(ttl=HEATMAP_CACHE_TTL, hash_funcs={Session: lambda _: None})
 def compute_heatmap_benefit(db: Session):
     cpus = get_cpu_components(db)
     gpus = get_gpu_components(db)
@@ -96,7 +103,7 @@ def compute_heatmap_benefit(db: Session):
     return cpu_names, gpu_names, matrix
 
 
-@st.cache_data(ttl=CACHE_TTL, hash_funcs={Session: lambda _: None})
+@st.cache_data(ttl=HEATMAP_CACHE_TTL, hash_funcs={Session: lambda _: None})
 def compute_heatmap_optimal(db: Session):
     cpus = get_cpu_components(db)
     gpus = get_gpu_components(db)
@@ -116,7 +123,7 @@ def compute_heatmap_optimal(db: Session):
     return cpu_names, gpu_names, matrix
 
 
-@st.cache_data(ttl=CACHE_TTL, hash_funcs={Session: lambda _: None})
+@st.cache_data(ttl=HEATMAP_CACHE_TTL, hash_funcs={Session: lambda _: None})
 def compute_heatmap_combined(db: Session):
     res_benefit = compute_heatmap_benefit(db)
     res_optimal = compute_heatmap_optimal(db)
@@ -130,7 +137,7 @@ def compute_heatmap_combined(db: Session):
     return cpu_names, gpu_names, combined
 
 
-@st.cache_data(ttl=CACHE_TTL, hash_funcs={Session: lambda _: None})
+@st.cache_data(ttl=HEATMAP_CACHE_TTL, hash_funcs={Session: lambda _: None})
 def compute_heatmap_cpu_mb_benefit(db: Session):
     cpus = get_cpu_socket_pcie(db)
     mbs = get_mb_socket_pcie(db)
@@ -150,7 +157,7 @@ def compute_heatmap_cpu_mb_benefit(db: Session):
     return cpu_names, mb_names, matrix
 
 
-@st.cache_data(ttl=CACHE_TTL, hash_funcs={Session: lambda _: None})
+@st.cache_data(ttl=HEATMAP_CACHE_TTL, hash_funcs={Session: lambda _: None})
 def compute_heatmap_power(db: Session):
     cpus = get_cpu_socket_pcie(db)
     mbs = get_mb_socket_pcie(db)
@@ -186,7 +193,7 @@ def compute_heatmap_power(db: Session):
     return cpu_names, mb_names, matrix
 
 
-@st.cache_data(ttl=CACHE_TTL, hash_funcs={Session: lambda _: None})
+@st.cache_data(ttl=HEATMAP_CACHE_TTL, hash_funcs={Session: lambda _: None})
 def compute_heatmap_combined_cpu_mb(db: Session):
     res_benefit = compute_heatmap_cpu_mb_benefit(db)
     res_power = compute_heatmap_power(db)
