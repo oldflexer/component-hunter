@@ -246,6 +246,19 @@ st.markdown("""
     .stSwitch [data-baseweb="switch"] > div[data-checked="true"] + div {
         background-color: #00ff41 !important;
     }
+    /* Радио-кнопки - цифровой зеленый вместо оранжевого */
+    .stRadio [data-baseweb="radio"] > div[data-checked="true"] > div:first-child {
+        background-color: #00ff41 !important;
+        border-color: #00ff41 !important;
+    }
+    /* Вкладки - цифровое зеленое подчеркивание вместо оранжевого */
+    .stTabs [data-baseweb="tab-list"] {
+        border-bottom: none !important;
+    }
+    .stTabs [data-baseweb="tab"][aria-selected="true"] {
+        border-bottom: 2px solid #00ff41 !important;
+        color: #00ff41 !important;
+    }
 </style>
 """, unsafe_allow_html=True)
 
