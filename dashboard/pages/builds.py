@@ -126,7 +126,7 @@ def get_psu_data():
             "name": psu.name,
             "score": psu.get_score(),
             "benefit": psu.get_benefit(),
-            "price": get_last_price(db, psu.product_id) if psu.product_id else 0,
+            "price": get_last_price(db, psu._product.id) if psu._product else 0,
             "power": psu.get_power(),
         } for psu in psus]
     finally:
