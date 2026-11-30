@@ -44,6 +44,141 @@ st.markdown("""
     [data-testid="stMainBlockContainer"] {
         padding-top: 16px !important;
     }
+    /* Темная тема - цифровой зеленый акцент */
+    .stApp {
+        background-color: #0a0a0a;
+        color: #e0e0e0;
+    }
+    .stSidebar {
+        background-color: #121212;
+        border-right: 1px solid #2a2a2a;
+    }
+    .stSidebar .stSelectbox > div > div {
+        background-color: #1a1a1a;
+        color: #e0e0e0;
+        border: 1px solid #2a2a2a;
+    }
+    .stButton > button {
+        background-color: #1a1a1a;
+        color: #e0e0e0;
+        border: 1px solid #2a2a2a;
+        border-radius: 4px;
+    }
+    .stButton > button:hover {
+        background-color: #222222;
+        border-color: #00ff41;
+        color: #00ff41;
+    }
+    .stButton > button[kind="primary"] {
+        background-color: #00ff41;
+        color: #0a0a0a;
+        border: none;
+    }
+    .stButton > button[kind="primary"]:hover {
+        background-color: #00cc33;
+    }
+    .stTextInput > div > div > input {
+        background-color: #1a1a1a;
+        color: #e0e0e0;
+        border: 1px solid #2a2a2a;
+        border-radius: 4px;
+    }
+    .stSelectbox > div > div {
+        background-color: #1a1a1a;
+        color: #e0e0e0;
+        border: 1px solid #2a2a2a;
+    }
+    .stNumberInput > div > div > input {
+        background-color: #1a1a1a;
+        color: #e0e0e0;
+        border: 1px solid #2a2a2a;
+    }
+    .stDataFrame {
+        background-color: #121212;
+    }
+    .stDataFrame table {
+        background-color: #121212;
+        color: #e0e0e0;
+    }
+    .stDataFrame th {
+        background-color: #1a1a1a;
+        color: #e0e0e0;
+        border-bottom: 1px solid #2a2a2a;
+    }
+    .stDataFrame td {
+        background-color: #121212;
+        color: #e0e0e0;
+        border-bottom: 1px solid #1f1f1f;
+    }
+    .stMetric {
+        background-color: #121212;
+        border: 1px solid #2a2a2a;
+        border-radius: 4px;
+        padding: 12px;
+    }
+    .stMetric > div {
+        color: #e0e0e0;
+    }
+    .stMetric [data-testid="stMetricValue"] {
+        color: #00ff41;
+        font-size: 1.5rem;
+    }
+    .stExpander {
+        background-color: #121212;
+        border: 1px solid #2a2a2a;
+        border-radius: 4px;
+    }
+    .stExpander > div > div {
+        background-color: #121212;
+        color: #e0e0e0;
+    }
+    .stTabs [data-baseweb="tab-list"] {
+        background-color: #121212;
+        border-bottom: 1px solid #2a2a2a;
+    }
+    .stTabs [data-baseweb="tab"] {
+        background-color: transparent;
+        color: #888888;
+        border-bottom: 2px solid transparent;
+    }
+    .stTabs [data-baseweb="tab"][aria-selected="true"] {
+        color: #00ff41;
+        border-bottom: 2px solid #00ff41;
+    }
+    .stAlert {
+        background-color: #1a1a1a;
+        border: 1px solid #2a2a2a;
+        border-radius: 4px;
+    }
+    .stSuccess {
+        background-color: rgba(16, 185, 129, 0.1);
+        border: 1px solid #10b981;
+        color: #e0e0e0;
+    }
+    .stError {
+        background-color: rgba(239, 68, 68, 0.1);
+        border: 1px solid #ef4444;
+        color: #e0e0e0;
+    }
+    .stWarning {
+        background-color: rgba(245, 158, 11, 0.1);
+        border: 1px solid #f59e0b;
+        color: #e0e0e0;
+    }
+    .stInfo {
+        background-color: rgba(6, 182, 212, 0.1);
+        border: 1px solid #06b6d4;
+        color: #e0e0e0;
+    }
+    h1, h2, h3, h4, h5, h6 {
+        color: #e0e0e0;
+    }
+    .stMarkdown {
+        color: #e0e0e0;
+    }
+    .stCaption {
+        color: #888888;
+    }
 </style>
 """, unsafe_allow_html=True)
 
