@@ -563,7 +563,24 @@ def save_product_and_attributes(
 
     Returns:
         Объект Product.
+
+    Raises:
+        ValueError: Если product_name или url пустые.
     """
+    # --- Валидация краевых случаев ---
+    if not product_name or not product_name.strip():
+        raise ValueError("product_name не может быть пустым")
+    if not url or not url.strip():
+        raise ValueError("url не может быть пустым")
+    if price is not None and price < 0:
+        raise ValueError("цена не может быть отрицательной")
+    if price == 0:
+        price = None  # Нулевая цена считается отсутствующей
+    if not specs:
+        specs = {}  # Пустые характеристики — допустимо, но без скоров
+
+    product_name = product_name.strip()
+    url = url.strip()
     type_id_value = prod_type.id
 
     model_name = None
