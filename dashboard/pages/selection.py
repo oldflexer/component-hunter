@@ -90,7 +90,7 @@ def render(db: Session):
                     df['Benefit %'] = (df['Benefit'] / max_benefit * 100).round(1) if max_benefit > 0 else 0
                     df = df.sort_values(by="Deviation")
                     df["Match"] = df["Deviation"].apply(
-                        lambda x: "⭐ Оптимально" if x < 0.2 else "👍 Хорошо" if x < 0.4 else "⚠️ Слабоват" if x > 0.6 else "👌 Приемлемо"
+                        lambda x: "⭐ Оптимально" if x < 0.2 else "[Хорошо] Хорошо" if x < 0.4 else "! Слабоват" if x > 0.6 else "👌 Приемлемо"
                     )
                     st.dataframe(df[["Model Name", "Score", "Price (RUB)", "Benefit", "Benefit %", "Match"]], width='stretch')
 
@@ -129,7 +129,7 @@ def render(db: Session):
                     df['Benefit %'] = (df['Benefit'] / max_benefit * 100).round(1) if max_benefit > 0 else 0
                     df = df.sort_values(by="Deviation")
                     df["Match"] = df["Deviation"].apply(
-                        lambda x: "⭐ Оптимально" if x < 0.2 else "👍 Хорошо" if x < 0.4 else "⚠️ Слабоват" if x > 0.6 else "👌 Приемлемо"
+                        lambda x: "⭐ Оптимально" if x < 0.2 else "[Хорошо] Хорошо" if x < 0.4 else "! Слабоват" if x > 0.6 else "👌 Приемлемо"
                     )
                     st.dataframe(df[["Model Name", "Score", "Price (RUB)", "Benefit", "Benefit %", "Match"]], width='stretch')
 
