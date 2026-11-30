@@ -121,17 +121,22 @@ def render_selected_components(assistant, component_service):
                     pcie = component.get_pcie_version()
                     if pcie: specs.append(f"PCIe: {pcie}")
             spec_str = ' • '.join(specs) if specs else '—'
-            with st.container():
-                col1, col2, col3 = st.columns([3, 2, 1])
-                with col1:
-                    st.markdown(f"**{STEP_NAMES_RU[step]}:** {product.name}")
-                    st.caption(spec_str)
-                with col2:
-                    st.markdown(f"**Цена:** {format_price(price)}")
-                with col3:
-                    if st.button("Убрать", key=f"remove_{step.value}", help="Убрать компонент"):
-                        assistant.deselect_component(step.value)
-                        st.rerun()
+            benefit = component.get_benefit() if component else 0
+            benefit_str = f"{benefit:.4f}" if benefit > 0 else "—"
+            st.markdown(
+                f"""
+                <div class=\"component-card selected\">
+                    <div class=\"name\">{STEP_NAMES_RU[step]}: {product.name}</div>
+                    <div class=\"specs\">{spec_str}</div>
+                    <div class=\"price\">{format_price(price)}</div>
+                    <div class=\"benefit\">Benefit: {benefit_str}</div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+            if st.button("Убрать", key=f"remove_{step.value}", help="Убрать компонент"):
+                assistant.deselect_component(step.value)
+                st.rerun()
 
 
 def render_current_step_options(assistant, component_service):
@@ -279,24 +284,35 @@ def render_current_step_options(assistant, component_service):
         # B.2.6: Визуальный индикатор совместимости рядом с компонентом
         if has_conflict:
             indicator = "X"
+            indicator_class = "conflict"
         elif row.get("is_fallback", False):
             indicator = "!"
+            indicator_class = "fallback"
         elif has_warning:
             indicator = "!"
+            indicator_class = "warn"
         else:
             indicator = "[OK]"
+            indicator_class = "ok"
 
-        col1, col2, col3 = st.columns([4, 2, 1])
-        with col1:
-            st.markdown(indicator + ' **' + product.name + '**')
-            st.caption(spec_str)
-        with col2:
-            st.markdown('**' + format_price(price) + '**')
-            st.caption('Benefit: ' + f"{benefit:.4f}" + optimal_str + combined_str)
-        with col3:
-            if st.button('Выбрать', key='select_' + str(product.id), type='primary', use_container_width=True):
-                assistant.select_component(current_step.value, product.id)
-                st.rerun()
+        benefit_str = f"{benefit:.4f}" if benefit > 0 else "—"
+        price_str = format_price(price)
+
+        st.markdown(
+            f"""
+            <div class=\"component-card\">
+                <div class=\"indicator {indicator_class}\">{indicator}</div>
+                <div class=\"name\">{product.name}</div>
+                <div class=\"specs\">{spec_str}</div>
+                <div class=\"price\">{price_str}</div>
+                <div class=\"benefit\">Benefit: {benefit_str}{combined_str}{optimal_str}</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        if st.button("Выбрать", key='select_' + str(product.id), type='primary', use_container_width=True):
+            assistant.select_component(current_step.value, product.id)
+            st.rerun()
 
 
 def render_violations(assistant):
