@@ -26,7 +26,44 @@ def parse_id_input(id_input: str) -> list:
 
 
 def render_table_with_data_editor(db: Session, table_name: str, query, id_column: str, display_columns: list, column_names: list = None):
-    data = query.all()
+    """Отображает таблицу с данными с поддержкой пагинации.
+
+    Args:
+        db: Активная сессия SQLAlchemy.
+        table_name: Имя таблицы для отображения.
+        query: SQLAlchemy запрос для получения данных.
+        id_column: Название столбца с идентификатором.
+        display_columns: Список столбцов для отображения.
+        column_names: Опциональные имена столбцов для отображения.
+    """
+    # Инициализация состояния пагинации для таблицы
+    page_key = f"page_{table_name}"
+    page_size_key = f"page_size_{table_name}"
+    if page_key not in st.session_state:
+        st.session_state[page_key] = 1
+    if page_size_key not in st.session_state:
+        st.session_state[page_size_key] = 25
+
+    page = st.session_state[page_key]
+    page_size = st.session_state[page_size_key]
+
+    # Общее количество записей
+    total_count = query.count()
+    total_pages = max(1, (total_count + page_size - 1) // page_size)
+
+    # Корректировка страницы если она вышла за границы
+    if page > total_pages:
+        st.session_state[page_key] = total_pages
+        page = total_pages
+
+    # Загрузка только текущей страницы
+    data = query.offset((page - 1) * page_size).limit(page_size).all()
+
+    if not data and total_count > 0:
+        st.info(f"На странице {page} нет данных. Переход на последнюю страницу.")
+        st.session_state[page_key] = total_pages
+        st.rerun()
+
     if not data:
         st.info(f"Нет данных в таблице {table_name}.")
         return
@@ -58,7 +95,7 @@ def render_table_with_data_editor(db: Session, table_name: str, query, id_column
         column_config=column_config,
         width='stretch',
         hide_index=True,
-        key=f"data_editor_{table_name}"
+        key=f"data_editor_{table_name}_p{page}"
     )
 
     # Кнопка для удаления отмеченных чекбоксами
@@ -191,6 +228,69 @@ def render_table_with_data_editor(db: Session, table_name: str, query, id_column
                     st.session_state[f"show_confirm_ids_{table_name}"] = False
                     st.session_state[f"ids_to_delete_{table_name}"] = []
                     st.rerun()
+
+    # ---- Экспорт в CSV и Excel ----
+    st.markdown("---")
+    col_csv, col_xlsx = st.columns(2)
+    from datetime import datetime
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    filename_base = f"tables_{table_name}_{timestamp}"
+
+    with col_csv:
+        csv = df.to_csv(index=False, encoding='utf-8-sig')
+        st.download_button(
+            label="📥 Скачать CSV (текущая страница)",
+            data=csv,
+            file_name=f"{filename_base}.csv",
+            mime="text/csv",
+            key=f"download_csv_{table_name}_p{page}",
+            use_container_width=True
+        )
+
+    with col_xlsx:
+        try:
+            import io
+            buffer = io.BytesIO()
+            df.to_excel(buffer, index=False, engine='openpyxl')
+            buffer.seek(0)
+            st.download_button(
+                label="📥 Скачать Excel (текущая страница)",
+                data=buffer,
+                file_name=f"{filename_base}.xlsx",
+                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                key=f"download_xlsx_{table_name}_p{page}",
+                use_container_width=True
+            )
+        except ImportError:
+            st.error("Библиотека openpyxl не установлена. Экспорт в Excel недоступен.")
+
+    # ---- Пагинация ----
+    st.markdown("---")
+    col_info, col_nav = st.columns([3, 2])
+    with col_info:
+        st.caption(f"Страница **{page}** из **{total_pages}** · Всего записей: **{total_count}**")
+    with col_nav:
+        col_prev, col_size, col_next = st.columns([1, 2, 1])
+        with col_prev:
+            if st.button("◀ Назад", key=f"prev_{table_name}_p{page}", disabled=(page <= 1)):
+                st.session_state[page_key] = page - 1
+                st.rerun()
+        with col_size:
+            new_size = st.selectbox(
+                "Размер страницы",
+                options=[10, 25, 50, 100],
+                index=[10, 25, 50, 100].index(page_size) if page_size in [10, 25, 50, 100] else 1,
+                key=f"page_size_select_{table_name}_p{page}",
+                label_visibility="collapsed"
+            )
+            if new_size != page_size:
+                st.session_state[page_size_key] = new_size
+                st.session_state[page_key] = 1
+                st.rerun()
+        with col_next:
+            if st.button("Вперёд ▶", key=f"next_{table_name}_p{page}", disabled=(page >= total_pages)):
+                st.session_state[page_key] = page + 1
+                st.rerun()
 
 
 def render(db: Session):

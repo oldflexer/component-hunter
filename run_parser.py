@@ -48,6 +48,10 @@ def main():
     safe_create_backup(text_callback=log_callback)
 
     parser = DNSParser(headless=False)
+    if parser.driver is None:
+        logger.error("Не удалось инициализировать драйвер Chrome. Парсинг DNS невозможен.")
+        logger.info("Установите Google Chrome и попробуйте снова.")
+        return
     try:
         # Загружаем выбранные категории из БД
         selected_categories = get_setting_json("dns_selected_categories", 

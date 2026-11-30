@@ -12,6 +12,7 @@ from dnsight.core.models import (
     ProductType, Model, Product, Attribute, AttributeValue,
     ModelScore, PriceHistory
 )
+from sqlalchemy import text
 from dnsight.config.settings import ComponentType
 import uuid
 
@@ -21,13 +22,28 @@ class TestComponentService:
 
     def setup_method(self):
         self.db = SessionLocal()
+        self.db.execute(text("PRAGMA busy_timeout = 30000"))
         init_db()
         self.service = ComponentService(self.db)
         self._setup_test_data()
 
     def teardown_method(self):
+        # Полностью удаляем все тестовые данные, созданные в этом тесте
+        test_suffix = getattr(self, 'test_suffix', None)
+        if test_suffix:
+            self.db.execute(text("DELETE FROM price_history WHERE product_id IN (SELECT id FROM products WHERE name LIKE :suffix)"), {'suffix': f'TEST_PRODUCT_%_{test_suffix}%'})
+            self.db.execute(text("DELETE FROM attribute_values WHERE product_id IN (SELECT id FROM products WHERE name LIKE :suffix)"), {'suffix': f'TEST_PRODUCT_%_{test_suffix}%'})
+            self.db.execute(text("DELETE FROM benefit_history WHERE product_id IN (SELECT id FROM products WHERE name LIKE :suffix)"), {'suffix': f'TEST_PRODUCT_%_{test_suffix}%'})
+            self.db.execute(text("DELETE FROM products WHERE name LIKE :suffix"), {'suffix': f'TEST_PRODUCT_%_{test_suffix}%'})
+            self.db.execute(text("DELETE FROM model_scores WHERE model_id IN (SELECT id FROM models WHERE name LIKE :suffix)"), {'suffix': f'TEST_%_{test_suffix}'})
+            self.db.execute(text("DELETE FROM models WHERE name LIKE :suffix"), {'suffix': f'TEST_%_{test_suffix}'})
+            self.db.execute(text("DELETE FROM attributes WHERE type_id IN (SELECT id FROM product_types WHERE name LIKE :suffix)"), {'suffix': f'TEST_%_{test_suffix}'})
+            self.db.execute(text("DELETE FROM product_types WHERE name LIKE :suffix"), {'suffix': f'TEST_%_{test_suffix}'})
+            self.db.commit()
         self.db.rollback()
         self.db.close()
+        # Dispose engine to release all SQLite connections
+        self.db.engine.dispose()
 
     def _get_or_create_type(self, name):
         pt = self.db.query(ProductType).filter_by(name=name).first()

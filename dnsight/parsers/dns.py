@@ -29,10 +29,11 @@ class DNSParser:
 
         # Проверка наличия Chrome перед запуском
         if not is_chrome_installed():
-            raise RuntimeError(
+            self.logger.error(
                 "Google Chrome не найден в системе. "
-                "Установите Chrome и попробуйте снова."
+                "Парсинг DNS невозможен без Chrome. Установите Chrome и попробуйте снова."
             )
+            return None
 
         options = uc.ChromeOptions()
         if self.headless:
@@ -46,16 +47,20 @@ class DNSParser:
         options.add_argument('--disable-extensions')
         options.add_argument('--disable-plugins')
         options.add_argument('--window-size=1920,1080')
-        
-        self.driver = uc.Chrome(options=options, version_main=detect_chrome_version())
-        self.driver.set_page_load_timeout(REQUEST_TIMEOUT)
-        self.driver.set_script_timeout(SCRIPT_TIMEOUT)
-        WebDriverWait(self.driver, 10).until(EC.presence_of_element_located((By.TAG_NAME, "body")))
-        self.driver.switch_to.window(self.driver.current_window_handle)
-        self.logger.info(f"undetected ChromeDriver инициализирован (eager strategy, headless={self.headless})")
-        
-        return self.driver
 
+        try:
+            self.driver = uc.Chrome(options=options, version_main=detect_chrome_version())
+            self.driver.set_page_load_timeout(REQUEST_TIMEOUT)
+            self.driver.set_script_timeout(SCRIPT_TIMEOUT)
+            WebDriverWait(self.driver, 10).until(EC.presence_of_element_located((By.TAG_NAME, "body")))
+            self.driver.switch_to.window(self.driver.current_window_handle)
+            self.logger.info(f"undetected ChromeDriver инициализирован (eager strategy, headless={self.headless})")
+        except Exception as e:
+            self.logger.error(f"Не удалось инициализировать ChromeDriver: {e}")
+            self.driver = None
+            return None
+
+        return self.driver
     def _restart_driver(self):
         """Перезапускает драйвер для предотвращения утечек памяти и таймаутов рендерера."""
         if self.driver:
@@ -122,6 +127,9 @@ class DNSParser:
 
         url = DNS_CATEGORIES[category_key]
         driver = self._get_driver()
+        if driver is None:
+            self.logger.error("Не удалось инициализировать драйвер. Парсинг прерван.")
+            return []
 
         for attempt in range(URL_LOAD_ATTEMPTS):
             try:
@@ -269,6 +277,9 @@ class DNSParser:
 
     def parse_product_details(self, product_url: str) -> Dict[str, str]:
         driver = self._get_driver()
+        if driver is None:
+            self.logger.error("Не удалось инициализировать драйвер. Парсинг характеристик прерван.")
+            return {}
 
         if '/product/' in product_url:
             parts = product_url.split('/product/')

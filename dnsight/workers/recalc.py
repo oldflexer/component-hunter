@@ -14,7 +14,16 @@ import time
 logger = get_logger("recalc", "logs/recalc.log", mode='a')
 
 def recalculate_scores(status=None, progress_bar=None, text_callback=None):
-    db = get_db()
+    """Пересчитать скоры для всех моделей компонентов.
+
+    Пересчитывает скоры для Motherboard, RAM, PSU, Storage, Case, Cooler
+    на основе их характеристик и обновляет Benefit для всех продуктов.
+
+    Args:
+        status: Объект статуса Streamlit (опционально).
+        progress_bar: Объект прогресс-бара Streamlit (опционально).
+        text_callback: Функция обратного вызова для текстовых уведомлений (опционально).
+    """
     try:
         type_functions = [
             ("Motherboard", calculate_motherboard_score),
