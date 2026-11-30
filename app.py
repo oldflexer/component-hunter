@@ -179,6 +179,53 @@ st.markdown("""
     .stCaption {
         color: #888888;
     }
+    /* Минималистичные карточки компонентов */
+    .component-card {
+        background-color: #121212;
+        border: 1px solid #2a2a2a;
+        border-radius: 6px;
+        padding: 12px;
+        margin-bottom: 8px;
+        transition: all 0.2s ease;
+    }
+    .component-card:hover {
+        border-color: #00ff41;
+        background-color: #161616;
+    }
+    .component-card.selected {
+        border-color: #00ff41;
+        background-color: #1a1a1a;
+        box-shadow: 0 0 12px rgba(0, 255, 65, 0.15);
+    }
+    .component-card .name {
+        color: #e0e0e0;
+        font-weight: 600;
+        font-size: 0.95rem;
+        margin-bottom: 4px;
+    }
+    .component-card .specs {
+        color: #888888;
+        font-size: 0.8rem;
+        margin-bottom: 6px;
+    }
+    .component-card .price {
+        color: #00ff41;
+        font-weight: 700;
+        font-size: 1rem;
+    }
+    .component-card .benefit {
+        color: #888888;
+        font-size: 0.8rem;
+    }
+    .component-card .indicator {
+        font-size: 0.75rem;
+        font-weight: 700;
+        margin-bottom: 4px;
+    }
+    .component-card .indicator.ok { color: #10b981; }
+    .component-card .indicator.warn { color: #f59e0b; }
+    .component-card .indicator.conflict { color: #ef4444; }
+    .component-card .indicator.fallback { color: #f59e0b; }
 </style>
 """, unsafe_allow_html=True)
 
