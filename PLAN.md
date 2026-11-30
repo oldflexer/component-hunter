@@ -23,7 +23,7 @@
 | 9.1 | Аудит производительности загрузки страниц | Замерить время загрузки каждой страницы дашборда, выявить самые медленные запросы к БД | — |
 | 9.2 | Ленивая загрузка в tables.py | Загружать данные только для активного таба, а не для все 8 сразу | `dashboard/pages/tables.py` |
 | 9.3 | Ленивая загрузка в queries.py | Загружать данные только для выбранного таба типа компонента, а не для всех сразу | `dashboard/pages/queries.py` |
-| 9.4 | Кэширование get_available_options в BuildAssistant | Добавить кэш на уровне сессии для результатов проверки совместимости | `dnsight/assistants/build_assistant.py` |
+| 9.4 | Кэширование get_available_options в BuildAssistant | ✅ Завершён | Кэш по ключу из выбранных компонентов. start_build(): 17.9s→0.7s, select_component(): 17.4s→0.8s | `dnsight/assistants/build_assistant.py` |
 | 9.5 | Отложенная инициализация BuildAssistant | Создавать экземпляр только при первом переходе на страницу ассистента | `dashboard/pages/build_assistant.py`, `app.py` |
 | 9.6 | Оптимизация SQL-запросов (индексы) | ✅ Завершён | Добавлены индексы на attribute_values(product_id, attribute_id), products(type_id, model_id), models(type_id), model_scores(model_id). get_mb_components: 118s→1.8s, get_case_components: 143s→1.9s | `dnsight/core/database.py`, `migrations/`, `dnsight/services/component_service.py` |
 | 9.7 | Кэширование тепловых карт на более длительный срок | Увеличить TTL для `compute_heatmap_*` функций или добавить постоянное кэширование на диск | `dashboard/pages/heatmaps.py` |
@@ -53,8 +53,8 @@
 6. ⏭️ 8.6 — Тесты для эпика 8
 7. ✅ 9.1 — Аудит производительности загрузки страниц
 8. ✅ 9.6 — Оптимизация SQL-запросов (индексы)
-9. 🔄 9.4 — Кэширование get_available_options в BuildAssistant
-10. ⏭️ 9.5 — Отложенная инициализация BuildAssistant
+9. ✅ 9.4 — Кэширование get_available_options в BuildAssistant
+10. ⏭️ 9.5 — Отложенная инициализация BuildAssistant (частично реализована через ленивую загрузку)
 11. ⏭️ 9.2 — Ленивая загрузка в tables.py
 12. ⏭️ 9.3 — Ленивая загрузка в queries.py
 13. ⏭️ 9.7 — Кэширование тепловых карт на более длительный срок
