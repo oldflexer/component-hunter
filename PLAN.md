@@ -13,8 +13,8 @@
 | # | Задача | Описание | Файлы |
 |---|--------|----------|-------|
 | B.2.1 | ✅ Проверка сокета CPU ↔ MB в реальном времени | При выборе CPU фильтровать материнские платы по сокету, показывать предупреждение при несовместимости | `dashboard/pages/build_assistant.py`, `dnsight/services/compatibility.py` |
-| B.2.2 | Проверка TDP кулера ↔ CPU | Предупреждать, если рассеиваемая мощность кулера меньше TDP процессора | `dashboard/pages/build_assistant.py` |
-| B.2.3 | Проверка мощности БП ↔ CPU+GPU | Рекомендуемая мощность БП = (TDP CPU + TDP GPU) × 1.5, блокировать выбор недостаточно мощного БП | `dashboard/pages/build_assistant.py`, `dnsight/services/compatibility.py` |
+| B.2.2 | ✅ Проверка TDP кулера ↔ CPU | Предупреждать, если рассеиваемая мощность кулера меньше TDP процессора | `dashboard/pages/build_assistant.py`, `dnsight/services/compatibility.py` |
+| B.2.3 | ✅ Проверка мощности БП ↔ CPU+GPU | Рекомендуемая мощность БП = (TDP CPU + TDP GPU) × 1.5, блокировать выбор недостаточно мощного БП | `dashboard/pages/build_assistant.py`, `dnsight/services/compatibility.py` |
 | B.2.4 | Проверка длины GPU ↔ корпуса | Предупреждать, если видеокарта не помещается в корпус | `dashboard/pages/build_assistant.py` |
 | B.2.5 | Проверка высоты кулера ↔ корпуса | Предупреждать, если кулер выше максимально допустимой для корпуса | `dashboard/pages/build_assistant.py` |
 | B.2.6 | Визуальные индикаторы совместимости | Цветовые метки (✅ / ⚠️ / ❌) рядом с каждым компонентом | `dashboard/pages/build_assistant.py` |
