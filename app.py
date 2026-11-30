@@ -372,7 +372,7 @@ def run_dns_parsing(progress_bar=None, text_callback=None, categories=None) -> s
         if parser.driver is None:
             dashboard_logger.error("Не удалось инициализировать драйвер Chrome. Парсинг DNS невозможен.")
             if text_callback:
-                text_callback("❌ Chrome не найден. Установите Google Chrome для парсинга DNS.")
+                text_callback("[!] Chrome не найден. Установите Google Chrome для парсинга DNS.")
             st.cache_data.clear()
             return set()
         for idx_cat, cat_key in enumerate(categories, 1):
@@ -389,7 +389,7 @@ def run_dns_parsing(progress_bar=None, text_callback=None, categories=None) -> s
             except Exception as e:
                 dashboard_logger.error(f"Ошибка парсинга {cat_key}: {e}")
                 if text_callback:
-                    text_callback(f"❌ Ошибка: {e}")
+                    text_callback(f"[!] Ошибка: {e}")
                 continue
 
             processed_types.add(type_name)
@@ -404,7 +404,7 @@ def run_dns_parsing(progress_bar=None, text_callback=None, categories=None) -> s
                 except Exception as e:
                     dashboard_logger.error(f"Ошибка обработки {prod['name']}: {e}")
                     if text_callback:
-                        text_callback(f"⚠️ Ошибка: {e}")
+                        text_callback(f"! Ошибка: {e}")
                     continue
 
                 total_products_processed += 1
@@ -431,7 +431,7 @@ def run_dns_parsing(progress_bar=None, text_callback=None, categories=None) -> s
     except Exception as e:
         dashboard_logger.exception("Критическая ошибка в DNS")
         if text_callback:
-            text_callback(f"❌ Критическая ошибка: {e}")
+            text_callback(f"[!] Критическая ошибка: {e}")
         raise
     finally:
         if parser:
@@ -441,7 +441,7 @@ def run_dns_parsing(progress_bar=None, text_callback=None, categories=None) -> s
             dashboard_logger.warning("Парсер не был создан, закрытие пропущено")
 
     if text_callback:
-        text_callback("✅ DNS завершён")
+        text_callback("[OK] DNS завершён")
     dashboard_logger.info("Парсинг DNS завершён")
     st.cache_data.clear()
     return processed_types
@@ -460,11 +460,11 @@ def run_passmark_update(update_cpu=True, update_gpu=True, progress_bar=None, tex
     try:
         update_passmark_scores(headless=False, update_cpu=update_cpu, update_gpu=update_gpu)
         if text_callback:
-            text_callback("✅ PassMark обновлён")
+            text_callback("[OK] PassMark обновлён")
         st.cache_data.clear()
     except Exception as e:
         if text_callback:
-            text_callback(f"❌ Ошибка PassMark: {e}")
+            text_callback(f"[!] Ошибка PassMark: {e}")
         raise
 
 def run_recalc_scores(progress_bar=None, text_callback=None):
@@ -477,11 +477,11 @@ def run_recalc_scores(progress_bar=None, text_callback=None):
     try:
         recalculate_scores(progress_bar=progress_bar, text_callback=text_callback)
         if text_callback:
-            text_callback("✅ Пересчёт завершён")
+            text_callback("[OK] Пересчёт завершён")
         st.cache_data.clear()
     except Exception as e:
         if text_callback:
-            text_callback(f"❌ Ошибка пересчёта: {e}")
+            text_callback(f"[!] Ошибка пересчёта: {e}")
         raise
 
 def run_full_update():
@@ -511,11 +511,11 @@ def run_full_update():
         run_recalc_scores(progress_bar=progress_bar, text_callback=status_text.text)
 
         progress_bar.progress(1.0)
-        status_text.text("✅ Полный цикл завершён!")
-        st.success("✅ Полный цикл успешно выполнен!")
+        status_text.text("[OK] Полный цикл завершён!")
+        st.success("[OK] Полный цикл успешно выполнен!")
     except Exception as e:
-        status_text.text(f"❌ Ошибка: {e}")
-        st.error(f"❌ Ошибка: {e}")
+        status_text.text(f"[!] Ошибка: {e}")
+        st.error(f"[!] Ошибка: {e}")
     finally:
         st.session_state.busy = False
         st.rerun()
@@ -537,17 +537,17 @@ with st.sidebar:
     pm_count = len(st.session_state.get("selected_passmark_categories", []))
     pm_total = len(list(PASSMARK_CATEGORY_TO_TYPE.keys()))
     
-    st.caption(f"🌐 DNS: {dns_count}/{dns_count} категорий" if dns_count == dns_total else f"🌐 DNS: {dns_count}/{dns_total} категорий")
-    st.caption(f"📊 PassMark: {pm_count}/{pm_total} категорий")
+    st.caption("DNS: " + str(dns_count) + "/" + str(dns_total) + " категорий" if dns_count == dns_total else "DNS: " + str(dns_count) + "/" + str(dns_total) + " категорий")
+    st.caption("PassMark: " + str(pm_count) + "/" + str(pm_total) + " категорий")
 
     st.header("Управление")
 
     # Кнопка "Полный цикл"
-    if st.button("🔄 Полный цикл", width='stretch', disabled=st.session_state.busy):
+    if st.button("Полный цикл", width='stretch', disabled=st.session_state.busy):
         run_full_update()
 
     # Кнопка "Только DNS"
-    if st.button("🔸 Только DNS", width='stretch', disabled=st.session_state.busy):
+    if st.button("Только DNS", width='stretch', disabled=st.session_state.busy):
         progress_bar = st.progress(0)
         status_text = st.empty()
         status_text.text("Начинаем парсинг DNS...")
@@ -555,17 +555,17 @@ with st.sidebar:
             st.session_state.busy = True
             run_dns_parsing(progress_bar=progress_bar, text_callback=status_text.text, categories=st.session_state.selected_categories)
             progress_bar.progress(1.0)
-            status_text.text("✅ DNS завершён")
-            st.success("✅ Парсинг DNS завершён!")
+            status_text.text("[OK] DNS завершён")
+            st.success("[OK] Парсинг DNS завершён!")
         except Exception as e:
-            status_text.text(f"❌ Ошибка: {e}")
-            st.error(f"❌ Ошибка: {e}")
+            status_text.text(f"[!] Ошибка: {e}")
+            st.error(f"[!] Ошибка: {e}")
         finally:
             st.session_state.busy = False
             st.rerun()
 
     # Кнопка "Только PassMark"
-    if st.button("🔥 Только PassMark", width='stretch', disabled=st.session_state.busy):
+    if st.button("Только PassMark", width='stretch', disabled=st.session_state.busy):
         progress_bar = st.progress(0)
         status_text = st.empty()
         status_text.text("Начинаем обновление PassMark...")
@@ -573,17 +573,17 @@ with st.sidebar:
             st.session_state.busy = True
             run_passmark_update(update_cpu=True, update_gpu=True, text_callback=status_text.text)
             progress_bar.progress(1.0)
-            status_text.text("✅ PassMark обновлён")
-            st.success("✅ PassMark обновлён!")
+            status_text.text("[OK] PassMark обновлён")
+            st.success("[OK] PassMark обновлён!")
         except Exception as e:
-            status_text.text(f"❌ Ошибка: {e}")
-            st.error(f"❌ Ошибка: {e}")
+            status_text.text(f"[!] Ошибка: {e}")
+            st.error(f"[!] Ошибка: {e}")
         finally:
             st.session_state.busy = False
             st.rerun()
 
     # Кнопка "Расчёт баллов"
-    if st.button("🧮 Расчёт баллов", width='stretch', disabled=st.session_state.busy):
+    if st.button("Расчёт баллов", width='stretch', disabled=st.session_state.busy):
         progress_bar = st.progress(0)
         status_text = st.empty()
         status_text.text("Начинаем пересчёт...")
@@ -591,11 +591,11 @@ with st.sidebar:
             st.session_state.busy = True
             run_recalc_scores(progress_bar=progress_bar, text_callback=status_text.text)
             progress_bar.progress(1.0)
-            status_text.text("✅ Пересчёт завершён!")
-            st.success("✅ Пересчёт баллов завершён!")
+            status_text.text("[OK] Пересчёт завершён!")
+            st.success("[OK] Пересчёт баллов завершён!")
         except Exception as e:
-            status_text.text(f"❌ Ошибка: {e}")
-            st.error(f"❌ Ошибка: {e}")
+            status_text.text(f"[!] Ошибка: {e}")
+            st.error(f"[!] Ошибка: {e}")
         finally:
             st.session_state.busy = False
             st.rerun()
@@ -610,11 +610,18 @@ with st.sidebar:
     pages = ["Сводка", "Таблицы", "Диагностика", "Формы", "Графики",
              "Аналитика", "Запросы", "Подбор компонентов", "Тепловые карты", "ПК-подбор", "Ассистент сборки", "Настройки", "Статус товаров"]
 
+    # Быстрый поиск по страницам
+    page_search = st.text_input("Поиск раздела", placeholder="Начните вводить название...", key="page_search")
+    if page_search:
+        filtered_pages = [p for p in pages if page_search.lower() in p.lower()]
+    else:
+        filtered_pages = pages
+
     # Radio с синхронизацией с session_state
     selected = st.radio(
         "Выберите раздел",
-        pages,
-        index=pages.index(st.session_state.selected_page),
+        filtered_pages,
+        index=0 if st.session_state.selected_page not in filtered_pages else filtered_pages.index(st.session_state.selected_page),
         key="selected_page_radio"
     )
     # Обновляем session_state при изменении
