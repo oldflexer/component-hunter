@@ -37,6 +37,8 @@ def get_gpu_data():
             "score": gpu.get_score(),
             "benefit": gpu.get_benefit(),
             "price": get_last_price(db, gpu._product.id) if gpu._product else 0,
+            "power": gpu.get_power() if hasattr(gpu, "get_power") else 0,
+            "gpu_length": gpu.get_length() if hasattr(gpu, "get_length") else 0,
         } for gpu in gpus if gpu.get_score() is not None]
     finally:
         db.close()
@@ -423,6 +425,8 @@ def select_builds_by_budget(
                 c.get("benefit", 0) or 0
                 for c in [cpu, mb, gpu, ram, case, cooler, psu, storage]
             )
+            total_tdp = (cpu.get("tdp") or 0) + (gpu.get("power") or 0)
+            recommended_psu_power = int(total_tdp * 1.5) if total_tdp else 0
 
             combo_key = tuple(sorted(c["name"] for c in [cpu, mb, gpu, ram, case, cooler, psu, storage]))
             if combo_key in used_combos:
@@ -432,6 +436,8 @@ def select_builds_by_budget(
             variants.append({
                 "total_price": total_price,
                 "total_benefit": total_benefit,
+                "total_tdp": total_tdp,
+                "recommended_psu_power": recommended_psu_power,
                 "remaining_budget": budget - total_price,
                 "components": {
                     "CPU": cpu,
@@ -523,15 +529,35 @@ def render_budget_tab(cpu_data, gpu_data, mb_data, ram_data, case_data, cooler_d
             with st.expander(
                 f"Вариант {i} — стоимость {variant['total_price']:,.0f} ₽, "
                 f"Benefit {variant['total_benefit']:.2f}, "
-                f"остаток бюджета {variant['remaining_budget']:,.0f} ₽"
+                f"TDP {variant['total_tdp']} Вт, "
+                f"реком. БП {variant['recommended_psu_power']} Вт, "
+                f"остаток {variant['remaining_budget']:,.0f} ₽"
             ):
-                for comp_type, comp in variant["components"].items():
-                    price = comp.get("price") or 0
-                    benefit = comp.get("benefit", 0) or 0
-                    st.write(
-                        f"**{comp_type}:** {comp['name']} — {price:,.0f} ₽ "
-                        f"(Benefit {benefit:.2f})"
-                    )
+                col1, col2 = st.columns(2)
+                with col1:
+                    st.write("**Комплектующие:**")
+                    for comp_type, comp in variant["components"].items():
+                        price = comp.get("price") or 0
+                        benefit = comp.get("benefit", 0) or 0
+                        st.write(
+                            f"• **{comp_type}:** {comp['name']} — {price:,.0f} ₽ "
+                            f"(Benefit {benefit:.2f})"
+                        )
+                with col2:
+                    st.write("**Итоги сборки:**")
+                    st.metric("Суммарная стоимость", f"{variant['total_price']:,.0f} ₽")
+                    st.metric("Суммарный TDP", f"{variant['total_tdp']} Вт")
+                    st.metric("Реком. мощность БП", f"{variant['recommended_psu_power']} Вт")
+                    st.metric("Суммарный Benefit", f"{variant['total_benefit']:.2f}")
+                    st.metric("Остаток бюджета", f"{variant['remaining_budget']:,.0f} ₽")
+
+                if st.button(
+                    f"🔧 Редактировать в ассистенте",
+                    key=f"edit_build_{i}",
+                    use_container_width=True,
+                ):
+                    st.session_state["build_from_budget"] = variant["components"]
+                    st.switch_page("pages/build_assistant.py")
 
 
 def render(db: Session):
