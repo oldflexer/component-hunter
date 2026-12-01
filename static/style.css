@@ -238,7 +238,7 @@ html, body, [class*="st"] {
 .section-nav {
     display: flex !important;
     flex-direction: column !important;
-    gap: 1px !important;
+    row-gap: 1px !important;
     margin: 0 !important;
     padding: 0 !important;
 }
