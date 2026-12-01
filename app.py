@@ -264,12 +264,26 @@ with st.sidebar:
 
     st.header("Управление")
 
+    # Инициализация состояния активной кнопки управления
+    if "active_management_button" not in st.session_state:
+        st.session_state.active_management_button = None
+
+    st.markdown('<div class="management-nav">', unsafe_allow_html=True)
+
     # Кнопка "Полный цикл"
-    if st.button("Полный цикл", width='stretch', disabled=st.session_state.busy):
+    is_full_cycle = st.session_state.active_management_button == "Полный цикл"
+    if st.button("Полный цикл", width='stretch', disabled=st.session_state.busy,
+                 type="primary" if is_full_cycle else "secondary",
+                 key="mgmt_full_cycle"):
+        st.session_state.active_management_button = "Полный цикл"
         run_full_update()
 
     # Кнопка "Только DNS"
-    if st.button("Только DNS", width='stretch', disabled=st.session_state.busy):
+    is_dns = st.session_state.active_management_button == "Только DNS"
+    if st.button("Только DNS", width='stretch', disabled=st.session_state.busy,
+                 type="primary" if is_dns else "secondary",
+                 key="mgmt_dns"):
+        st.session_state.active_management_button = "Только DNS"
         progress_bar = st.progress(0)
         status_text = st.empty()
         status_text.text("Начинаем парсинг DNS...")
@@ -287,7 +301,11 @@ with st.sidebar:
             st.rerun()
 
     # Кнопка "Только PassMark"
-    if st.button("Только PassMark", width='stretch', disabled=st.session_state.busy):
+    is_passmark = st.session_state.active_management_button == "Только PassMark"
+    if st.button("Только PassMark", width='stretch', disabled=st.session_state.busy,
+                 type="primary" if is_passmark else "secondary",
+                 key="mgmt_passmark"):
+        st.session_state.active_management_button = "Только PassMark"
         progress_bar = st.progress(0)
         status_text = st.empty()
         status_text.text("Начинаем обновление PassMark...")
@@ -305,7 +323,11 @@ with st.sidebar:
             st.rerun()
 
     # Кнопка "Расчёт баллов"
-    if st.button("Расчёт баллов", width='stretch', disabled=st.session_state.busy):
+    is_recalc = st.session_state.active_management_button == "Расчёт баллов"
+    if st.button("Расчёт баллов", width='stretch', disabled=st.session_state.busy,
+                 type="primary" if is_recalc else "secondary",
+                 key="mgmt_recalc"):
+        st.session_state.active_management_button = "Расчёт баллов"
         progress_bar = st.progress(0)
         status_text = st.empty()
         status_text.text("Начинаем пересчёт...")
@@ -321,6 +343,8 @@ with st.sidebar:
         finally:
             st.session_state.busy = False
             st.rerun()
+
+    st.markdown('</div>', unsafe_allow_html=True)
 
     st.markdown("---")
 
