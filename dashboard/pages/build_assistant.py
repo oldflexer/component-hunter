@@ -52,10 +52,10 @@ def render_step_indicator(assistant):
                 is_current = current_step == step
 
                 if is_selected:
-                    label = "[OK] " + STEP_NAMES_RU[step]
+                    label = "" + STEP_NAMES_RU[step]
                     button_type = "secondary"
                 elif is_current:
-                    label = "[...] " + STEP_NAMES_RU[step]
+                    label = "" + STEP_NAMES_RU[step]
                     button_type = "primary"
                 else:
                     label = STEP_NAMES_RU[step]
@@ -292,7 +292,7 @@ def render_current_step_options(assistant, component_service):
             indicator = "!"
             indicator_class = "warn"
         else:
-            indicator = "[OK]"
+            indicator = ""
             indicator_class = "ok"
 
         benefit_str = f"{benefit:.4f}" if benefit > 0 else "—"
@@ -396,9 +396,9 @@ def render_build_summary(assistant, component_service):
     st.subheader("Итоговая сборка")
 
     if summary["critical_violations"] == 0:
-        st.success('[OK] Все проверки пройдены — сборка совместима!')
+        st.success('Все проверки пройдены — сборка совместима!')
     else:
-        st.error('X Найдено ' + str(summary['critical_violations']) + ' критических ошибок')
+        st.error('Найдено ' + str(summary['critical_violations']) + ' критических ошибок')
 
     import pandas as pd
     df_data = []

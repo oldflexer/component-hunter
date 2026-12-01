@@ -75,7 +75,7 @@ def render_table(component_data: list, component_type: str):
     with col_csv:
         csv = df.to_csv(index=False, encoding='utf-8-sig')
         st.download_button(
-            label="[Скачать] Скачать CSV",
+            label="Скачать CSV",
             data=csv,
             file_name=f"{filename_base}.csv",
             mime="text/csv",
@@ -90,7 +90,7 @@ def render_table(component_data: list, component_type: str):
             df.to_excel(buffer, index=False, engine='openpyxl')
             buffer.seek(0)
             st.download_button(
-                label="[Скачать] Скачать Excel",
+                label="Скачать Excel",
                 data=buffer,
                 file_name=f"{filename_base}.xlsx",
                 mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

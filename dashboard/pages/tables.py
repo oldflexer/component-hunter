@@ -115,7 +115,7 @@ def render_table_with_data_editor(db: Session, table_name: str, id_column: str, 
     if column_names:
         df.columns = column_names
 
-    delete_col = "[Удалить] Удалить?"
+    delete_col = "Удалить?"
     df.insert(0, delete_col, False)
 
     column_config = {
@@ -131,7 +131,7 @@ def render_table_with_data_editor(db: Session, table_name: str, id_column: str, 
     )
 
     # Кнопка для удаления отмеченных чекбоксами
-    if st.button(f"[Удалить] Удалить отмеченные", key=f"del_selected_{table_name}"):
+    if st.button(f"Удалить отмеченные", key=f"del_selected_{table_name}"):
         to_delete_mask = edited_df[delete_col] == True
         if to_delete_mask.any():
             id_col_name = df.columns[1]
@@ -147,7 +147,7 @@ def render_table_with_data_editor(db: Session, table_name: str, id_column: str, 
             st.warning(f"Вы собираетесь удалить {len(ids_to_delete)} записей из таблицы {table_name}. Это действие необратимо!")
             col1, col2 = st.columns(2)
             with col1:
-                if st.button("[OK] Да, удалить", key=f"confirm_yes_{table_name}"):
+                if st.button("Да, удалить", key=f"confirm_yes_{table_name}"):
                     try:
                         ids_str = ','.join(str(id_) for id_ in ids_to_delete)
                         with db.connection() as conn:
@@ -187,7 +187,7 @@ def render_table_with_data_editor(db: Session, table_name: str, id_column: str, 
                     except Exception as e:
                         st.error(f"Ошибка удаления: {type(e).__name__}: {e}")
             with col2:
-                if st.button("X Отмена", key=f"confirm_no_{table_name}"):
+                if st.button("Отмена", key=f"confirm_no_{table_name}"):
                     st.session_state[f"show_confirm_{table_name}"] = False
                     st.session_state[f"to_delete_{table_name}"] = []
                     st.rerun()
@@ -196,7 +196,7 @@ def render_table_with_data_editor(db: Session, table_name: str, id_column: str, 
     st.markdown("---")
     st.subheader("Удаление по ID")
     id_input = st.text_input("Введите ID (например: 1,3-5,7 или 10-20)", key=f"id_input_{table_name}")
-    if st.button("[Удалить] Удалить по ID", key=f"del_by_ids_{table_name}"):
+    if st.button("Удалить по ID", key=f"del_by_ids_{table_name}"):
         if id_input:
             ids_to_delete = parse_id_input(id_input)
             if not ids_to_delete:
@@ -214,7 +214,7 @@ def render_table_with_data_editor(db: Session, table_name: str, id_column: str, 
             st.warning(f"Вы собираетесь удалить {len(ids_to_delete)} записей из таблицы {table_name}. Это действие необратимо!")
             col1, col2 = st.columns(2)
             with col1:
-                if st.button("[OK] Да, удалить", key=f"confirm_ids_yes_{table_name}"):
+                if st.button("Да, удалить", key=f"confirm_ids_yes_{table_name}"):
                     try:
                         ids_str = ','.join(str(id_) for id_ in ids_to_delete)
                         # Используем db.execute вместо ручного соединения
@@ -256,7 +256,7 @@ def render_table_with_data_editor(db: Session, table_name: str, id_column: str, 
                         db.rollback()
                         st.error(f"Ошибка удаления: {type(e).__name__}: {e}")
             with col2:
-                if st.button("X Отмена", key=f"confirm_ids_no_{table_name}"):
+                if st.button("Отмена", key=f"confirm_ids_no_{table_name}"):
                     st.session_state[f"show_confirm_ids_{table_name}"] = False
                     st.session_state[f"ids_to_delete_{table_name}"] = []
                     st.rerun()
@@ -271,7 +271,7 @@ def render_table_with_data_editor(db: Session, table_name: str, id_column: str, 
     with col_csv:
         csv = df.to_csv(index=False, encoding='utf-8-sig')
         st.download_button(
-            label="[Скачать] Скачать CSV (текущая страница)",
+            label="Скачать CSV (текущая страница)",
             data=csv,
             file_name=f"{filename_base}.csv",
             mime="text/csv",
@@ -286,7 +286,7 @@ def render_table_with_data_editor(db: Session, table_name: str, id_column: str, 
             df.to_excel(buffer, index=False, engine='openpyxl')
             buffer.seek(0)
             st.download_button(
-                label="[Скачать] Скачать Excel (текущая страница)",
+                label="Скачать Excel (текущая страница)",
                 data=buffer,
                 file_name=f"{filename_base}.xlsx",
                 mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
