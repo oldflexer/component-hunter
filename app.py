@@ -72,6 +72,10 @@ st.markdown("""
         background: rgba(10, 10, 10, 0.67);
         z-index: -1;
     }
+    [data-testid="stAppViewContainer"] {
+        position: relative;
+        z-index: 1;
+    }
     .stSidebar {
         background-color: #121212;
         border-right: 1px solid #2a2a2a;
