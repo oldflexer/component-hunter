@@ -105,35 +105,6 @@ def get_current_and_prev_avg(component_type: str, days_ago: int = 7):
 
 
 def render(db: Session):  # db используется только для получения типов, но можно не использовать
-    # CSS для карточек категорий
-    st.markdown("""
-    <style>
-    .category-card {
-        background: rgba(255, 255, 255, 0.03);
-        backdrop-filter: blur(14px);
-        -webkit-backdrop-filter: blur(14px);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 14px;
-        padding: 12px;
-        margin-bottom: 12px;
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
-        transition: all 0.2s ease;
-    }
-    .category-card:hover {
-        background: rgba(255, 255, 255, 0.06);
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2), 0 0 0 3px #00d94d;
-    }
-    .category-card h3 {
-        margin-top: 0;
-        margin-bottom: 8px;
-    }
-    /* Убираем зелёную левую окантовку контейнера Streamlit */
-    [data-testid="stMarkdownContainer"] > div {
-        border-left: none !important;
-    }
-    </style>
-    """, unsafe_allow_html=True)
-
     st.markdown("<h2><i class='fas fa-chart-simple'></i> Общая сводка</h2>", unsafe_allow_html=True)
 
     # Получаем все типы продуктов
