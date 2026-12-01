@@ -84,12 +84,12 @@ html, body, [class*="st"] {
     -webkit-backdrop-filter: none !important;
 }
 .stButton > button[kind="primary"] {
-    background-color: #00d94d;
-    color: #0a0a0a;
-    border: none;
+    background-color: #00d94d !important;
+    color: #0a0a0a !important;
+    border: none !important;
 }
 .stButton > button[kind="primary"]:hover {
-    background-color: #00a83e;
+    background-color: #00a83e !important;
 }
 
 /* Инпуты и селектбоксы */
@@ -308,18 +308,17 @@ html, body, [class*="st"] {
     color: #e0e0e0 !important;
 }
 
-/* Состояние выбора — градиент выдвигается слева, текст темнеет и сдвигается вправо */
-.section-nav .stButton > button[kind="primary"] {
+/* Состояние выбора — активная кнопка навигации горит зеленым */
+.section-nav .stButton > button[data-testid="stBaseButton-primary"] {
+    background-color: #00d94d !important;
+    background: #00d94d !important;
     color: #0a0a0a !important;
-    background-color: rgba(0, 217, 77, 0.05) !important;
-    background: rgba(0, 217, 77, 0.05) !important;
+    border: none !important;
+    border-left: 6px solid #00d94d !important;
+    padding-left: 10px !important;
 }
 
-.section-nav .stButton > button[kind="primary"]::before {
-    width: 6px !important;
-}
-
-.section-nav .stButton > button[kind="primary"] span {
+.section-nav .stButton > button[data-testid="stBaseButton-primary"] span {
     color: #0a0a0a !important;
     margin-left: 10px !important;
 }
