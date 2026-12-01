@@ -329,34 +329,8 @@ html, body, [class*="st"] {
     box-shadow: none !important;
 }
 
-/* Навигация управления — кнопки в одну строку, равной ширины, с зелеными акцентами */
-.management-nav {
-    display: flex !important;
-    flex-direction: row !important;
-    gap: 4px !important;
-    margin: 0 !important;
-    padding: 0 !important;
-}
-
-.management-nav .stElementContainer {
-    flex: 1 !important;
-    display: flex !important;
-    margin: 0 !important;
-    padding: 0 !important;
-}
-
-.management-nav .stButton {
-    margin: 0 !important;
-    padding: 0 !important;
-    flex: 1 !important;
-    width: auto !important;
-    display: flex !important;
-}
-
-.management-nav .stButton > button {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
+/* Кнопки управления — одна строка, скругленные, с зелеными акцентами */
+.stSidebar .stButton > button {
     width: 100% !important;
     padding: 6px 12px !important;
     margin: 0 !important;
@@ -373,21 +347,20 @@ html, body, [class*="st"] {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
     position: relative !important;
     overflow: hidden !important;
-    gap: 4px !important;
     height: auto !important;
     min-height: 32px !important;
     box-shadow: none !important;
     outline: none !important;
 }
 
-.management-nav .stButton > button:hover {
+.stSidebar .stButton > button:hover {
     background-color: #222222 !important;
     border-color: #00d94d !important;
     color: #00d94d !important;
 }
 
-/* Состояние выбора — активная кнопка управления горит зеленым */
-.management-nav .stButton > button[data-testid="stBaseButton-primary"] {
+/* Активная кнопка управления горит зеленым */
+.stSidebar .stButton > button[data-testid="stBaseButton-primary"] {
     background-color: #00d94d !important;
     background: #00d94d !important;
     color: #0a0a0a !important;
@@ -395,7 +368,7 @@ html, body, [class*="st"] {
     border-radius: 6px !important;
 }
 
-.management-nav .stButton > button[data-testid="stBaseButton-primary"] span {
+.stSidebar .stButton > button[data-testid="stBaseButton-primary"] span {
     color: #0a0a0a !important;
 }
 
