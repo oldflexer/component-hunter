@@ -50,7 +50,7 @@ st.markdown("""
     /* Темная тема с фоновым изображением */
     .stApp {
         position: relative;
-        overflow: hidden;
+        min-height: 100vh;
         color: #e0e0e0;
     }
     .stApp::before {
