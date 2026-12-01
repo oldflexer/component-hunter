@@ -581,6 +581,9 @@ def save_product_and_attributes(
 
     product_name = product_name.strip()
     url = url.strip()
+    prod_type = db.query(ProductType).filter_by(name=type_name).first()
+    if not prod_type:
+        raise ValueError(f"Тип продукта {type_name} не найден")
     type_id_value = prod_type.id
 
     model_name = None

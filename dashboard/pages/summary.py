@@ -109,19 +109,19 @@ def render(db: Session):  # db используется только для по
     st.markdown("""
     <style>
     .category-card {
-        background: rgba(255, 255, 255, 0.06);
+        background: rgba(255, 255, 255, 0.03);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
         border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 12px;
+        border-radius: 14px;
         padding: 12px;
         margin-bottom: 12px;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
         transition: all 0.2s ease;
     }
     .category-card:hover {
-        border-color: rgba(255, 255, 255, 0.15);
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-        border-left: 3px solid #00ff41;
-        padding-left: 9px;
+        background: rgba(255, 255, 255, 0.06);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2), 0 0 0 3px #00ff41;
     }
     .category-card h3 {
         margin-top: 0;
