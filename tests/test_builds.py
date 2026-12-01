@@ -86,6 +86,7 @@ class TestSelectBestByCriterion:
             {"name": "B", "price": 100, "benefit": 5.0, "score": 500},
         ]
         result = _select_best_by_criterion(components, 200, criterion="benefit")
+        assert result is not None
         assert result["name"] == "B"
 
     def test_performance_criterion(self):
@@ -94,6 +95,7 @@ class TestSelectBestByCriterion:
             {"name": "B", "price": 100, "benefit": 5.0, "score": 500},
         ]
         result = _select_best_by_criterion(components, 200, criterion="performance")
+        assert result is not None
         assert result["name"] == "A"
 
     def test_balanced_criterion(self):
@@ -102,6 +104,7 @@ class TestSelectBestByCriterion:
             {"name": "B", "price": 100, "benefit": 5.0, "score": 500},
         ]
         result = _select_best_by_criterion(components, 200, criterion="balanced")
+        assert result is not None
         assert result["name"] == "B"
 
     def test_exclude_names(self):
@@ -110,6 +113,7 @@ class TestSelectBestByCriterion:
             {"name": "B", "price": 100, "benefit": 2.0},
         ]
         result = _select_best_by_criterion(components, 200, exclude_names={"B"})
+        assert result is not None
         assert result["name"] == "A"
 
     def test_no_candidates(self):
