@@ -345,23 +345,33 @@ with st.sidebar:
         ("Статус товаров", "Статус и управление товарами"),
     ]
 
-    st.subheader("Выберите раздел")
-
-    # Список страниц для навигации (только названия)
+    # Навигация по разделам — стандартные кнопки Streamlit без скруглений
     page_names = [name for name, _ in pages_config]
 
-    # st.radio нативно обрабатывает выбор, стилизуем под плоские элементы
-    selected = st.radio(
-        label="Раздел",
-        options=page_names,
-        index=page_names.index(st.session_state.selected_page) if st.session_state.selected_page in page_names else 0,
-        label_visibility="collapsed",
-    )
+    # Получаем выбранный раздел из query params (для прямой ссылки)
+    query_params = st.query_params
+    selected_page_from_url = query_params.get("page", "Сводка")
+    if selected_page_from_url not in page_names:
+        selected_page_from_url = "Сводка"
 
-    # Синхронизируем выбранную страницу
-    if selected != st.session_state.selected_page:
-        st.session_state.selected_page = selected
-        st.rerun()
+    # Инициализация состояния выбранной страницы
+    if "selected_page" not in st.session_state:
+        st.session_state.selected_page = selected_page_from_url
+    elif st.session_state.selected_page != selected_page_from_url:
+        st.session_state.selected_page = selected_page_from_url
+
+    st.markdown('<div class="section-nav">', unsafe_allow_html=True)
+    for name in page_names:
+        is_selected = st.session_state.selected_page == name
+        if st.button(
+            name,
+            key=f"nav_{name}",
+            use_container_width=True,
+            type="primary" if is_selected else "secondary",
+        ):
+            st.session_state.selected_page = name
+            st.rerun()
+    st.markdown('</div>', unsafe_allow_html=True)
 
 # ------------------------------------------------------------------
 # Рендеринг выбранной страницы
