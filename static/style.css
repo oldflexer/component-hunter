@@ -338,11 +338,19 @@ html, body, [class*="st"] {
     padding: 0 !important;
 }
 
+.management-nav .stElementContainer {
+    flex: 1 !important;
+    display: flex !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
 .management-nav .stButton {
     margin: 0 !important;
     padding: 0 !important;
     flex: 1 !important;
     width: auto !important;
+    display: flex !important;
 }
 
 .management-nav .stButton > button {
