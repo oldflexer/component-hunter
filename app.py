@@ -426,5 +426,9 @@ elif selected_page == "Настройки":
 elif selected_page == "Статус товаров":
     product_status.render(db)
 
+# Переинжектим CSS в конце, чтобы перебить стили Streamlit (Emotion CSS загружается позже)
+with open("static/style.css", "r", encoding="utf-8") as f:
+    st.markdown(f"<style>{f.read()}</style>", unsafe_allow_html=True)
+
 # Закрываем сессию БД в конце скрипта
 db.close()
