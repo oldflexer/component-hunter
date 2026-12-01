@@ -15,7 +15,7 @@ def render(db: Session):
     st.markdown("<h2><i class='fas fa-toggle-on'></i> Статус товаров</h2>", unsafe_allow_html=True)
 
     # --- Статистика по категориям ---
-    st.subheader("[График] Статистика по категориям")
+    st.subheader("Статистика по категориям")
 
     product_types = db.query(ProductType).order_by(ProductType.name).all()
     stats_rows = []
@@ -39,7 +39,7 @@ def render(db: Session):
     st.markdown("---")
 
     # --- Фильтры ---
-    st.subheader("[Поиск] Фильтры и массовые действия")
+    st.subheader("Фильтры и массовые действия")
 
     col1, col2, col3 = st.columns(3)
 
@@ -88,7 +88,7 @@ def render(db: Session):
     for p in products:
         last_price = get_last_price(db, p.id)
         rows.append({
-            "[OK]": False,
+            "": False,
             "ID": p.id,
             "Категория": p.product_type.name if p.product_type else "—",
             "Название": p.name,
@@ -99,7 +99,7 @@ def render(db: Session):
 
     df = pd.DataFrame(rows)
     column_config = {
-        "[OK]": st.column_config.CheckboxColumn(label="", width=30, default=False),
+        "": st.column_config.CheckboxColumn(label="", width=30, default=False),
         "Активен": st.column_config.CheckboxColumn(label="Активен", width=100, disabled=True),
     }
 
@@ -113,9 +113,9 @@ def render(db: Session):
 
     # --- Массовые действия ---
     st.markdown("---")
-    st.subheader("[Быстро] Массовые действия")
+    st.subheader("Массовые действия")
 
-    selected_mask = edited_df["[OK]"] == True
+    selected_mask = edited_df[""] == True
     selected_ids = edited_df.loc[selected_mask, "ID"].tolist()
 
     if selected_ids:
@@ -124,7 +124,7 @@ def render(db: Session):
         col_act1, col_act2, col_act3 = st.columns(3)
 
         with col_act1:
-            if st.button("[OK] Активировать выбранные", key="ps_activate", width='stretch'):
+            if st.button("Активировать выбранные", key="ps_activate", width='stretch'):
                 try:
                     ids_str = ','.join(str(i) for i in selected_ids)
                     with db.connection() as conn:
@@ -138,7 +138,7 @@ def render(db: Session):
                     st.error(f"Ошибка активации: {type(e).__name__}: {e}")
 
         with col_act2:
-            if st.button("X Деактивировать выбранные", key="ps_deactivate", width='stretch'):
+            if st.button("Деактивировать выбранные", key="ps_deactivate", width='stretch'):
                 try:
                     ids_str = ','.join(str(i) for i in selected_ids)
                     with db.connection() as conn:
@@ -152,7 +152,7 @@ def render(db: Session):
                     st.error(f"Ошибка деактивации: {type(e).__name__}: {e}")
 
         with col_act3:
-            if st.button("[Удалить] Удалить выбранные", key="ps_delete", width='stretch'):
+            if st.button("Удалить выбранные", key="ps_delete", width='stretch'):
                 st.session_state["ps_delete_ids"] = selected_ids
                 st.session_state["ps_show_confirm_delete"] = True
 
@@ -163,7 +163,7 @@ def render(db: Session):
             st.error(f"! Вы собираетесь удалить {len(ids_to_delete)} товаров. Это действие необратимо!")
             col_del1, col_del2 = st.columns(2)
             with col_del1:
-                if st.button("[OK] Да, удалить", key="ps_confirm_delete_yes", width='stretch'):
+                if st.button("Да, удалить", key="ps_confirm_delete_yes", width='stretch'):
                     try:
                         ids_str = ','.join(str(i) for i in ids_to_delete)
                         with db.connection() as conn:
@@ -181,14 +181,14 @@ def render(db: Session):
                         db.rollback()
                         st.error(f"Ошибка удаления: {type(e).__name__}: {e}")
             with col_del2:
-                if st.button("X Отмена", key="ps_confirm_delete_no", width='stretch'):
+                if st.button("Отмена", key="ps_confirm_delete_no", width='stretch'):
                     st.session_state["ps_show_confirm_delete"] = False
                     st.session_state["ps_delete_ids"] = []
                     st.rerun()
 
     # --- Быстрые действия по категории ---
     st.markdown("---")
-    st.subheader("[Метки] Быстрые действия по категории")
+    st.subheader("Быстрые действия по категории")
 
     if product_types:
         col_q1, col_q2, col_q3 = st.columns(3)
@@ -197,7 +197,7 @@ def render(db: Session):
             quick_category = st.selectbox("Выберите категорию", [pt.name for pt in product_types], key="ps_quick_category")
 
         with col_q2:
-            if st.button("[OK] Сделать все активными", key="ps_quick_activate", width='stretch'):
+            if st.button("Сделать все активными", key="ps_quick_activate", width='stretch'):
                 pt = db.query(ProductType).filter_by(name=quick_category).first()
                 if pt:
                     try:
@@ -217,7 +217,7 @@ def render(db: Session):
                         st.error(f"Ошибка: {type(e).__name__}: {e}")
 
         with col_q3:
-            if st.button("X Сделать все неактивными", key="ps_quick_deactivate", width='stretch'):
+            if st.button("Сделать все неактивными", key="ps_quick_deactivate", width='stretch'):
                 pt = db.query(ProductType).filter_by(name=quick_category).first()
                 if pt:
                     try:

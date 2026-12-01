@@ -1,0 +1,255 @@
+/* style.css — Component Hunter (DNSight) */
+/* Скрыть заголовок сайдбара */
+[data-testid="stSidebarHeader"] {
+    display: none !important;
+}
+[data-testid="stSidebarUserContent"] {
+    padding-top: 10px !important;
+}
+[class*="en7m6i63"] {
+    display: none !important;
+}
+
+/* Темная тема с фоновым изображением */
+[data-testid="stAppViewContainer"] {
+    position: relative;
+    min-height: 100vh;
+    color: #e0e0e0;
+    z-index: 1;
+    background-color: #0a0a0a;
+}
+
+
+/* Скрыть верхнюю панель Streamlit (Deploy, три точки) */
+[data-testid="stHeader"] {
+    display: none !important;
+}
+
+/* Убрать отступ сверху у основного контента и заголовков */
+[data-testid="stMainBlockContainer"] {
+    padding-top: 0 !important;
+}
+[data-testid="stMainBlockContainer"] h2 {
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+}
+
+/* Сайдбар */
+.stSidebar {
+    background-color: #121212;
+    border-right: 1px solid #2a2a2a;
+}
+[data-testid="stSidebar"] {
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    max-height: 100vh !important;
+}
+[data-testid="stSidebarUserContent"] {
+    overflow-y: visible !important;
+    overflow-x: visible !important;
+}
+
+/* Типографика */
+h1, h2, h3, h4, h5, h6 {
+    color: #e0e0e0;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+.stMarkdown {
+    color: #e0e0e0;
+}
+.stCaption {
+    color: #888888;
+}
+html, body, [class*="st"] {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Кнопки */
+.stButton > button {
+    background-color: #1a1a1a !important;
+    color: #e0e0e0 !important;
+    border: 1px solid #2a2a2a !important;
+    border-radius: 4px !important;
+    background: #1a1a1a !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+.stButton > button:hover {
+    background-color: #222222 !important;
+    border-color: #00d94d !important;
+    color: #00d94d !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+.stButton > button[kind="primary"] {
+    background-color: #00d94d;
+    color: #0a0a0a;
+    border: none;
+}
+.stButton > button[kind="primary"]:hover {
+    background-color: #00a83e;
+}
+
+/* Инпуты и селектбоксы */
+.stTextInput > div > div > input,
+.stSelectbox > div > div {
+    background-color: #1a1a1a !important;
+    color: #e0e0e0 !important;
+    border: 1px solid #2a2a2a !important;
+    border-radius: 4px !important;
+}
+.stTextInput > div > div > input:focus,
+.stSelectbox > div > div:focus-within {
+    border-color: #00d94d !important;
+}
+/* Карточки компонентов */
+.component-card,
+.category-card,
+.stMetric,
+.stMetric > div,
+[data-testid="stMetric"] {
+    background-color: #121212 !important;
+    border: 1px solid #2a2a2a !important;
+    border-radius: 14px !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+}
+.component-card {
+    padding: 12px;
+    margin-bottom: 8px;
+    transition: all 0.2s ease;
+}
+.component-card:hover,
+.category-card:hover {
+    background-color: #1a1a1a !important;
+    border-color: #00d94d !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2), 0 0 0 3px #00d94d;
+}
+.component-card.selected {
+    border-color: #00d94d !important;
+    background-color: #1a1a1a !important;
+    box-shadow: 0 0 12px rgba(0, 217, 77, 0.15);
+}
+.component-card .name {
+    color: #e0e0e0;
+    font-weight: 600;
+    font-size: 0.95rem;
+    margin-bottom: 4px;
+}
+.component-card .specs {
+    color: #888888;
+    font-size: 0.8rem;
+    margin-bottom: 6px;
+}
+.component-card .price {
+    color: #00d94d;
+    font-weight: 700;
+    font-size: 1rem;
+}
+.component-card .benefit {
+    color: #888888;
+    font-size: 0.8rem;
+}
+.component-card .indicator {
+    font-size: 0.75rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+.component-card .indicator.ok { color: #10b981; }
+.component-card .indicator.warn { color: #f59e0b; }
+.component-card .indicator.conflict { color: #ef4444; }
+.component-card .indicator.fallback { color: #f59e0b; }
+
+/* Убрать зелёную левую окантовку контейнеров Streamlit */
+[data-testid="stMarkdownContainer"] > div {
+    border-left: none !important;
+}
+
+/* Убрать фон за текстом выбранного раздела в радио-кнопках */
+.stRadio [data-baseweb="radio"] > div[data-checked="true"] {
+    background-color: transparent !important;
+}
+
+/* Жидкое стекло для таблиц */
+.stDataFrame {
+    background-color: #121212 !important;
+    border: 1px solid #2a2a2a !important;
+    border-radius: 12px !important;
+}
+
+/* Адаптивность для мобильных устройств */
+@media (max-width: 768px) {
+    .stSidebar {
+        width: 280px !important;
+    }
+    .stDataFrame {
+        font-size: 0.8rem;
+    }
+    .stButton > button {
+        width: 100%;
+        margin-bottom: 4px;
+    }
+    .stColumns > div {
+        width: 100% !important;
+        flex: 1 1 100% !important;
+    }
+    .component-card {
+        padding: 10px;
+    }
+    .stMetric {
+        padding: 8px;
+    }
+    .stMetric [data-testid="stMetricValue"] {
+        font-size: 1.2rem;
+    }
+}
+@media (max-width: 480px) {
+    .stSidebar {
+        width: 240px !important;
+    }
+    .stDataFrame {
+        font-size: 0.7rem;
+    }
+    .stMetric [data-testid="stMetricValue"] {
+        font-size: 1rem;
+    }
+}
+
+/* Навигация по разделам — плоские элементы через st.radio */
+section[data-testid="stSidebar"] .stRadio > div > div > label {
+    display: block !important;
+    padding: 10px 16px !important;
+    margin: 0 !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    color: #666666 !important;
+    cursor: pointer !important;
+    transition: all 0.2s ease !important;
+    text-align: left !important;
+    font-size: 0.95rem !important;
+    font-weight: 600 !important;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+    width: 100% !important;
+}
+
+section[data-testid="stSidebar"] .stRadio > div > div > label:hover {
+    background-color: #1a1a1a !important;
+    background: #1a1a1a !important;
+    color: #e0e0e0 !important;
+}
+
+section[data-testid="stSidebar"] .stRadio > div > div > label:has(input:checked) {
+    background: linear-gradient(90deg, #00d94d 0%, #00a83e 100%) !important;
+    background-color: #00d94d !important;
+    color: #0a0a0a !important;
+    transform: translateX(4px) !important;
+    box-shadow: 0 2px 8px rgba(0, 217, 77, 0.3) !important;
+}
+
+section[data-testid="stSidebar"] .stRadio > div > div > input[type=\radio\] {
+    display: none !important;
+}
+

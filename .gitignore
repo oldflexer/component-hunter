@@ -1,4 +1,5 @@
 .venv
+.VSCodeCounter
 chromedriver/*
 *pycache*
 *.db

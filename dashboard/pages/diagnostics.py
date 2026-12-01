@@ -10,18 +10,18 @@ from dnsight.config.settings import CACHE_TTL
 
 def render_problem_table(db: Session, title: str, df: pd.DataFrame, product_ids: list, key_suffix: str):
     if df.empty:
-        st.success(f"[OK] {title} – проблем нет!")
+        st.success(f"{title} – проблем нет!")
         return
 
     st.subheader(title)
     df_with_check = df.copy()
-    df_with_check.insert(0, "[Удалить]", False)
-    column_config = {"[Удалить]": st.column_config.CheckboxColumn(label="", width=30, default=False)}
+    df_with_check.insert(0, "Удалить", False)
+    column_config = {"Удалить": st.column_config.CheckboxColumn(label="", width=30, default=False)}
     edited_df = st.data_editor(df_with_check, column_config=column_config, width='stretch',
                                hide_index=True, key=f"diagnostic_{key_suffix}")
 
-    if st.button(f"[Удалить] Выбрать товары для удаления", key=f"del_select_{key_suffix}"):
-        selected_mask = edited_df["[Удалить]"] == True
+    if st.button(f"Удалить Выбрать товары для удаления", key=f"del_select_{key_suffix}"):
+        selected_mask = edited_df[""] == True
         if selected_mask.any():
             ids_to_delete = edited_df.loc[selected_mask, "ID"].tolist()
             st.session_state[f"to_delete_{key_suffix}"] = ids_to_delete
@@ -35,7 +35,7 @@ def render_problem_table(db: Session, title: str, df: pd.DataFrame, product_ids:
             st.warning(f"Вы собираетесь удалить {len(ids_to_delete)} товаров. Это действие необратимо!")
             col1, col2 = st.columns(2)
             with col1:
-                if st.button("[OK] Да, удалить", key=f"confirm_yes_{key_suffix}"):
+                if st.button("Да, удалить", key=f"confirm_yes_{key_suffix}"):
                     try:
                         products_to_delete = db.query(Product).filter(Product.id.in_(ids_to_delete)).all()
                         for prod in products_to_delete:
@@ -50,7 +50,7 @@ def render_problem_table(db: Session, title: str, df: pd.DataFrame, product_ids:
                         db.rollback()
                         st.error(f"Ошибка удаления: {type(e).__name__}: {e}")
             with col2:
-                if st.button("X Отмена", key=f"confirm_no_{key_suffix}"):
+                if st.button("Отмена", key=f"confirm_no_{key_suffix}"):
                     st.session_state[f"show_confirm_{key_suffix}"] = False
                     st.session_state[f"to_delete_{key_suffix}"] = []
                     st.rerun()
@@ -124,18 +124,18 @@ def render(db: Session):
                 df = pd.DataFrame(data["no_attrs"], columns=["ID", "Name", "URL"])
                 render_problem_table(db, f"{pt.name} – без характеристик", df, [p[0] for p in data["no_attrs"]], f"{pt.name.lower()}_no_attrs")
             else:
-                st.success(f"[OK] {pt.name} – без характеристик: проблем нет!")
+                st.success(f"{pt.name} – без характеристик: проблем нет!")
 
             # Без баллов
             if data["no_scores"]:
                 df = pd.DataFrame(data["no_scores"], columns=["ID", "Name", "Model Name", "URL"])
                 render_problem_table(db, f"{pt.name} – без баллов", df, [p[0] for p in data["no_scores"]], f"{pt.name.lower()}_no_scores")
             else:
-                st.success(f"[OK] {pt.name} – без баллов: проблем нет!")
+                st.success(f"{pt.name} – без баллов: проблем нет!")
 
             # Без цены
             if data["no_price"]:
                 df = pd.DataFrame(data["no_price"], columns=["ID", "Name", "URL"])
                 render_problem_table(db, f"{pt.name} – без цены", df, [p[0] for p in data["no_price"]], f"{pt.name.lower()}_no_price")
             else:
-                st.success(f"[OK] {pt.name} – без цены: проблем нет!")
+                st.success(f"{pt.name} – без цены: проблем нет!")

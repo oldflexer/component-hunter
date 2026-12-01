@@ -8,22 +8,12 @@ from dnsight.config.settings import CACHE_TTL
 
 
 @st.cache_data(ttl=CACHE_TTL, hash_funcs={Session: lambda _: None})
-def plot_product_history(db: Session, component_type: str):
-    type_obj = db.query(ProductType).filter_by(name=component_type).first()
-    if not type_obj:
-        st.warning(f"Нет данных для {component_type}")
-        return
-    products = db.query(Product).filter_by(type_id=type_obj.id).all()
-    if not products:
-        st.info(f"Нет продуктов типа {component_type}")
-        return
-
-    product_options = {p.name: p.id for p in products}
-    selected_name = st.selectbox(f"Выберите {component_type}", list(product_options.keys()), key=f"select_{component_type}")
-    selected_id = product_options[selected_name]
-    selected_product = next(p for p in products if p.id == selected_id)
-
+def plot_product_history(db: Session, component_type: str, selected_id: int):
     thirty_days_ago = datetime.now() - timedelta(days=30)
+
+    product = db.query(Product).filter_by(id=selected_id).first()
+    if not product:
+        return
 
     prices = db.query(PriceHistory).filter(
         PriceHistory.product_id == selected_id,
@@ -32,9 +22,9 @@ def plot_product_history(db: Session, component_type: str):
     df_price = pd.DataFrame([(p.timestamp, p.price) for p in prices], columns=["date", "price"])
 
     scores = []
-    if selected_product.model_id:
+    if product.model_id:
         scores = db.query(ModelScore).filter(
-            ModelScore.model_id == selected_product.model_id,
+            ModelScore.model_id == product.model_id,
             ModelScore.updated_at >= thirty_days_ago
         ).order_by(ModelScore.updated_at).all()
     df_score = pd.DataFrame([(s.updated_at, s.score) for s in scores], columns=["date", "score"])
@@ -85,4 +75,8 @@ def render(db: Session):
     tabs = st.tabs([pt.name for pt in types_with_products])
     for tab, pt in zip(tabs, types_with_products):
         with tab:
-            plot_product_history(db, pt.name)
+            products = db.query(Product).filter_by(type_id=pt.id).all()
+            product_options = {p.name: p.id for p in products}
+            selected_name = st.selectbox(f"Выберите {pt.name}", list(product_options.keys()), key=f"select_{pt.name}")
+            selected_id = product_options[selected_name]
+            plot_product_history(db, pt.name, selected_id)

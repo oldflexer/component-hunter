@@ -121,11 +121,15 @@ def render(db: Session):  # db используется только для по
     }
     .category-card:hover {
         background: rgba(255, 255, 255, 0.06);
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2), 0 0 0 3px #00ff41;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2), 0 0 0 3px #00d94d;
     }
     .category-card h3 {
         margin-top: 0;
         margin-bottom: 8px;
+    }
+    /* Убираем зелёную левую окантовку контейнера Streamlit */
+    [data-testid="stMarkdownContainer"] > div {
+        border-left: none !important;
     }
     </style>
     """, unsafe_allow_html=True)
@@ -196,7 +200,7 @@ def render(db: Session):  # db используется только для по
                 price_delta = price_now - price_prev
                 score_delta = score_now - score_prev
                 benefit_delta = benefit_now - benefit_prev
-                price_color = "#00cc88" if price_delta >= 0 else "#ff4444"
+                price_color = "#ff4444" if price_delta > 0 else "#00cc88"
                 score_color = "#00cc88" if score_delta >= 0 else "#ff4444"
                 benefit_color = "#00cc88" if benefit_delta >= 0 else "#ff4444"
                 card_html = f"""
@@ -257,7 +261,7 @@ def render(db: Session):  # db используется только для по
                     price_delta = price_now - price_prev
                     score_delta = score_now - score_prev
                     benefit_delta = benefit_now - benefit_prev
-                    price_color = "#00cc88" if price_delta >= 0 else "#ff4444"
+                    price_color = "#ff4444" if price_delta > 0 else "#00cc88"
                     score_color = "#00cc88" if score_delta >= 0 else "#ff4444"
                     benefit_color = "#00cc88" if benefit_delta >= 0 else "#ff4444"
                     card_html = f"""
