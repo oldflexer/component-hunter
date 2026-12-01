@@ -253,7 +253,7 @@ html, body, [class*="st"] {
     display: flex !important;
     align-items: center !important;
     width: 100% !important;
-    padding: 8px 12px !important;
+    padding: 6px 10px !important;
     margin: 0 !important;
     background: transparent !important;
     background-color: transparent !important;
@@ -263,15 +263,15 @@ html, body, [class*="st"] {
     cursor: pointer !important;
     transition: all 0.2s ease !important;
     text-align: left !important;
-    font-size: 0.9rem !important;
+    font-size: 0.85rem !important;
     font-weight: 600 !important;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
     position: relative !important;
     overflow: hidden !important;
     justify-content: flex-start !important;
-    gap: 8px !important;
+    gap: 6px !important;
     height: auto !important;
-    min-height: 36px !important;
+    min-height: 30px !important;
     box-shadow: none !important;
     outline: none !important;
 }
@@ -333,7 +333,7 @@ html, body, [class*="st"] {
 .management-nav {
     display: flex !important;
     flex-direction: column !important;
-    gap: 2px !important;
+    gap: 1px !important;
     margin: 0 !important;
     padding: 0 !important;
 }
@@ -348,7 +348,7 @@ html, body, [class*="st"] {
     display: flex !important;
     align-items: center !important;
     width: 100% !important;
-    padding: 8px 12px !important;
+    padding: 6px 10px !important;
     margin: 0 !important;
     background: transparent !important;
     background-color: transparent !important;
@@ -358,15 +358,15 @@ html, body, [class*="st"] {
     cursor: pointer !important;
     transition: all 0.2s ease !important;
     text-align: left !important;
-    font-size: 0.9rem !important;
+    font-size: 0.85rem !important;
     font-weight: 600 !important;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
     position: relative !important;
     overflow: hidden !important;
     justify-content: flex-start !important;
-    gap: 8px !important;
+    gap: 6px !important;
     height: auto !important;
-    min-height: 34px !important;
+    min-height: 28px !important;
     box-shadow: none !important;
     outline: none !important;
 }
@@ -389,6 +389,38 @@ html, body, [class*="st"] {
 .management-nav .stButton > button[data-testid="stBaseButton-primary"] span {
     color: #0a0a0a !important;
     margin-left: 10px !important;
+}
+
+/* Сжать отступы между всеми элементами сайдбара */
+.stSidebar h1,
+.stSidebar h2,
+.stSidebar h3,
+.stSidebar h4,
+.stSidebar h5,
+.stSidebar h6 {
+    margin-top: 4px !important;
+    margin-bottom: 6px !important;
+    padding: 0 !important;
+}
+
+.stSidebar .stCaption {
+    margin-top: 2px !important;
+    margin-bottom: 6px !important;
+}
+
+.stSidebar hr,
+.stSidebar [data-testid="stHorizontalBlock"] {
+    margin-top: 4px !important;
+    margin-bottom: 4px !important;
+}
+
+.stSidebar .stMarkdown {
+    margin-top: 2px !important;
+    margin-bottom: 2px !important;
+}
+
+.stSidebar .stElementContainer {
+    margin-bottom: 2px !important;
 }
 
 /* Разрешить отображение box-shadow за пределами родительских контейнеров */
