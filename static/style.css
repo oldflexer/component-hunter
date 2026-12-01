@@ -350,31 +350,32 @@ html, body, [class*="st"] {
     align-items: center !important;
     justify-content: center !important;
     width: 100% !important;
-    padding: 4px 8px !important;
+    padding: 6px 12px !important;
     margin: 0 !important;
-    background: transparent !important;
-    background-color: transparent !important;
-    border: none !important;
-    border-radius: 0 !important;
-    color: #888888 !important;
+    background-color: #1a1a1a !important;
+    background: #1a1a1a !important;
+    border: 1px solid #2a2a2a !important;
+    border-radius: 6px !important;
+    color: #e0e0e0 !important;
     cursor: pointer !important;
     transition: all 0.2s ease !important;
     text-align: center !important;
-    font-size: 0.8rem !important;
+    font-size: 0.85rem !important;
     font-weight: 600 !important;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
     position: relative !important;
     overflow: hidden !important;
     gap: 4px !important;
     height: auto !important;
-    min-height: 24px !important;
+    min-height: 32px !important;
     box-shadow: none !important;
     outline: none !important;
 }
 
 .management-nav .stButton > button:hover {
-    background-color: #1a1a1a !important;
-    color: #e0e0e0 !important;
+    background-color: #222222 !important;
+    border-color: #00d94d !important;
+    color: #00d94d !important;
 }
 
 /* Состояние выбора — активная кнопка управления горит зеленым */
@@ -382,14 +383,12 @@ html, body, [class*="st"] {
     background-color: #00d94d !important;
     background: #00d94d !important;
     color: #0a0a0a !important;
-    border: none !important;
-    border-left: 6px solid #00d94d !important;
-    padding-left: 10px !important;
+    border: 1px solid #00d94d !important;
+    border-radius: 6px !important;
 }
 
 .management-nav .stButton > button[data-testid="stBaseButton-primary"] span {
     color: #0a0a0a !important;
-    margin-left: 10px !important;
 }
 
 /* Сжать отступы между всеми элементами сайдбара */
