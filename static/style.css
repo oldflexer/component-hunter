@@ -332,7 +332,6 @@ html, body, [class*="st"] {
 /* Кнопки управления — квадратные, в одну строку, скругленные, с зелеными акцентами */
 .stSidebar .stButton > button {
     width: 100% !important;
-    aspect-ratio: 1 / 1 !important;
     padding: 8px 4px !important;
     margin: 0 !important;
     background-color: #1a1a1a !important;
@@ -354,6 +353,11 @@ html, body, [class*="st"] {
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
+}
+
+/* Кнопки управления — квадратные (aspect-ratio 1/1) */
+.stSidebar button[key^="mgmt_"] {
+    aspect-ratio: 1 / 1 !important;
 }
 
 .stSidebar .stButton > button:hover {
