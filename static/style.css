@@ -331,6 +331,7 @@ html, body, [class*="st"] {
 
 /* Кнопки управления — как кнопки разделов: прозрачные, без скруглений, с зелеными акцентами */
 /* Ключ key="mgmt_*" находится на stElementContainer контейнере, цепляемся через него */
+/* Кнопка имеет data-testid="stBaseButton-secondary" или "stBaseButton-primary" */
 .stSidebar [data-testid="stElementContainer"][class*="st-key-mgmt_"] button {
     width: 100% !important;
     padding: 4px 8px !important;
@@ -379,19 +380,19 @@ html, body, [class*="st"] {
     transition: margin-left 0.2s ease, color 0.2s ease !important;
 }
 
-/* Состояние наведения — подсветка как у кнопок разделов */
-.stSidebar [data-testid="stElementContainer"][class*="st-key-mgmt_"] button:hover:not([kind="primary"]) {
+/* Состояние наведения — подсветка как у кнопок разделов (data-testid="stBaseButton-secondary") */
+.stSidebar [data-testid="stElementContainer"][class*="st-key-mgmt_"] button[data-testid="stBaseButton-secondary"]:hover {
     background-color: #1a1a1a !important;
     background: #1a1a1a !important;
     color: #e0e0e0 !important;
 }
 
-.stSidebar [data-testid="stElementContainer"][class*="st-key-mgmt_"] button:hover:not([kind="primary"]) span {
+.stSidebar [data-testid="stElementContainer"][class*="st-key-mgmt_"] button[data-testid="stBaseButton-secondary"]:hover span {
     color: #e0e0e0 !important;
 }
 
-/* Активная кнопка управления горит зеленым — как у разделов */
-.stSidebar [data-testid="stElementContainer"][class*="st-key-mgmt_"] button[kind="primary"] {
+/* Активная кнопка управления горит зеленым — как у разделов (data-testid="stBaseButton-primary") */
+.stSidebar [data-testid="stElementContainer"][class*="st-key-mgmt_"] button[data-testid="stBaseButton-primary"] {
     background-color: #00d94d !important;
     background: #00d94d !important;
     color: #0a0a0a !important;
@@ -400,7 +401,7 @@ html, body, [class*="st"] {
     padding-left: 10px !important;
 }
 
-.stSidebar [data-testid="stElementContainer"][class*="st-key-mgmt_"] button[kind="primary"] span {
+.stSidebar [data-testid="stElementContainer"][class*="st-key-mgmt_"] button[data-testid="stBaseButton-primary"] span {
     color: #0a0a0a !important;
     margin-left: 10px !important;
 }
