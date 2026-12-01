@@ -60,7 +60,7 @@ st.markdown("""
         content: "";
         position: fixed;
         inset: 0;
-        background: rgba(10, 10, 10, 0.55);
+        background: rgba(10, 10, 10, 0.5);
         z-index: -1;
     }
     .stSidebar {
