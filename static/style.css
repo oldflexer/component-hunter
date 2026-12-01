@@ -331,14 +331,14 @@ html, body, [class*="st"] {
 
 /* Кнопки управления — как кнопки разделов: прозрачные, без скруглений, с зелеными акцентами */
 /* Ключ key="mgmt_*" находится на stElementContainer контейнере, цепляемся через него */
-/* Кнопка имеет data-testid="stBaseButton-secondary" или "stBaseButton-primary" */
-.stSidebar [data-testid="stElementContainer"][class*="st-key-mgmt_"] button {
+/* Все кнопки имеют data-testid="stBaseButton-secondary" даже когда active — используем [aria-pressed="true"] как fallback */
+[data-testid="stElementContainer"][class*="st-key-mgmt_"] button {
     width: 100% !important;
     padding: 4px 8px !important;
     margin: 0 !important;
     background: transparent !important;
     background-color: transparent !important;
-    border: none !important;
+    border: 1px solid #2a2a2a !important;
     border-radius: 0 !important;
     color: #888888 !important;
     cursor: pointer !important;
@@ -360,7 +360,7 @@ html, body, [class*="st"] {
 }
 
 /* Градиентный индикатор выбора слева (скрыт по умолчанию) */
-.stSidebar [data-testid="stElementContainer"][class*="st-key-mgmt_"] button::before {
+[data-testid="stElementContainer"][class*="st-key-mgmt_"] button::before {
     content: '' !important;
     position: absolute !important;
     left: 0 !important;
@@ -373,47 +373,53 @@ html, body, [class*="st"] {
 }
 
 /* Текст внутри кнопки управления */
-.stSidebar [data-testid="stElementContainer"][class*="st-key-mgmt_"] button span {
+[data-testid="stElementContainer"][class*="st-key-mgmt_"] button span {
     position: relative !important;
     z-index: 2 !important;
     margin-left: 0 !important;
     transition: margin-left 0.2s ease, color 0.2s ease !important;
 }
 
-/* Состояние наведения — подсветка как у кнопок разделов (data-testid="stBaseButton-secondary") */
-.stSidebar [data-testid="stElementContainer"][class*="st-key-mgmt_"] button[data-testid="stBaseButton-secondary"]:hover {
+/* Состояние наведения — подсветка как у кнопок разделов */
+[data-testid="stElementContainer"][class*="st-key-mgmt_"] button:hover {
     background-color: #1a1a1a !important;
     background: #1a1a1a !important;
+    border-color: #00d94d !important;
     color: #e0e0e0 !important;
 }
 
-.stSidebar [data-testid="stElementContainer"][class*="st-key-mgmt_"] button[data-testid="stBaseButton-secondary"]:hover span {
+[data-testid="stElementContainer"][class*="st-key-mgmt_"] button:hover span {
     color: #e0e0e0 !important;
 }
 
-/* Активная кнопка управления горит зеленым — как у разделов (data-testid="stBaseButton-primary") */
-.stSidebar [data-testid="stElementContainer"][class*="st-key-mgmt_"] button[data-testid="stBaseButton-primary"] {
+/* Активная кнопка управления горит зеленым — как у разделов */
+/* Streamlit не меняет data-testid на stBaseButton-primary, используем [aria-pressed="true"] как fallback */
+[data-testid="stElementContainer"][class*="st-key-mgmt_"] button[data-testid="stBaseButton-primary"],
+[data-testid="stElementContainer"][class*="st-key-mgmt_"] button[kind="primary"],
+[data-testid="stElementContainer"][class*="st-key-mgmt_"] button[aria-pressed="true"] {
     background-color: #00d94d !important;
     background: #00d94d !important;
     color: #0a0a0a !important;
-    border: none !important;
+    border: 1px solid #00d94d !important;
     border-left: 6px solid #00d94d !important;
     padding-left: 10px !important;
 }
 
-.stSidebar [data-testid="stElementContainer"][class*="st-key-mgmt_"] button[data-testid="stBaseButton-primary"] span {
+[data-testid="stElementContainer"][class*="st-key-mgmt_"] button[data-testid="stBaseButton-primary"] span,
+[data-testid="stElementContainer"][class*="st-key-mgmt_"] button[kind="primary"] span,
+[data-testid="stElementContainer"][class*="st-key-mgmt_"] button[aria-pressed="true"] span {
     color: #0a0a0a !important;
     margin-left: 10px !important;
 }
 
 /* Убрать фокус-контур */
-.stSidebar [data-testid="stElementContainer"][class*="st-key-mgmt_"] button:focus {
+[data-testid="stElementContainer"][class*="st-key-mgmt_"] button:focus {
     outline: none !important;
     box-shadow: none !important;
 }
 
 /* Уменьшить gap между колонками управления */
-.stSidebar .stHorizontalBlock {
+.stHorizontalBlock {
     gap: 4px !important;
 }
 
