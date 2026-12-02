@@ -133,7 +133,7 @@ def render(db: Session):
         st.session_state[active_tab_key] = selected
         st.rerun()
 
-    pt = types_with_products[selected]
+    pt = types_with_products[int(selected)]
     # Загружаем данные только для активного таба (ленивая загрузка)
     data_key = f"queries_data_{pt.name}"
     if data_key not in st.session_state:
