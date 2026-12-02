@@ -238,18 +238,18 @@ html, body, [class*="st"] {
 .section-nav {
     display: flex !important;
     flex-direction: column !important;
-    row-gap: 12px !important;
+    row-gap: 4px !important;
     margin: 0 !important;
     padding: 0 !important;
 }
 
 /* row-gap на контейнере stVerticalBlock, который оборачивает кнопки разделов */
 [data-testid="stVerticalBlock"] {
-    row-gap: 12px !important;
+    row-gap: 4px !important;
 }
 
 .section-nav .stButton {
-    margin: 1px !important;
+    margin: 0 !important;
     padding: 0 !important;
     width: 100% !important;
 }
@@ -259,7 +259,7 @@ html, body, [class*="st"] {
     align-items: center !important;
     width: 100% !important;
     padding: 4px 8px !important;
-    margin: 1px !important;
+    margin: 0 !important;
     background: transparent !important;
     background-color: transparent !important;
     border: none !important;
@@ -428,6 +428,67 @@ html, body, [class*="st"] {
     gap: 4px !important;
 }
 
+/* Квадратные карточки сводки — обёртка card-body */
+.card-body {
+    aspect-ratio: 1 !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+    border: 1px solid #2a2a2a !important;
+    border-radius: 0 !important;
+    padding: 12px !important;
+    box-sizing: border-box !important;
+    transition: all 0.2s ease !important;
+}
+
+/* Подсветка при наведении */
+.card-body:hover {
+    border-color: #00d94d !important;
+    background-color: rgba(0, 217, 77, 0.05) !important;
+}
+
+/* Кликабельные карточки сводки — кнопка внутри контейнера выглядит как часть карточки */
+[data-testid="stElementContainer"][class*="st-key-nav_to_queries_"] button {
+    width: 100% !important;
+    padding: 8px 12px !important;
+    margin: 8px 0 0 0 !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    border-top: 1px solid #2a2a2a !important;
+    border-radius: 0 !important;
+    color: #00d94d !important;
+    cursor: pointer !important;
+    transition: all 0.2s ease !important;
+    text-align: left !important;
+    font-size: 0.8rem !important;
+    font-weight: 600 !important;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+    justify-content: flex-start !important;
+    box-shadow: none !important;
+    outline: none !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+}
+
+[data-testid="stElementContainer"][class*="st-key-nav_to_queries_"] button:hover {
+    background-color: rgba(0, 217, 77, 0.05) !important;
+    color: #00d94d !important;
+    border-top-color: #00d94d !important;
+}
+
+[data-testid="stElementContainer"][class*="st-key-nav_to_queries_"] button span {
+    color: #00d94d !important;
+}
+
+[data-testid="stElementContainer"][class*="st-key-nav_to_queries_"] button:focus {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
 /* Сжать отступы между всеми элементами сайдбара */
 .stSidebar h1,
 .stSidebar h2,
@@ -492,6 +553,13 @@ html, body, [class*="st"] {
 .stSidebar .stMarkdown {
     margin-top: 1px !important;
     margin-bottom: 1px !important;
+}
+
+/* Отступы вокруг заголовков разделов сайдбара ("Управление", "Разделы") */
+.stSidebar h2,
+.stSidebar h3 {
+    margin-top: 12px !important;
+    margin-bottom: 12px !important;
 }
 
 /* Разрешить отображение box-shadow за пределами родительских контейнеров */
