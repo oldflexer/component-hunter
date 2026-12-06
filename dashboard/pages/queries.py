@@ -102,7 +102,7 @@ def render_table(component_data: list, component_type: str):
 
 
 def render(db: Session):
-    st.markdown("<h2><i class='fas fa-file-circle-question'></i> Запросы</h2>", unsafe_allow_html=True)
+    st.markdown("<h2><i class='fas fa-magnifying-glass'></i> Запросы</h2>", unsafe_allow_html=True)
 
     product_types = db.query(ProductType).order_by(ProductType.name).all()
     types_with_products = [
