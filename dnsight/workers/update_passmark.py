@@ -101,8 +101,8 @@ def update_passmark_scores(headless: bool = False, update_cpu: bool = True, upda
     db = get_db()
     parser = PassMarkParser(headless=headless)
 
-    if parser.driver is None:
-        logger.error("Не удалось инициализировать драйвер Chrome. Обновление PassMark невозможен.")
+    if parser.ensure_driver() is None:
+        logger.error("Не удалось инициализировать драйвер Chrome. Обновление PassMark невозможно.")
         logger.info("Установите Google Chrome и попробуйте снова.")
         db.close()
         return

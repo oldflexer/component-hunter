@@ -13,7 +13,7 @@ from ..config.settings import REQUEST_TIMEOUT, SCRIPT_TIMEOUT
 from ..core.logging import get_logger
 from ..utils.chrome_version import detect_chrome_version, is_chrome_installed
 
-logger = get_logger("passmark", "logs/passmark.log", mode='w')
+logger = get_logger("passmark", "logs/passmark.log", mode='a')
 
 
 class PassMarkParser:
@@ -22,6 +22,18 @@ class PassMarkParser:
         self.headless = headless
         self.cpu_base_url = "https://www.cpubenchmark.net"
         self.gpu_base_url = "https://www.videocardbenchmark.net"
+
+    def ensure_driver(self):
+        """Публичный метод для ленивой инициализации ChromeDriver.
+
+        Драйвер создаётся только при первом вызове (ленивая инициализация).
+        Используйте этот метод вместо прямой проверки ``parser.driver``,
+        которая всегда возвращает None до первого обращения к драйверу.
+
+        Returns:
+            Экземпляр WebDriver или None, если Chrome недоступен или не удалось инициализировать драйвер.
+        """
+        return self._get_driver()
 
     def _get_driver(self):
         if self.driver is not None:
