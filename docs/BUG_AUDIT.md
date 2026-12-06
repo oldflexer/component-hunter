@@ -55,7 +55,7 @@
 | D.7 | `database is locked` при конкурентном доступе к SQLite | `timeout=30` в `connect_args` + `PRAGMA busy_timeout=30000` |
 | D.8 | Логи затирались при каждом запуске (`mode='w'`) | Переведены на `mode='a'` (append) |
 | D.9 | Нет регрессионных тестов на инициализацию драйвера | Добавлен `tests/test_parsers.py` (15 тестов: ленивая инициализация, busy_timeout, `parse_id_input`) |
-| D.10 | «Квадратики» вместо иконок Font Awesome в заголовках страниц («Таблицы», «Запросы» и др.) | FA 6.7.2 Free и Inter переведены на self-hosting (`static/vendor/`, `server.enableStaticServing = true`); CDN-ссылки убраны из `app.py` |
+| D.10 | «Квадратики» вместо иконок Font Awesome в заголовках страниц («Таблицы», «Запросы» и др.) | Корень: Streamlit отдаёт `.woff2` как `application/octet-stream` + `nosniff` → браузер не грузит шрифт. Исправлено: шрифты встроены в CSS как base64 data-URI (`static/vendor/*/*.inline.css`, генератор `scripts/build_inline_assets.py`); внешние CDN-ссылки убраны из `app.py`; MIME-типы шрифтов зарегистрированы в `app.py` |
 
 ## Наблюдения из логов (не требуют немедленного исправления)
 

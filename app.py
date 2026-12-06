@@ -5,6 +5,13 @@ import base64
 import json
 from datetime import timedelta
 import os
+import mimetypes
+# Streamlit serves static files via mimetypes.guess_type(); without registration
+# .woff2/.woff/.ttf get application/octet-stream + nosniff, and the browser
+# refuses to load the fonts (Font Awesome icons render as tofu squares).
+mimetypes.add_type("font/woff2", ".woff2")
+mimetypes.add_type("font/woff", ".woff")
+mimetypes.add_type("font/ttf", ".ttf")
 
 from dnsight.core.logging import get_logger
 sys.path.insert(0, str(Path(__file__).parent.parent))
@@ -32,7 +39,7 @@ st.set_page_config(page_title="Component Hunter", layout="wide", page_icon="stat
 
 st.markdown("""
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="stylesheet" href="app/static/vendor/inter/inter.css">
+<link rel="stylesheet" href="app/static/vendor/inter/inter.inline.css">
 """, unsafe_allow_html=True)
 
 # Загрузка внешнего CSS
@@ -40,7 +47,7 @@ with open("static/style.css", "r", encoding="utf-8") as f:
     st.markdown(f"<style>{f.read()}</style>", unsafe_allow_html=True)
 
 st.markdown("""
-<link rel="stylesheet" href="app/static/vendor/fontawesome/css/all.min.css">
+<link rel="stylesheet" href="app/static/vendor/fontawesome/all.inline.css">
 """, unsafe_allow_html=True)
 
 init_db()
