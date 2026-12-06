@@ -23,6 +23,9 @@ class TestCalculateBenefit:
     def test_zero_price(self):
         assert calculate_benefit(100, 0) == 0.0
 
+    def test_negative_price(self):
+        assert calculate_benefit(100, -50) == 0.0
+
     def test_zero_score(self):
         assert calculate_benefit(0, 100) == 0.0
 
