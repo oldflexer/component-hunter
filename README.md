@@ -40,6 +40,7 @@ DNSight — инструмент для автоматического сбор�
 - ORM: SQLAlchemy 2.0
 - Парсинг: requests, BeautifulSoup4, undetected-chromedriver, Selenium
 - Веб-интерфейс: Streamlit, Plotly
+- Шрифты и иконки: self-hosted (Inter variable, Font Awesome 6.7.2 Free) — без внешних CDN, см. `static/vendor/`
 - Планировщик: APScheduler (объявлен, не используется без сервера)
 - Методология разработки: Spec-Driven Development (SDD) — спецификации фич хранятся в `docs/`
 

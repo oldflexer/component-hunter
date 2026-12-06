@@ -90,7 +90,7 @@
 | `run_parser.py` | CLI-точка входа для парсинга DNS |
 | `scripts/` | Утилиты: бэкап БД, пересчёт скоров, анализ аномалий, разовые фиксы |
 | `migrations/` | Миграции Alembic (версии схемы БД) |
-| `static/` | Статические ресурсы дашборда (CSS, изображения, favicon) |
+| `static/` | Статические ресурсы дашборда (CSS, изображения, favicon); `static/vendor/` — self-hosted Font Awesome 6.7.2 и Inter (variable), раздаются через `server.enableStaticServing` по URL `/app/static/...` |
 | `logs/` | Логи приложения (parser.log, saver.log, backup.log и др.) |
 | `backups/` | Автоматические бэкапы БД (ротация, последние 3) |
 | `dnsight/utils/` | Утилиты (chrome_version.py — определение версии Chrome) |
