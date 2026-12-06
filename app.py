@@ -17,6 +17,12 @@ from dnsight.core.logging import get_logger
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 import streamlit as st
+import logging
+# Streamlit logs "missing ScriptRunContext" when @st.cache_data is called from
+# worker threads (ThreadPoolExecutor). The warning is officially safe to ignore
+# ("can be ignored when running in bare mode"), so silence only this logger.
+# NOTE: must run AFTER importing streamlit, because streamlit resets logger levels on import.
+logging.getLogger("streamlit.runtime.scriptrunner_utils.script_run_context").setLevel(logging.ERROR)
 from dnsight.core.database import init_db, get_db, get_setting_json, set_setting_json
 from dnsight.parsers.dns import DNSParser
 from dnsight.workers.saver import save_product_and_attributes, mark_unseen_products_inactive
