@@ -68,13 +68,15 @@ def norm_log(value: Optional[float], min_val: float, max_val: float, cap: bool =
     return max(0.0, result)
 
 
-def norm_categorical(value: Optional[str], mapping: Dict[Any, float], default: float = 0.0) -> float:
+def norm_categorical(value: Optional[str], mapping: Dict[Any, float], default: float = 0.0, substring_match: bool = False) -> float:
     """Категориальная нормализация через маппинг значений.
 
     Args:
         value: Строковое значение для нормализации.
         mapping: Словарь соответствий ключ -> значение.
         default: Значение по умолчанию, если совпадение не найдено.
+        substring_match: Если True, выполняет частичное совпадение по подстроке.
+                         По умолчанию False (только точное совпадение).
 
     Returns:
         Нормализованное значение из маппинга или default.
@@ -83,12 +85,13 @@ def norm_categorical(value: Optional[str], mapping: Dict[Any, float], default: f
         return default
     key = value.strip().lower()
     for cat_key, cat_val in mapping.items():
-        if str(cat_key).lower() == key:
-            return cat_val
-    for cat_key, cat_val in mapping.items():
         cat_key_str = str(cat_key).lower()
-        if cat_key_str in key or key in cat_key_str:
-            return cat_val
+        if substring_match:
+            if cat_key_str in key or key in cat_key_str:
+                return cat_val
+        else:
+            if cat_key_str == key:
+                return cat_val
     return default
 
 

@@ -58,9 +58,9 @@ class Product(Base):
     url = Column(String(500), unique=True)   # dns_url
     image_url = Column(String(500), nullable=True)  # ссылка на изображение товара
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
-    updated_at = Column(DateTime, onupdate=lambda: datetime.now(timezone.utc))
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
     is_active = Column(Boolean, default=True, index=True)
-    last_seen_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    last_seen_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 
     product_type = relationship("ProductType", back_populates="products")
     model = relationship("Model", back_populates="products")
