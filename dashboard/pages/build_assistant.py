@@ -3,6 +3,7 @@
 Страница ассистента подбора ПК — пошаговый интерфейс сборки.
 """
 import streamlit as st
+import pandas as pd
 from sqlalchemy.orm import Session
 from dnsight.services.component_service import ComponentService
 from dnsight.assistants.build_assistant import BuildAssistant, BuildState, BuildStep, RECOMMENDED_STEPS
@@ -404,7 +405,6 @@ def render_build_summary(assistant, component_service):
     else:
         st.error('Найдено ' + str(summary['critical_violations']) + ' критических ошибок')
 
-    import pandas as pd
     df_data = []
     for comp in summary["components"]:
         df_data.append({

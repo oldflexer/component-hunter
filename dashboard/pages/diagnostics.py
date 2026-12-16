@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dnsight.core.database import SessionLocal
 from dnsight.core.models import PriceHistory, ProductType, Product, ModelScore, Model
 from dnsight.config.settings import CACHE_TTL
+from dashboard.utils import render_delete_confirmation
 
 
 def render_problem_table(db: Session, title: str, df: pd.DataFrame, product_ids: list, key_suffix: str):
@@ -36,19 +37,20 @@ def render_problem_table(db: Session, title: str, df: pd.DataFrame, product_ids:
             col1, col2 = st.columns(2)
             with col1:
                 if st.button("Да, удалить", key=f"confirm_yes_{key_suffix}"):
-                    try:
-                        products_to_delete = db.query(Product).filter(Product.id.in_(ids_to_delete)).all()
-                        for prod in products_to_delete:
-                            db.delete(prod)
-                        db.commit()
-                        st.cache_data.clear()
-                        st.success(f"Удалено {len(products_to_delete)} товаров.")
-                        st.session_state[f"show_confirm_{key_suffix}"] = False
-                        st.session_state[f"to_delete_{key_suffix}"] = []
-                        st.rerun()
-                    except Exception as e:
-                        db.rollback()
-                        st.error(f"Ошибка удаления: {type(e).__name__}: {e}")
+                    render_delete_confirmation(
+                        db=db,
+                        ids_to_delete=ids_to_delete,
+                        table_name="products",
+                        id_column="id",
+                        related_tables={
+                            "benefit_history": "product_id IN ({ids})",
+                            "price_history": "product_id IN ({ids})",
+                            "attribute_values": "product_id IN ({ids})",
+                        },
+                    )
+                    st.session_state[f"show_confirm_{key_suffix}"] = False
+                    st.session_state[f"to_delete_{key_suffix}"] = []
+                    st.rerun()
             with col2:
                 if st.button("Отмена", key=f"confirm_no_{key_suffix}"):
                     st.session_state[f"show_confirm_{key_suffix}"] = False
@@ -56,7 +58,6 @@ def render_problem_table(db: Session, title: str, df: pd.DataFrame, product_ids:
                     st.rerun()
 
 
-@st.cache_data(ttl=CACHE_TTL)
 def get_diagnostic_data(type_name: str, type_id: int):
     db = SessionLocal()
     try:
