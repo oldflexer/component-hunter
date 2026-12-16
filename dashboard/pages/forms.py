@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from sqlalchemy.orm import Session
 from dnsight.calculators.benefit import update_benefit_for_product
 from dnsight.core.models import ProductType, Product, Attribute, AttributeValue, PriceHistory, ModelScore
-from dashboard.utils import get_last_price, get_last_score
+from dashboard.utils import get_last_price, get_last_score, safe_image
 
 
 def edit_attributes(db: Session, component_type: str):
@@ -22,10 +22,7 @@ def edit_attributes(db: Session, component_type: str):
     product = db.query(Product).filter_by(id=selected_id).first()
 
     # ----- Изображение товара -----
-    if product.image_url:
-        st.image(product.image_url, width=150, caption=product.name)
-    else:
-        st.caption("Изображение не найдено")
+    safe_image(product.image_url, width=150, caption=product.name)
 
     new_image_url = st.text_input(
         "URL изображения товара",

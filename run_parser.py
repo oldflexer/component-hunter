@@ -12,7 +12,7 @@ from dnsight.core.logging import setup_logging
 from scripts.backup_db import create_backup, safe_create_backup
 
 os.makedirs("logs", exist_ok=True)
-setup_logging(level=logging.INFO, log_file="logs/parser.log", mode='w')
+setup_logging(level=logging.INFO, log_file="logs/parser.log", mode='a')
 
 logger = logging.getLogger(__name__)
 

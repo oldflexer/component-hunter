@@ -34,7 +34,7 @@ def get_logger(name: str, log_file: str = None, level=logging.INFO, mode='a'):
         name: Имя логгера (обычно __name__ модуля).
         log_file: Путь к файлу для записи логов (опционально).
         level: Уровень логирования (по умолчанию INFO).
-        mode: Режим открытия файла логов (по умолчанию 'w').
+        mode: Режим открытия файла логов (по умолчанию 'a').
 
     Returns:
         Настроенный экземпляр logging.Logger.

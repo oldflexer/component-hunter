@@ -72,6 +72,34 @@ def render_delete_confirmation(
         return False
 
 
+def safe_image(image_url: str | None, width: int = 100, caption: str | None = None):
+    """Безопасное отображение изображения с обработкой битых URL.
+
+    Если URL невалиден или изображение не загрузится, показывает текстовое сообщение
+    вместо сломанного изображения.
+
+    Args:
+        image_url: URL изображения или None.
+        width: Ширина изображения в пикселях.
+        caption: Подпись к изображению.
+    """
+    if not image_url:
+        if caption:
+            st.caption(f"{caption} — изображение не найдено")
+        return
+    from urllib.parse import urlparse
+    try:
+        parsed = urlparse(image_url)
+        if not parsed.scheme or not parsed.netloc:
+            if caption:
+                st.caption(f"{caption} — некорректный URL изображения")
+            return
+        st.image(image_url, width=width, caption=caption)
+    except Exception:
+        if caption:
+            st.caption(f"{caption} — ошибка загрузки изображения")
+
+
 def normalize_matrix(matrix):
     flat = []
     for row in matrix:
