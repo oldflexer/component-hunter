@@ -442,10 +442,10 @@ def render_build_summary(assistant, component_service):
     col1, col2, col3 = st.columns(3)
     with col1:
         if st.button('Сохранить сборку', type='primary', use_container_width=True):
-            st.info('Функция сохранения будет реализована в следующем этапе')
+            st.info('Функция сохранения будет доступна в следующем обновлении')
     with col2:
         if st.button('Экспорт в CSV', use_container_width=True):
-            st.info('Функция экспорта будет реализована в следующем этапе')
+            st.info('Функция экспорта будет доступна в следующем обновлении')
     with col3:
         if st.button('Начать заново', use_container_width=True):
             assistant.reset()
