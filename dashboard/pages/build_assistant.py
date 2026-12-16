@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from dnsight.services.component_service import ComponentService
 from dnsight.assistants.build_assistant import BuildAssistant, BuildState, BuildStep, RECOMMENDED_STEPS
 from dnsight.config.settings import ComponentType
-from dashboard.utils import get_last_price
+from dashboard.utils import get_last_price, safe_image
 
 
 # Имена шагов по-русски
@@ -65,6 +65,7 @@ def render_step_indicator(assistant):
                 if st.button(label, key=f"step_{step.value}", use_container_width=True, type=button_type):
                     if not is_selected:
                         assistant.set_current_step(step)
+                        st.session_state.build_assistant_state = assistant.state
                         st.rerun()
 
 
@@ -124,8 +125,7 @@ def render_selected_components(assistant, component_service):
             spec_str = ' • '.join(specs) if specs else '—'
             benefit = component.get_benefit() if component else 0
             benefit_str = f"{benefit:.4f}" if benefit > 0 else "—"
-            if product.image_url:
-                st.image(product.image_url, width=100, caption=product.name)
+            safe_image(product.image_url, width=100, caption=product.name)
             st.markdown(
                 f"""
                 <div class=\"component-card selected\">
@@ -139,6 +139,7 @@ def render_selected_components(assistant, component_service):
             )
             if st.button("Убрать", key=f"remove_{step.value}", help="Убрать компонент"):
                 assistant.deselect_component(step.value)
+                st.session_state.build_assistant_state = assistant.state
                 st.rerun()
 
 
@@ -301,8 +302,7 @@ def render_current_step_options(assistant, component_service):
         benefit_str = f"{benefit:.4f}" if benefit > 0 else "—"
         price_str = format_price(price)
 
-        if product.image_url:
-            st.image(product.image_url, width=80, caption=product.name)
+        safe_image(product.image_url, width=80, caption=product.name)
         st.markdown(
             f"""
             <div class=\"component-card\">
@@ -317,6 +317,7 @@ def render_current_step_options(assistant, component_service):
         )
         if st.button("Выбрать", key='select_' + str(product.id), type='primary', use_container_width=True):
             assistant.select_component(current_step.value, product.id)
+            st.session_state.build_assistant_state = assistant.state
             st.rerun()
 
 
@@ -379,6 +380,7 @@ def render_violations(assistant):
                                 assistant.deselect_component(component_type_to_replace.value)
                             # Выбираем новый
                             assistant.select_component(component_type_to_replace.value, best.id)
+                            st.session_state.build_assistant_state = assistant.state
                             st.rerun()
 
     if warnings:
@@ -445,20 +447,22 @@ def render_build_summary(assistant, component_service):
     with col3:
         if st.button('Начать заново', use_container_width=True):
             assistant.reset()
+            st.session_state.build_assistant_state = assistant.state
             st.rerun()
 
 
 def render(db):
     st.title("Ассистент подбора ПК")
 
-    if "build_assistant" not in st.session_state:
-        component_service = ComponentService(db)
-        st.session_state.build_assistant = BuildAssistant(db, component_service)
-        st.session_state.build_component_service = component_service
+    # Всегда создаём новый BuildAssistant с текущей сессией БД,
+    # но восстанавливаем состояние из session_state
+    component_service = ComponentService(db)
+    if "build_assistant_state" not in st.session_state:
+        st.session_state.build_assistant_state = BuildAssistant(db, component_service).get_state()
         st.session_state.build_started = False
 
-    assistant = st.session_state.build_assistant
-    component_service = st.session_state.build_component_service
+    assistant = BuildAssistant(db, component_service)
+    assistant.state = st.session_state.build_assistant_state
 
     # Check if build has started
     if not st.session_state.get('build_started', False):
@@ -492,17 +496,20 @@ def render(db):
             if state.current_step != RECOMMENDED_STEPS[0]:
                 if st.button("Назад", use_container_width=True):
                     assistant.go_to_previous_step()
+                    st.session_state.build_assistant_state = assistant.state
                     st.rerun()
         with col2:
             if state.current_step != RECOMMENDED_STEPS[-1]:
                 if st.button("Вперёд", use_container_width=True):
                     assistant.go_to_next_step()
+                    st.session_state.build_assistant_state = assistant.state
                     st.rerun()
 
         st.markdown('---')
 
         if st.button("Сбросить сборку", type="secondary", use_container_width=True):
             assistant.reset()
+            st.session_state.build_assistant_state = assistant.state
             st.session_state.build_started = False
             st.rerun()
 
@@ -540,5 +547,6 @@ def render_start_screen(assistant, component_service):
 
     if st.button("Начать сборку", use_container_width=True, type='primary'):
         assistant.start_build_with(selected_step.value)
+        st.session_state.build_assistant_state = assistant.state
         st.session_state.build_started = True
         st.rerun()

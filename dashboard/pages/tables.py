@@ -7,7 +7,7 @@ from dnsight.core.models import (
     ProductType, Model, ModelScore, Product, Attribute,
     AttributeValue, PriceHistory, BenefitHistory
 )
-from dnsight.config.settings import CACHE_TTL
+
 from dashboard.utils import render_delete_confirmation
 
 
