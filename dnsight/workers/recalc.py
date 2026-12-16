@@ -139,8 +139,6 @@ def recalculate_scores(db, status=None, progress_bar=None, text_callback=None):
             status.update(label=f"❌ Ошибка: {e}", state="error")
         db.rollback()
         raise
-    finally:
-        db.close()
 
 if __name__ == "__main__":
     recalculate_scores(db=get_db())

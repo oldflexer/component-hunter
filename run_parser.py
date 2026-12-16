@@ -9,7 +9,7 @@ from dnsight.config.settings import DNS_CATEGORIES, CATEGORY_MAPPING as CATEGORY
 from dnsight.core.logging import setup_logging
 
 # Импорт функций бэкапа
-from scripts.backup_db import create_backup, safe_create_backup
+from dnsight.core.backup import create_backup, safe_create_backup
 
 os.makedirs("logs", exist_ok=True)
 setup_logging(level=logging.INFO, log_file="logs/parser.log", mode='a')
