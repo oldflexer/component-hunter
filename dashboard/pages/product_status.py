@@ -70,11 +70,11 @@ def render(db: Session):
     elif selected_status == "Неактивные":
         query = query.filter_by(is_active=False)
 
-    if selected_price == "Есть цена":
+    if selected_price in ("Есть цена", "Нет цены"):
         product_ids_with_price = [row[0] for row in db.query(PriceHistory.product_id).distinct().all()]
+    if selected_price == "Есть цена":
         query = query.filter(Product.id.in_(product_ids_with_price))
     elif selected_price == "Нет цены":
-        product_ids_with_price = [row[0] for row in db.query(PriceHistory.product_id).distinct().all()]
         query = query.filter(~Product.id.in_(product_ids_with_price))
 
     products = query.all()

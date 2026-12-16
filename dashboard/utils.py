@@ -75,8 +75,8 @@ def render_delete_confirmation(
 def safe_image(image_url: str | None, width: int = 100, caption: str | None = None):
     """Безопасное отображение изображения с обработкой битых URL.
 
-    Если URL невалиден или изображение не загрузится, показывает текстовое сообщение
-    вместо сломанного изображения.
+    Если URL невалиден, изображение недоступно или произошла ошибка загрузки,
+    показывает текстовое сообщение вместо сломанного изображения.
 
     Args:
         image_url: URL изображения или None.
@@ -94,6 +94,26 @@ def safe_image(image_url: str | None, width: int = 100, caption: str | None = No
             if caption:
                 st.caption(f"{caption} — некорректный URL изображения")
             return
+        # Проверяем доступность изображения через HEAD-запрос
+        import urllib.request
+        req = urllib.request.Request(image_url, method="HEAD")
+        try:
+            with urllib.request.urlopen(req, timeout=3) as resp:
+                if resp.status >= 400:
+                    if caption:
+                        st.caption(f"{caption} — изображение недоступно (HTTP {resp.status})")
+                    return
+        except urllib.error.HTTPError as e:
+            if caption:
+                st.caption(f"{caption} — изображение недоступно (HTTP {e.code})")
+            return
+        except urllib.error.URLError:
+            if caption:
+                st.caption(f"{caption} — изображение недоступно (ошибка сети)")
+            return
+        except Exception:
+            # Если HEAD не поддерживается сервером, пробуем отрендерить изображение
+            pass
         st.image(image_url, width=width, caption=caption)
     except Exception:
         if caption:
