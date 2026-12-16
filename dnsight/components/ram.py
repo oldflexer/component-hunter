@@ -195,20 +195,6 @@ class RAMComponent(BaseComponent):
         mem_type = self._attrs.get(ATTR_RAM_MEMORY_TYPE, "").strip()
         if mem_type:
             return mem_type
-        # Fallback: extract from product name
-        if self._product and self._product.name:
-            name_upper = self._product.name.upper()
-            # Check for DDR5 first (before DDR4/DDR3)
-            if "DDR5" in name_upper:
-                return "DDR5"
-            if "DDR4" in name_upper:
-                return "DDR4"
-            if "DDR3L" in name_upper:
-                return "DDR3L"
-            if "DDR3" in name_upper:
-                return "DDR3"
-            if "DDR2" in name_upper:
-                return "DDR2"
         return ""
 
     def get_form_factor(self) -> str:
