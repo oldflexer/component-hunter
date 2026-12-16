@@ -95,6 +95,54 @@ class TestParserToServiceFlow:
         assert len(test_mb) == 1
         assert test_mb[0].get_score() == score.score
 
+    def test_save_and_retrieve_image_url(self):
+        specs = {
+            "Модель": f"{self.model_name}_img",
+            "Количество фаз питания": "8+2",
+            "Версия PCI Express": "4.0",
+            "Максимальная частота памяти": "5200",
+            "Количество разъемов M.2": "2",
+            "Количество слотов памяти": "4",
+            "Скорость сетевого адаптера": "1 Гбит/с",
+        }
+        image_url = "https://c.dns-shop.ru/thumb/st4/fit/200/200/test123.jpg"
+        product = save_product_and_attributes(
+            db=self.db,
+            type_name="Motherboard",
+            product_name=f"{self.product_name}_img",
+            url=f"{self.url}-img",
+            price=15000.0,
+            specs=specs,
+            image_url=image_url,
+        )
+        assert product.id is not None
+        fetched = self.db.query(Product).filter_by(url=f"{self.url}-img").first()
+        assert fetched is not None
+        assert fetched.image_url == image_url
+
+    def test_save_product_without_image_url(self):
+        specs = {
+            "Модель": f"{self.model_name}_noimg",
+            "Количество фаз питания": "8+2",
+            "Версия PCI Express": "4.0",
+            "Максимальная частота памяти": "5200",
+            "Количество разъемов M.2": "2",
+            "Количество слотов памяти": "4",
+            "Скорость сетевого адаптера": "1 Гбит/с",
+        }
+        product = save_product_and_attributes(
+            db=self.db,
+            type_name="Motherboard",
+            product_name=f"{self.product_name}_noimg",
+            url=f"{self.url}-noimg",
+            price=15000.0,
+            specs=specs,
+        )
+        assert product.id is not None
+        fetched = self.db.query(Product).filter_by(url=f"{self.url}-noimg").first()
+        assert fetched is not None
+        assert fetched.image_url is None
+
     def test_save_product_without_price_marks_inactive(self):
         specs = {
             "Модель": f"{self.model_name}_noprice",
