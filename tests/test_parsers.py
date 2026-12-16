@@ -199,7 +199,84 @@ class TestParseCategory:
         assert products[0]['name'] == 'Test CPU 1'
         assert products[0]['price'] == 12345.0
         assert products[0]['url'] == 'https://www.dns-shop.ru/product/123/'
+        assert products[0]['image_url'] is None
         assert products[1]['price'] == 67890.0
+        assert products[1]['image_url'] is None
+
+
+class TestParseProductImage:
+    """Тесты извлечения URL изображения из карточки товара."""
+
+    def test_extracts_image_url_from_data_src(self):
+        parser = DNSParser()
+        fake_driver = MagicMock()
+        fake_driver.page_source = (
+            '<div class="catalog-product">'
+            '<a class="catalog-product__name" href="/product/123/">Test CPU 1</a>'
+            '<div class="product-buy__price_active">12 345 ₽</div>'
+            '<div class="catalog-product__image">'
+            '<a class="catalog-product__image-link" href="/product/123/">'
+            '<picture><img data-src="https://c.dns-shop.ru/thumb/st4/fit/200/200/abc123.jpg"></picture>'
+            '</a></div>'
+            '</div>'
+        )
+        fake_driver.execute_script.return_value = 1000
+        with patch.object(parser, '_get_driver', return_value=fake_driver), \
+             patch.object(parser, 'safe_get', return_value=True), \
+             patch.object(parser, '_handle_error_page', return_value=False), \
+             patch('dnsight.parsers.dns.WebDriverWait') as mock_wait, \
+             patch('dnsight.parsers.dns.time.sleep'), \
+             patch('dnsight.parsers.dns.random.uniform', return_value=0):
+            mock_wait.return_value.until.return_value = MagicMock()
+            products = parser.parse_category('cpu', max_items=10)
+        assert len(products) == 1
+        assert products[0]['image_url'] == 'https://c.dns-shop.ru/thumb/st4/fit/200/200/abc123.jpg'
+
+    def test_extracts_image_url_from_src(self):
+        parser = DNSParser()
+        fake_driver = MagicMock()
+        fake_driver.page_source = (
+            '<div class="catalog-product">'
+            '<a class="catalog-product__name" href="/product/456/">Test CPU 2</a>'
+            '<div class="product-buy__price">67 890 ₽</div>'
+            '<div class="catalog-product__image">'
+            '<a class="catalog-product__image-link" href="/product/456/">'
+            '<picture><img src="https://c.dns-shop.ru/thumb/st4/fit/200/200/def456.jpg"></picture>'
+            '</a></div>'
+            '</div>'
+        )
+        fake_driver.execute_script.return_value = 1000
+        with patch.object(parser, '_get_driver', return_value=fake_driver), \
+             patch.object(parser, 'safe_get', return_value=True), \
+             patch.object(parser, '_handle_error_page', return_value=False), \
+             patch('dnsight.parsers.dns.WebDriverWait') as mock_wait, \
+             patch('dnsight.parsers.dns.time.sleep'), \
+             patch('dnsight.parsers.dns.random.uniform', return_value=0):
+            mock_wait.return_value.until.return_value = MagicMock()
+            products = parser.parse_category('cpu', max_items=10)
+        assert len(products) == 1
+        assert products[0]['image_url'] == 'https://c.dns-shop.ru/thumb/st4/fit/200/200/def456.jpg'
+
+    def test_returns_none_when_no_image(self):
+        parser = DNSParser()
+        fake_driver = MagicMock()
+        fake_driver.page_source = (
+            '<div class="catalog-product">'
+            '<a class="catalog-product__name" href="/product/789/">Test CPU No Image</a>'
+            '<div class="product-buy__price_active">5000 ₽</div>'
+            '</div>'
+        )
+        fake_driver.execute_script.return_value = 1000
+        with patch.object(parser, '_get_driver', return_value=fake_driver), \
+             patch.object(parser, 'safe_get', return_value=True), \
+             patch.object(parser, '_handle_error_page', return_value=False), \
+             patch('dnsight.parsers.dns.WebDriverWait') as mock_wait, \
+             patch('dnsight.parsers.dns.time.sleep'), \
+             patch('dnsight.parsers.dns.random.uniform', return_value=0):
+            mock_wait.return_value.until.return_value = MagicMock()
+            products = parser.parse_category('cpu', max_items=10)
+        assert len(products) == 1
+        assert products[0]['image_url'] is None
 
 
 class TestParseProductDetails:

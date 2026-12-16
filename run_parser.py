@@ -31,7 +31,8 @@ def parse_and_save_category(parser, db, category_key: str, max_pages: int = 1, m
             product_name=prod['name'],
             url=prod['url'],
             price=prod['price'],
-            specs=specs
+            specs=specs,
+            image_url=prod.get('image_url'),
         )
         time.sleep(ITEM_SLEEP_DELAY)
     logger.info(f"Категория {category_key} завершена.\n")

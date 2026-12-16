@@ -24,6 +24,7 @@ def get_cpu_data():
             "price": get_last_price(db, cpu._product.id) if cpu._product else 0,
             "socket": cpu.get_socket(),
             "tdp": cpu.get_tdp() if hasattr(cpu, "get_tdp") else 0,
+            "image_url": cpu._product.image_url if cpu._product else None,
         } for cpu in cpus if cpu.get_score() is not None]
     finally:
         db.close()
@@ -42,6 +43,7 @@ def get_gpu_data():
             "price": get_last_price(db, gpu._product.id) if gpu._product else 0,
             "power": gpu.get_power() if hasattr(gpu, "get_power") else 0,
             "gpu_length": gpu.get_length() if hasattr(gpu, "get_length") else 0,
+            "image_url": gpu._product.image_url if gpu._product else None,
         } for gpu in gpus if gpu.get_score() is not None]
     finally:
         db.close()
@@ -60,6 +62,7 @@ def get_mb_data():
             "price": get_last_price(db, mb.product_id) if mb.product_id else 0,
             "phase": mb.get_phase() if hasattr(mb, "get_phase") else 0,
             "score": mb.get_score() or 0,
+            "image_url": (db.query(Product).filter_by(id=mb.product_id).first().image_url if mb.product_id else None),
         } for mb in mbs]
     finally:
         db.close()
@@ -76,6 +79,7 @@ def get_ram_data():
             "score": ram.get_score(),
             "benefit": ram.get_benefit(),
             "price": get_last_price(db, ram._product.id) if ram._product else 0,
+            "image_url": ram._product.image_url if ram._product else None,
         } for ram in rams if ram.get_score() is not None]
     finally:
         db.close()
@@ -94,6 +98,7 @@ def get_case_data():
             "price": get_last_price(db, case.product_id) if case.product_id else 0,
             "gpu_length_max": case.get_gpu_length_max(),
             "cooler_height_max": case.get_cooler_height_max(),
+            "image_url": (db.query(Product).filter_by(id=case.product_id).first().image_url if case.product_id else None),
         } for case in cases]
     finally:
         db.close()
@@ -111,6 +116,7 @@ def get_cooler_data():
             "benefit": cooler.get_benefit(),
             "price": get_last_price(db, cooler.product_id) if cooler.product_id else 0,
             "tdp": cooler.get_tdp(),
+            "image_url": (db.query(Product).filter_by(id=cooler.product_id).first().image_url if cooler.product_id else None),
         } for cooler in coolers]
     finally:
         db.close()
@@ -128,6 +134,7 @@ def get_psu_data():
             "benefit": psu.get_benefit(),
             "price": get_last_price(db, psu._product.id) if psu._product else 0,
             "power": psu.get_power(),
+            "image_url": psu._product.image_url if psu._product else None,
         } for psu in psus]
     finally:
         db.close()
@@ -144,6 +151,7 @@ def get_storage_data():
             "score": storage.get_score(),
             "benefit": storage.get_benefit(),
             "price": get_last_price(db, storage._product.id) if storage._product else 0,
+            "image_url": storage._product.image_url if storage._product else None,
         } for storage in storages]
     finally:
         db.close()
@@ -489,6 +497,7 @@ def save_build(db: Session, name: str, variant: dict):
             "price": comp.get("price", 0),
             "benefit": comp.get("benefit", 0),
             "score": comp.get("score", 0),
+            "image_url": comp.get("image_url"),
         }
 
     existing = db.query(SavedBuild).filter_by(name=name).first()
@@ -591,10 +600,15 @@ def render_budget_tab(db: Session, cpu_data, gpu_data, mb_data, ram_data, case_d
                     for comp_type, comp in variant["components"].items():
                         price = comp.get("price") or 0
                         benefit = comp.get("benefit", 0) or 0
-                        st.write(
-                            f"• **{comp_type}:** {comp['name']} — {price:,.0f} ₽ "
-                            f"(Benefit {benefit:.2f})"
-                        )
+                        img_col, txt_col = st.columns([1, 5])
+                        with img_col:
+                            if comp.get("image_url"):
+                                st.image(comp["image_url"], width=60)
+                        with txt_col:
+                            st.write(
+                                f"• **{comp_type}:** {comp['name']} — {price:,.0f} ₽ "
+                                f"(Benefit {benefit:.2f})"
+                            )
                 with col2:
                     st.write("**Итоги сборки:**")
                     st.metric("Суммарная стоимость", f"{variant['total_price']:,.0f} ₽")
@@ -705,7 +719,12 @@ def render_saved_builds_tab(db: Session):
             st.write("**Комплектующие:**")
             components = json.loads(build.components_json)
             for comp_type, comp in components.items():
-                st.write(
-                    f"• **{comp_type}:** {comp.get('name', '—')} — "
-                    f"{comp.get('price', 0):,.0f} ₽ (Benefit {comp.get('benefit', 0):.2f})"
-                )
+                img_col, txt_col = st.columns([1, 5])
+                with img_col:
+                    if comp.get("image_url"):
+                        st.image(comp["image_url"], width=60)
+                with txt_col:
+                    st.write(
+                        f"• **{comp_type}:** {comp.get('name', '—')} — "
+                        f"{comp.get('price', 0):,.0f} ₽ (Benefit {comp.get('benefit', 0):.2f})"
+                    )
