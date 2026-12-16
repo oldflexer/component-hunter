@@ -1,4 +1,5 @@
 import logging
+import os
 import random
 import time
 import re
@@ -160,33 +161,35 @@ class DNSParser:
             self.logger.error(f"Не удалось загрузить {url} после всех попыток")
             return []
 
-        # --- Смена города на "Каменск-Уральский" ---
-        try:
-            city_selector = 'span.city-select__text_90n, span[data-analytics-city-id], span[class*="city-select__text"]'
-            city_element = WebDriverWait(driver, 30).until(
-                EC.element_to_be_clickable((By.CSS_SELECTOR, city_selector))
-            )
-            city_element.click()
-            self.logger.info("Кликнут текущий город, ожидаем модальное окно")
-            time.sleep(random.uniform(EXPAND_SLEEP_MIN, EXPAND_SLEEP_MAX))
+        # --- Смена города (опционально, настраивается через переменную окружения) ---
+        target_city = os.getenv("DNS_TARGET_CITY")
+        if target_city:
+            try:
+                city_selector = 'span.city-select__text_90n, span[data-analytics-city-id], span[class*="city-select__text"]'
+                city_element = WebDriverWait(driver, 30).until(
+                    EC.element_to_be_clickable((By.CSS_SELECTOR, city_selector))
+                )
+                city_element.click()
+                self.logger.info("Кликнут текущий город, ожидаем модальное окно")
+                time.sleep(random.uniform(EXPAND_SLEEP_MIN, EXPAND_SLEEP_MAX))
 
-            input_selector = 'input[data-city-select="city-modal-input-attr"], input[placeholder="Найти город"]'
-            city_input = WebDriverWait(driver, 30).until(
-                EC.presence_of_element_located((By.CSS_SELECTOR, input_selector))
-            )
-            city_input.clear()
-            city_input.send_keys("Каменск-Уральский")
-            self.logger.info("Введён город 'Каменск-Уральский'")
-            time.sleep(random.uniform(EXPAND_SLEEP_MIN, EXPAND_SLEEP_MAX))
+                input_selector = 'input[data-city-select="city-modal-input-attr"], input[placeholder="Найти город"]'
+                city_input = WebDriverWait(driver, 30).until(
+                    EC.presence_of_element_located((By.CSS_SELECTOR, input_selector))
+                )
+                city_input.clear()
+                city_input.send_keys(target_city)
+                self.logger.info(f"Введён город '{target_city}'")
+                time.sleep(random.uniform(EXPAND_SLEEP_MIN, EXPAND_SLEEP_MAX))
 
-            target_button = WebDriverWait(driver, 30).until(
-                EC.element_to_be_clickable((By.XPATH, "//button//mark[contains(text(),'Каменск-Уральский')]/ancestor::button"))
-            )
-            target_button.click()
-            self.logger.info("Выбран город 'Каменск-Уральский'")
-            time.sleep(random.uniform(EXPAND_SLEEP_MIN, EXPAND_SLEEP_MAX))
-        except Exception as e:
-            self.logger.warning(f"Не удалось сменить город: {e}. Продолжаем с текущим городом.")
+                target_button = WebDriverWait(driver, 30).until(
+                    EC.element_to_be_clickable((By.XPATH, f"//button//mark[contains(text(),'{target_city}')]/ancestor::button"))
+                )
+                target_button.click()
+                self.logger.info(f"Выбран город '{target_city}'")
+                time.sleep(random.uniform(EXPAND_SLEEP_MIN, EXPAND_SLEEP_MAX))
+            except Exception as e:
+                self.logger.warning(f"Не удалось сменить город на '{target_city}': {e}. Продолжаем с текущим городом.")
         # --- Парсинг ---
         self.logger.info(f"Начинаем парсинг категории {category_key} (бесконечная прокрутка)")
 
