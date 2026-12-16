@@ -72,5 +72,4 @@ def update_benefit_for_product(product: Product, db: Session) -> None:
         timestamp=datetime.now(timezone.utc)
     )
     db.add(benefit_history)
-    db.commit()
     logger.info(f"Benefit для продукта {product.id}: {benefit}")

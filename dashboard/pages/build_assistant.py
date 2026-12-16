@@ -2,6 +2,7 @@
 """
 Страница ассистента подбора ПК — пошаговый интерфейс сборки.
 """
+import hashlib
 import streamlit as st
 import pandas as pd
 from sqlalchemy.orm import Session
@@ -373,7 +374,8 @@ def render_violations(assistant):
                     if compatible:
                         # Берем лучший по benefit
                         best = max(compatible, key=lambda c: c.get_benefit() if c.get_benefit() else 0)
-                        if st.button('[->] Заменить на совместимый: ' + best.name, key='replace_' + v.rule_id + '_' + str(hash(v.message)), use_container_width=True):
+                        _key_suffix = hashlib.md5(v.message.encode()).hexdigest()[:8]
+                        if st.button('[->] Заменить на совместимый: ' + best.name, key='replace_' + v.rule_id + '_' + _key_suffix, use_container_width=True):
                             # Удаляем текущий компонент этого типа
                             current = state.get_selected(component_type_to_replace.value)
                             if current:
