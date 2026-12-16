@@ -27,6 +27,19 @@ def edit_attributes(db: Session, component_type: str):
     else:
         st.caption("Изображение не найдено")
 
+    new_image_url = st.text_input(
+        "URL изображения товара",
+        value=product.image_url or "",
+        key=f"image_url_{component_type}_{selected_id}",
+        help="Ссылка на изображение товара с DNS-Shop",
+    )
+    if new_image_url != product.image_url:
+        if st.button("Обновить изображение", key=f"update_image_{component_type}_{selected_id}"):
+            product.image_url = new_image_url if new_image_url else None
+            db.commit()
+            st.success("URL изображения обновлён!")
+            st.rerun()
+
     # ----- Управление ценой -----
     current_price = get_last_price(db, selected_id)
     st.markdown("<h3><i class='fas fa-coins'></i> Цена</h3>", unsafe_allow_html=True)
