@@ -5,21 +5,25 @@
 """
 
 import argparse
-import shutil
-import os
-import sqlite3
-
-def vacuum_database(db_path: str) -> None:
-    conn = sqlite3.connect(db_path)
-    try:
-        conn.execute(VACUUM)
-        conn.commit()
-    finally:
-        conn.close()
-
 import logging
+import os
+import shutil
+import sqlite3
 from datetime import datetime
 from pathlib import Path
+
+def vacuum_database(db_path: str) -> bool:
+    """Run VACUUM on the SQLite database to reclaim space."""
+    conn = sqlite3.connect(db_path)
+    try:
+        conn.execute("VACUUM")
+        conn.commit()
+        return True
+    except Exception as e:
+        logger.error(f"Ошибка при выполнении VACUUM: {e}")
+        return False
+    finally:
+        conn.close()
 
 # Конфигурация
 DB_PATH = Path(__file__).parent.parent.parent / "dnsight.db"
