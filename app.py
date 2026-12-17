@@ -107,6 +107,7 @@ def run_dns_parsing(progress_bar=None, text_callback=None, categories=None) -> s
             dashboard_logger.error("Не удалось инициализировать драйвер Chrome. Парсинг DNS невозможен.")
             if text_callback:
                 text_callback("[!] Chrome не найден. Установите Google Chrome для парсинга DNS.")
+                text_callback("    Скачайте Chrome: https://www.google.com/chrome/")
             st.cache_data.clear()
             return set()
         for idx_cat, cat_key in enumerate(categories, 1):
