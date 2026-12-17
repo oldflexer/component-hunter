@@ -2,7 +2,7 @@
 
 ## Текущее состояние
 - **Всего тестов:** 489 (все проходят ✅)
-- **Общее покрытие кода:** 52%
+- **Общее покрытие кода:** 58%
 - **Целевое покрытие:** 70%+
 
 ---
@@ -14,18 +14,20 @@
 
 | # | Файл | Покрытие | Строк | Описание | Время | Сложность |
 |---|------|----------|-------|----------|-------|-----------|
-| 1.1 | `dashboard/pages/settings.py` | 10% | 61 | Настройки парсинга DNS/PassMark, бэкап | 4-5 ч | Средняя |
+| 1.1 | `dashboard/pages/settings.py` | 98% | 63 | Настройки парсинга DNS/PassMark, бэкап | 1-2 ч | Низкая |
 | 1.2 | `dashboard/pages/build_assistant.py` | 5% | 384 | Ассистент сборки ПК, состояния, совместимость | 5-6 ч | Средняя |
 | 1.3 | `dashboard/pages/selection.py` | 17% | 126 | Подбор компонентов по бюджету | 3-4 ч | Средняя |
 | 1.4 | `dashboard/pages/tables.py` | 21% | 215 | Загрузка таблиц БД, пагинация, удаление | 4-5 ч | Средняя |
+| 1.5 | `dashboard/pages/builds.py` | 28% | 468 | Подбор сборок по бюджету, сохранение, рендер | 5-6 ч | Средняя |
 
-**Итого Приоритет 1:** ~16-20 часов
+**Итого Приоритет 1:** ~19-23 часов
 
 **Тестовые файлы:**
 - `tests/test_settings_page_apptest.py`
 - `tests/test_build_assistant_apptest.py`
 - `tests/test_selection_page_apptest.py`
 - `tests/test_tables_page_apptest.py`
+- `tests/test_builds_page.py`
 
 ### 🟡 Приоритет 2: Средние файлы дашборда (30-60% покрытия)
 
@@ -62,24 +64,27 @@
 
 | # | Файл | Покрытие | Строк | Описание | Время | Сложность |
 |---|------|----------|-------|----------|-------|-----------|
-| 4.1 | `dnsight/utils/chrome_version.py` | 13% | 83 | Детекция версии Chrome | 2-3 ч | Низкая |
-| 4.2 | `dnsight/components/storage.py` | 35% | 97 | Компонент накопителей | 2-3 ч | Низкая |
-| 4.3 | `dnsight/components/ram.py` | 53% | 86 | Компонент оперативной памяти | 1-2 ч | Низкая |
-| 4.4 | `dnsight/components/cooler.py` | 66% | 65 | Компонент кулеров | 1-2 ч | Низкая |
-| 4.5 | `dnsight/components/case.py` | 69% | 65 | Компонент корпусов | 1-2 ч | Низкая |
-| 4.6 | `dnsight/components/psu.py` | 73% | 48 | Компонент блоков питания | 1-2 ч | Низкая |
-| 4.7 | `dnsight/components/cpu.py` | 79% | 47 | Компонент процессоров | 1-2 ч | Низкая |
+| 4.1 | `dnsight/utils/chrome_version.py` | 53% | 83 | Детекция версии Chrome | 2-3 ч | Низкая |
+| 4.2 | `dnsight/components/storage.py` | 86% | 97 | Компонент накопителей | 2-3 ч | Низкая |
+| 4.3 | `dnsight/components/ram.py` | 90% | 86 | Компонент оперативной памяти | 1-2 ч | Низкая |
+| 4.4 | `dnsight/components/cooler.py` | 95% | 65 | Компонент кулеров | 1-2 ч | Низкая |
+| 4.5 | `dnsight/components/case.py` | 95% | 65 | Компонент корпусов | 1-2 ч | Низкая |
+| 4.6 | `dnsight/components/psu.py` | 98% | 48 | Компонент блоков питания | 1-2 ч | Низкая |
+| 4.7 | `dnsight/components/cpu.py` | 100% | 47 | Компонент процессоров | 1-2 ч | Низкая |
 | 4.8 | `dnsight/core/logging.py` | 59% | 32 | Логирование | 2-3 ч | Низкая |
-| 4.9 | `dnsight/core/backup.py` | 69% | 108 | Бэкап базы данных | 2-3 ч | Низкая |
+| 4.9 | `dnsight/core/backup.py` | 64% | 118 | Бэкап базы данных | 2-3 ч | Низкая |
 | 4.10 | `dnsight/services/component_service.py` | 59% | 327 | Сервис компонентов | 3-4 ч | Средняя |
 | 4.11 | `dnsight/workers/recalc.py` | 71% | 87 | Пересчёт скоров | 2-3 ч | Низкая |
 | 4.12 | `dnsight/workers/saver.py` | 67% | 295 | Сохранение товаров | 3-4 ч | Средняя |
+| 4.13 | `dnsight/parsers/dns.py` | 50% | 318 | Парсер DNS-Shop.ru | 4-5 ч | Средняя |
+| 4.14 | `dnsight/parsers/passmark.py` | 35% | 172 | Парсер PassMark | 3-4 ч | Средняя |
+| 4.15 | `dnsight/workers/update_passmark.py` | 37% | 100 | Обновление PassMark скоров | 3-4 ч | Средняя |
 
-**Итого Приоритет 4:** ~23-31 час
+**Итого Приоритет 4:** ~36-44 часа
 
 **Тестовые файлы:**
-- `tests/test_chrome_version.py`
-- `tests/test_storage_component.py`
+- `tests/test_chrome_version.py` (дополнить)
+- `tests/test_storage_component.py` (дополнить)
 - `tests/test_ram_component.py` (дополнить)
 - `tests/test_cooler_component.py` (дополнить)
 - `tests/test_case_component.py` (дополнить)
@@ -90,18 +95,21 @@
 - `tests/test_component_service_extended.py`
 - `tests/test_recalc.py` (дополнить)
 - `tests/test_saver_extended.py`
+- `tests/test_parsers_extended.py`
+- `tests/test_passmark_parser.py` (дополнить)
+- `tests/test_update_passmark.py` (дополнить)
 
 ## 📊 Оценочное время реализации
 
 | Приоритет | Задачи | Время | Ожидаемое покрытие |
 |-----------|--------|-------|-------------------|
-| 1 | settings, build_assistant, selection, tables (AppTest) | 16-20 ч | +15% |
+| 1 | settings, build_assistant, selection, tables, builds (AppTest) | 19-23 ч | +15% |
 | 2 | diagnostics, heatmaps, product_status, forms, utils | 11-16 ч | +8% |
 | 3 | graphs, analytics | 6-8 ч | +5% |
-| 4 | dnsight компоненты и утилиты | 23-31 ч | +10% |
-| **Итого** | | **56-75 часов** | **+38%** |
+| 4 | dnsight компоненты, парсеры, утилиты | 36-44 ч | +10% |
+| **Итого** | | **72-91 часов** | **+38%** |
 
-**Прогнозное итоговое покрытие:** 52% + 38% = **90%+**
+**Прогнозное итоговое покрытие:** 58% + 38% = **96%+**
 
 ---
 
@@ -132,6 +140,7 @@ def test_settings_page_render():
 - [ ] build_assistant.py — тесты состояний ассистента, совместимости
 - [ ] selection.py — тесты подбора по бюджету
 - [x] tables.py — исправлены баги (unbound variable id_col_name), тесты таблиц БД, пагинации, удаления
+- [ ] builds.py — тесты подборки сборок, save_build, select_builds_by_budget, render_cpu_gpu_tab, render_cpu_mb_tab, render_budget_tab
 
 ### Приоритет 2 (дополнение существующих)
 - [ ] diagnostics.py — render_problem_table, поток удаления
@@ -146,7 +155,7 @@ def test_settings_page_render():
 
 ### Приоритет 4 (dnsight)
 - [ ] chrome_version.py — detect_chrome_version, is_chrome_installed
-- [ ] storage.py — скоры, benefit, TDP для накопителей
+- [ ] storage.py — скоры, benefit, TDP для накопителей (дополнить)
 - [ ] ram.py — скоры для памяти (дополнить)
 - [ ] cooler.py — TDP и совместимость (дополнить)
 - [ ] case.py — длина GPU, высота кулера (дополнить)
@@ -157,6 +166,9 @@ def test_settings_page_render():
 - [ ] component_service.py — получение компонентов (дополнить)
 - [ ] recalc.py — пересчёт скоров (дополнить)
 - [ ] saver.py — сохранение товаров (дополнить)
+- [ ] dns.py — парсинг категорий, изображений, ошибок (дополнить)
+- [ ] passmark.py — парсинг PassMark данных (дополнить)
+- [ ] update_passmark.py — обновление PassMark скоров (дополнить)
 
 ---
 
