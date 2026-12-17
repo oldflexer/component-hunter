@@ -1,7 +1,7 @@
 # План по доработке покрытия тестами
 
 ## Текущее состояние
-- **Всего тестов:** 517 (все проходят ✅)
+- **Всего тестов:** 531 (все проходят ✅)
 - **Общее покрытие кода:** 58%
 - **Целевое покрытие:** 70%+
 
@@ -136,8 +136,8 @@ def test_settings_page_render():
 ## 📋 Чек-лист выполнения
 
 ### Приоритет 1 (AppTest)
-- [ ] settings.py — тесты настроек DNS/PassMark, бэкапа
-- [ ] build_assistant.py — тесты состояний ассистента, совместимости
+- [x] settings.py — тесты настроек DNS/PassMark, бэкапа
+- [x] build_assistant.py — тесты состояний ассистента, совместимости (format_price, format_tdp)
 - [ ] selection.py — тесты подбора по бюджету
 - [x] tables.py — исправлены баги (unbound variable id_col_name), тесты таблиц БД, пагинации, удаления
 - [x] builds.py — тесты подборки сборок, save_build, select_builds_by_budget, render_cpu_gpu_tab, render_cpu_mb_tab, render_budget_tab
@@ -161,7 +161,7 @@ def test_settings_page_render():
 - [ ] case.py — длина GPU, высота кулера (дополнить)
 - [ ] psu.py — мощность БП (дополнить)
 - [ ] cpu.py — граничные случаи (дополнить)
-- [ ] logging.py — get_logger с режимами w/a
+- [x] logging.py — get_logger с режимами w/a (тесты в test_logging_extended.py)
 - [x] backup.py — исправлены баги (VACUUM string literal, порядок импортов, возвращаемое значение), граничные случаи бэкапа (дополнить)
 - [ ] component_service.py — получение компонентов (дополнить)
 - [ ] recalc.py — пересчёт скоров (дополнить)

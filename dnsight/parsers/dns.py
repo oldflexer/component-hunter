@@ -251,7 +251,8 @@ class DNSParser:
                         if not image_url.startswith('http'):
                                 image_url = urljoin(self.base_url, image_url)
                         # Валидация URL: должен иметь схему и домен
-                        parsed = urlparse(image_url)
+                        if image_url:
+                            parsed = urlparse(image_url)
                         if not parsed.scheme or not parsed.netloc:
                             self.logger.warning(f"Некорректный URL изображения для {name}: {image_url}")
                             image_url = None
