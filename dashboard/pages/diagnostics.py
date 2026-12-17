@@ -107,6 +107,10 @@ def render(db: Session):
         if db.query(Product).filter_by(type_id=pt.id).first() is not None
     ]
 
+    # Отфильтровываем только известные типы компонентов (исключаем артефакты типа TestType_*)
+    CATEGORY_ORDER = ["CPU", "GPU", "Motherboard", "RAM", "Storage", "PSU", "Case", "Cooler"]
+    types_with_products = [pt for pt in types_with_products if pt.name in CATEGORY_ORDER]
+
     if not types_with_products:
         st.info("Нет данных о типах продуктов в БД.")
         return
