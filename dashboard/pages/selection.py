@@ -8,34 +8,22 @@ from dnsight.config.settings import GPU_TARGET_MULTIPLIER, CACHE_TTL
 from dashboard.utils import get_last_price
 
 
-def get_cpu_list():
-    db = SessionLocal()
-    try:
-        service = ComponentService(db)
-        cpus = service.get_cpu_components()
-        return [(cpu.name, cpu.get_score(), cpu.get_socket(), cpu.get_benefit(), cpu._product.id if cpu._product else None) for cpu in cpus if cpu.get_score() is not None]
-    finally:
-        db.close()
+def get_cpu_list(db: Session):
+    service = ComponentService(db)
+    cpus = service.get_cpu_components()
+    return [(cpu.name, cpu.get_score(), cpu.get_socket(), cpu.get_benefit(), cpu._product.id if cpu._product else None) for cpu in cpus if cpu.get_score() is not None]
 
 
-def get_gpu_list():
-    db = SessionLocal()
-    try:
-        service = ComponentService(db)
-        gpus = service.get_gpu_components()
-        return [(gpu.name, gpu.get_score(), gpu.get_benefit(), gpu._product.id if gpu._product else None) for gpu in gpus if gpu.get_score() is not None]
-    finally:
-        db.close()
+def get_gpu_list(db: Session):
+    service = ComponentService(db)
+    gpus = service.get_gpu_components()
+    return [(gpu.name, gpu.get_score(), gpu.get_benefit(), gpu._product.id if gpu._product else None) for gpu in gpus if gpu.get_score() is not None]
 
 
-def get_mb_list():
-    db = SessionLocal()
-    try:
-        service = ComponentService(db)
-        mbs = service.get_mb_components()
-        return [(mb.name, mb.get_socket(), mb.get_benefit(), mb.product_id) for mb in mbs]
-    finally:
-        db.close()
+def get_mb_list(db: Session):
+    service = ComponentService(db)
+    mbs = service.get_mb_components()
+    return [(mb.name, mb.get_socket(), mb.get_benefit(), mb.product_id) for mb in mbs]
 
 
 def render(db: Session):
@@ -43,9 +31,9 @@ def render(db: Session):
 
     # Загружаем все списки параллельно
     with ThreadPoolExecutor() as executor:
-        future_cpu = executor.submit(get_cpu_list)
-        future_gpu = executor.submit(get_gpu_list)
-        future_mb = executor.submit(get_mb_list)
+        future_cpu = executor.submit(get_cpu_list, db)
+        future_gpu = executor.submit(get_gpu_list, db)
+        future_mb = executor.submit(get_mb_list, db)
         cpus = future_cpu.result()
         gpus = future_gpu.result()
         mbs = future_mb.result()

@@ -1,0 +1,179 @@
+# План по доработке покрытия тестами
+
+## Текущее состояние
+- **Всего тестов:** 339 (все проходят ✅)
+- **Общее покрытие кода:** 52%
+- **Целевое покрытие:** 70%+
+
+---
+
+## Приоритеты выполнения
+
+### 🔴 Приоритет 1: Критические файлы дашборда (<30% покрытия)
+Требуют использования `streamlit.AppTest` для тестирования UI-компонентов.
+
+| # | Файл | Покрытие | Строк | Описание | Время | Сложность |
+|---|------|----------|-------|----------|-------|-----------|
+| 1.1 | `dashboard/pages/settings.py` | 10% | 61 | Настройки парсинга DNS/PassMark, бэкап | 4-5 ч | Средняя |
+| 1.2 | `dashboard/pages/build_assistant.py` | 5% | 384 | Ассистент сборки ПК, состояния, совместимость | 5-6 ч | Средняя |
+| 1.3 | `dashboard/pages/selection.py` | 17% | 126 | Подбор компонентов по бюджету | 3-4 ч | Средняя |
+| 1.4 | `dashboard/pages/tables.py` | 21% | 215 | Загрузка таблиц БД, пагинация, удаление | 4-5 ч | Средняя |
+
+**Итого Приоритет 1:** ~16-20 часов
+
+**Тестовые файлы:**
+- `tests/test_settings_page_apptest.py`
+- `tests/test_build_assistant_apptest.py`
+- `tests/test_selection_page_apptest.py`
+- `tests/test_tables_page_apptest.py`
+
+### 🟡 Приоритет 2: Средние файлы дашборда (30-60% покрытия)
+
+| # | Файл | Покрытие | Строк | Описание | Время | Сложность |
+|---|------|----------|-------|----------|-------|-----------|
+| 2.1 | `dashboard/pages/diagnostics.py` | 32% | 82 | Диагностика данных, удаление товаров | 2-3 ч | Низкая |
+| 2.2 | `dashboard/pages/heatmaps.py` | 42% | 205 | Тепловые карты, матричные вычисления | 2-3 ч | Низкая |
+| 2.3 | `dashboard/pages/product_status.py` | 45% | 150 | Статус товаров, массовые действия | 2-3 ч | Низкая |
+| 2.4 | `dashboard/pages/forms.py` | 58% | 120 | Редактирование товаров, цены, скоры | 2-3 ч | Низкая |
+| 2.5 | `dashboard/utils.py` | 48% | 97 | Утилиты: safe_image, normalize_matrix, цены | 3-4 ч | Низкая |
+
+**Итого Приоритет 2:** ~11-16 часов
+
+**Тестовые файлы:**
+- `tests/test_diagnostics_page.py` (дополнить)
+- `tests/test_heatmaps.py` (дополнить)
+- `tests/test_product_status_page.py` (дополнить)
+- `tests/test_forms_page.py` (дополнить)
+
+### 🟢 Приоритет 3: Остальные файлы дашборда (<20% покрытия)
+
+| # | Файл | Покрытие | Строк | Описание | Время | Сложность |
+|---|------|----------|-------|----------|-------|-----------|
+| 3.1 | `dashboard/pages/graphs.py` | 16% | 51 | Графики и визуализация | 3-4 ч | Средняя |
+| 3.2 | `dashboard/pages/analytics.py` | 14% | 72 | Аналитические отчёты | 3-4 ч | Средняя |
+
+**Итого Приоритет 3:** ~6-8 часов
+
+**Тестовые файлы:**
+- `tests/test_graphs_page.py`
+- `tests/test_analytics_page.py`
+
+### 🔵 Приоритет 4: dnsight компоненты и утилиты
+
+| # | Файл | Покрытие | Строк | Описание | Время | Сложность |
+|---|------|----------|-------|----------|-------|-----------|
+| 4.1 | `dnsight/utils/chrome_version.py` | 13% | 83 | Детекция версии Chrome | 2-3 ч | Низкая |
+| 4.2 | `dnsight/components/storage.py` | 35% | 97 | Компонент накопителей | 2-3 ч | Низкая |
+| 4.3 | `dnsight/components/ram.py` | 53% | 86 | Компонент оперативной памяти | 1-2 ч | Низкая |
+| 4.4 | `dnsight/components/cooler.py` | 66% | 65 | Компонент кулеров | 1-2 ч | Низкая |
+| 4.5 | `dnsight/components/case.py` | 69% | 65 | Компонент корпусов | 1-2 ч | Низкая |
+| 4.6 | `dnsight/components/psu.py` | 73% | 48 | Компонент блоков питания | 1-2 ч | Низкая |
+| 4.7 | `dnsight/components/cpu.py` | 79% | 47 | Компонент процессоров | 1-2 ч | Низкая |
+| 4.8 | `dnsight/core/logging.py` | 59% | 32 | Логирование | 2-3 ч | Низкая |
+| 4.9 | `dnsight/core/backup.py` | 69% | 108 | Бэкап базы данных | 2-3 ч | Низкая |
+| 4.10 | `dnsight/services/component_service.py` | 59% | 327 | Сервис компонентов | 3-4 ч | Средняя |
+| 4.11 | `dnsight/workers/recalc.py` | 71% | 87 | Пересчёт скоров | 2-3 ч | Низкая |
+| 4.12 | `dnsight/workers/saver.py` | 67% | 295 | Сохранение товаров | 3-4 ч | Средняя |
+
+**Итого Приоритет 4:** ~23-31 час
+
+**Тестовые файлы:**
+- `tests/test_chrome_version.py`
+- `tests/test_storage_component.py`
+- `tests/test_ram_component.py` (дополнить)
+- `tests/test_cooler_component.py` (дополнить)
+- `tests/test_case_component.py` (дополнить)
+- `tests/test_psu_component.py` (дополнить)
+- `tests/test_cpu_component.py` (дополнить)
+- `tests/test_logging_extended.py`
+- `tests/test_backup.py` (дополнить)
+- `tests/test_component_service_extended.py`
+- `tests/test_recalc.py` (дополнить)
+- `tests/test_saver_extended.py`
+
+## 📊 Оценочное время реализации
+
+| Приоритет | Задачи | Время | Ожидаемое покрытие |
+|-----------|--------|-------|-------------------|
+| 1 | settings, build_assistant, selection, tables (AppTest) | 16-20 ч | +15% |
+| 2 | diagnostics, heatmaps, product_status, forms, utils | 11-16 ч | +8% |
+| 3 | graphs, analytics | 6-8 ч | +5% |
+| 4 | dnsight компоненты и утилиты | 23-31 ч | +10% |
+| **Итого** | | **56-75 часов** | **+38%** |
+
+**Прогнозное итоговое покрытие:** 52% + 38% = **90%+**
+
+---
+
+## 🛠 Технические рекомендации
+
+### Для Streamlit UI файлов (AppTest)
+Использовать `streamlit.AppTest` для тестирования рендеринга:
+
+```python
+from streamlit.testing.v1 import AppTest
+
+def test_settings_page_render():
+    at = AppTest.from_file("dashboard/pages/settings.py")
+    at.run()
+    assert not at.exception
+```
+
+### Для логики без UI
+Прямое тестирование функций с моками БД (как уже сделано для summary, queries, heatmaps).
+
+### Для парсеров (требуют Chrome)
+Использовать моки для `undetected_chromedriver` и тестировать логику парсинга без реального браузера.
+
+## 📋 Чек-лист выполнения
+
+### Приоритет 1 (AppTest)
+- [ ] settings.py — тесты настроек DNS/PassMark, бэкапа
+- [ ] build_assistant.py — тесты состояний ассистента, совместимости
+- [ ] selection.py — тесты подбора по бюджету
+- [ ] tables.py — тесты таблиц БД, пагинации, удаления
+
+### Приоритет 2 (дополнение существующих)
+- [ ] diagnostics.py — render_problem_table, поток удаления
+- [ ] heatmaps.py — compute_heatmap_power, combined_cpu_mb, сортировка сокетов
+- [ ] product_status.py — массовые действия, data_editor
+- [ ] forms.py — редактирование характеристик, скоров, ошибки
+- [ ] dashboard/utils.py — safe_image, normalize_matrix, цены
+
+### Приоритет 3 (новые файлы)
+- [ ] graphs.py — логика графиков без Plotly
+- [ ] analytics.py — аналитические вычисления
+
+### Приоритет 4 (dnsight)
+- [ ] chrome_version.py — detect_chrome_version, is_chrome_installed
+- [ ] storage.py — скоры, benefit, TDP для накопителей
+- [ ] ram.py — скоры для памяти (дополнить)
+- [ ] cooler.py — TDP и совместимость (дополнить)
+- [ ] case.py — длина GPU, высота кулера (дополнить)
+- [ ] psu.py — мощность БП (дополнить)
+- [ ] cpu.py — граничные случаи (дополнить)
+- [ ] logging.py — get_logger с режимами w/a
+- [ ] backup.py — граничные случаи бэкапа (дополнить)
+- [ ] component_service.py — получение компонентов (дополнить)
+- [ ] recalc.py — пересчёт скоров (дополнить)
+- [ ] saver.py — сохранение товаров (дополнить)
+
+---
+
+## ⚠️ Ограничения
+
+1. **Chrome dependency:** Парсеры DNS и PassMark требуют установленного Google Chrome. Тесты для них должны использовать моки.
+2. **Streamlit AppTest:** Требует streamlit >= 1.28.0. Нужно проверить версию в проекте.
+3. **Сессии БД:** Все тесты с БД должны использовать изолированные сессии и откатывать изменения.
+
+---
+
+## 🚀 Следующие шаги
+
+1. Начать с Приоритета 1 (settings.py через AppTest)
+2. После каждого файла запускать `pytest` для проверки
+3. По завершении всех приоритетов запустить полный отчёт покрытия:
+   ```bash
+   .venv\Scripts\python.exe -m pytest tests/ --cov=dnsight --cov=dashboard --cov-report=term-missing
+   ```
+- `tests/test_dashboard_utils_extended.py`
