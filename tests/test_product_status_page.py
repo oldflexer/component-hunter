@@ -135,3 +135,183 @@ class TestProductStatusRender:
                 mock_info.assert_called_with("Нет товаров, соответствующих фильтрам.")
         finally:
             self._stop_mocks()
+
+    def test_render_mass_activate(self):
+        """Массовая активация выбранных товаров."""
+        db = MagicMock()
+        mock_pt = MagicMock()
+        mock_pt.id = 1
+        mock_pt.name = "CPU"
+
+        db.query.return_value.order_by.return_value.all.return_value = [mock_pt]
+        db.query.return_value.filter_by.return_value.count.return_value = 5
+        db.query.return_value.filter.return_value.all.return_value = []
+        db.query.return_value.all.return_value = []
+        db.query.return_value.filter_by.return_value.first.return_value = mock_pt
+        db.query.return_value.distinct.return_value.all.return_value = []
+
+        mock_cols = [MagicMock(), MagicMock(), MagicMock()]
+        mock_editor_df = MagicMock()
+        mock_editor_df.__getitem__ = MagicMock(return_value=MagicMock())
+        mock_editor_df.loc = MagicMock()
+        mock_editor_df.loc.__getitem__ = MagicMock(return_value=MagicMock())
+        mock_editor_df.loc.__getitem__.return_value.tolist = MagicMock(return_value=[1, 2])
+        mock_editor_df.columns = [""]
+
+        patches = [
+            patch("streamlit.markdown"),
+            patch("streamlit.subheader"),
+            patch("streamlit.dataframe"),
+            patch("streamlit.columns", return_value=mock_cols),
+            patch("streamlit.selectbox", side_effect=lambda *args, **kwargs: args[1][0] if args and len(args) > 1 else "Все"),
+            patch("streamlit.info"),
+            patch("streamlit.caption"),
+            patch("streamlit.button", side_effect=[True, False, False, False, False]),
+            patch("streamlit.warning"),
+            patch("streamlit.error"),
+            patch("streamlit.success"),
+            patch("streamlit.data_editor", return_value=mock_editor_df),
+        ]
+
+        for p in patches:
+            p.start()
+
+        try:
+            render(db)
+        finally:
+            patch.stopall()
+
+    def test_render_mass_deactivate(self):
+        """Массовая деактивация выбранных товаров."""
+        db = MagicMock()
+        mock_pt = MagicMock()
+        mock_pt.id = 1
+        mock_pt.name = "CPU"
+
+        db.query.return_value.order_by.return_value.all.return_value = [mock_pt]
+        db.query.return_value.filter_by.return_value.count.return_value = 5
+        db.query.return_value.filter.return_value.all.return_value = []
+        db.query.return_value.all.return_value = []
+        db.query.return_value.filter_by.return_value.first.return_value = mock_pt
+        db.query.return_value.distinct.return_value.all.return_value = []
+
+        mock_cols = [MagicMock(), MagicMock(), MagicMock()]
+        mock_editor_df = MagicMock()
+        mock_editor_df.__getitem__ = MagicMock(return_value=MagicMock())
+        mock_editor_df.loc = MagicMock()
+        mock_editor_df.loc.__getitem__ = MagicMock(return_value=MagicMock())
+        mock_editor_df.loc.__getitem__.return_value.tolist = MagicMock(return_value=[1, 2])
+        mock_editor_df.columns = [""]
+
+        patches = [
+            patch("streamlit.markdown"),
+            patch("streamlit.subheader"),
+            patch("streamlit.dataframe"),
+            patch("streamlit.columns", return_value=mock_cols),
+            patch("streamlit.selectbox", side_effect=lambda *args, **kwargs: args[1][0] if args and len(args) > 1 else "Все"),
+            patch("streamlit.info"),
+            patch("streamlit.caption"),
+            patch("streamlit.button", side_effect=[False, True, False, False, False]),
+            patch("streamlit.warning"),
+            patch("streamlit.error"),
+            patch("streamlit.success"),
+            patch("streamlit.data_editor", return_value=mock_editor_df),
+        ]
+
+        for p in patches:
+            p.start()
+
+        try:
+            render(db)
+        finally:
+            patch.stopall()
+
+    def test_render_quick_activate_category(self):
+        """Быстрая активация всех товаров категории."""
+        db = MagicMock()
+        mock_pt = MagicMock()
+        mock_pt.id = 1
+        mock_pt.name = "CPU"
+
+        db.query.return_value.order_by.return_value.all.return_value = [mock_pt]
+        db.query.return_value.filter_by.return_value.count.return_value = 5
+        db.query.return_value.filter.return_value.all.return_value = []
+        db.query.return_value.all.return_value = []
+        db.query.return_value.filter_by.return_value.first.return_value = mock_pt
+        db.query.return_value.distinct.return_value.all.return_value = []
+
+        mock_cols = [MagicMock(), MagicMock(), MagicMock()]
+        mock_editor_df = MagicMock()
+        mock_editor_df.__getitem__ = MagicMock(return_value=MagicMock())
+        mock_editor_df.loc = MagicMock()
+        mock_editor_df.loc.__getitem__ = MagicMock(return_value=MagicMock())
+        mock_editor_df.loc.__getitem__.return_value.tolist = MagicMock(return_value=[])
+        mock_editor_df.columns = [""]
+
+        patches = [
+            patch("streamlit.markdown"),
+            patch("streamlit.subheader"),
+            patch("streamlit.dataframe"),
+            patch("streamlit.columns", return_value=mock_cols),
+            patch("streamlit.selectbox", side_effect=lambda *args, **kwargs: args[1][0] if args and len(args) > 1 else "CPU"),
+            patch("streamlit.info"),
+            patch("streamlit.caption"),
+            patch("streamlit.button", side_effect=[False, False, False, False, True, False]),
+            patch("streamlit.warning"),
+            patch("streamlit.error"),
+            patch("streamlit.success"),
+            patch("streamlit.data_editor", return_value=mock_editor_df),
+        ]
+
+        for p in patches:
+            p.start()
+
+        try:
+            render(db)
+        finally:
+            patch.stopall()
+
+    def test_render_quick_deactivate_category(self):
+        """Быстрая деактивация всех товаров категории."""
+        db = MagicMock()
+        mock_pt = MagicMock()
+        mock_pt.id = 1
+        mock_pt.name = "CPU"
+
+        db.query.return_value.order_by.return_value.all.return_value = [mock_pt]
+        db.query.return_value.filter_by.return_value.count.return_value = 5
+        db.query.return_value.filter.return_value.all.return_value = []
+        db.query.return_value.all.return_value = []
+        db.query.return_value.filter_by.return_value.first.return_value = mock_pt
+        db.query.return_value.distinct.return_value.all.return_value = []
+
+        mock_cols = [MagicMock(), MagicMock(), MagicMock()]
+        mock_editor_df = MagicMock()
+        mock_editor_df.__getitem__ = MagicMock(return_value=MagicMock())
+        mock_editor_df.loc = MagicMock()
+        mock_editor_df.loc.__getitem__ = MagicMock(return_value=MagicMock())
+        mock_editor_df.loc.__getitem__.return_value.tolist = MagicMock(return_value=[])
+        mock_editor_df.columns = [""]
+
+        patches = [
+            patch("streamlit.markdown"),
+            patch("streamlit.subheader"),
+            patch("streamlit.dataframe"),
+            patch("streamlit.columns", return_value=mock_cols),
+            patch("streamlit.selectbox", side_effect=lambda *args, **kwargs: args[1][0] if args and len(args) > 1 else "CPU"),
+            patch("streamlit.info"),
+            patch("streamlit.caption"),
+            patch("streamlit.button", side_effect=[False, False, False, False, False, True]),
+            patch("streamlit.warning"),
+            patch("streamlit.error"),
+            patch("streamlit.success"),
+            patch("streamlit.data_editor", return_value=mock_editor_df),
+        ]
+
+        for p in patches:
+            p.start()
+
+        try:
+            render(db)
+        finally:
+            patch.stopall()

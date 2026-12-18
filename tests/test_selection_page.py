@@ -189,3 +189,322 @@ class TestGetMbList:
         assert mb[1] in (None, "")  # socket (нет атрибута)
         assert mb[2] == 0.0  # benefit
         assert mb[3] == self.product.id  # product_id
+
+
+class TestRender:
+    """Тесты для render."""
+
+    @patch("dashboard.pages.selection.st")
+    @patch("dashboard.pages.selection.get_cpu_list")
+    @patch("dashboard.pages.selection.get_gpu_list")
+    @patch("dashboard.pages.selection.get_mb_list")
+    def test_render_with_data(self, mock_get_mb, mock_get_gpu, mock_get_cpu, mock_st):
+        """Render отображает вкладки и данные когда есть компоненты."""
+        mock_get_cpu.return_value = [("Test CPU", 5000.0, "AM4", 0.5, 1)]
+        mock_get_gpu.return_value = [("Test GPU", 8000.0, 0.8, 2)]
+        mock_get_mb.return_value = [("Test MB", "AM4", 0.6, 3)]
+
+        mock_tabs = [MagicMock() for _ in range(4)]
+        mock_st.tabs.return_value = mock_tabs
+        # selectbox вызывается 4 раза: cpu_select, gpu_select, mb_select, cpu_select_mb
+        mock_st.selectbox.side_effect = ["Test CPU", "Test GPU", "Test MB", "Test CPU"]
+        mock_st.dataframe.return_value = None
+
+        from dashboard.pages.selection import render
+        db = MagicMock()
+        render(db)
+
+        mock_st.markdown.assert_called()
+        mock_st.tabs.assert_called()
+        mock_st.subheader.assert_called()
+
+    @patch("dashboard.pages.selection.st")
+    @patch("dashboard.pages.selection.get_cpu_list")
+    @patch("dashboard.pages.selection.get_gpu_list")
+    @patch("dashboard.pages.selection.get_mb_list")
+    def test_render_no_cpus(self, mock_get_mb, mock_get_gpu, mock_get_cpu, mock_st):
+        """Render обрабатывает случай когда нет CPU."""
+        mock_get_cpu.return_value = []
+        mock_get_gpu.return_value = [("Test GPU", 8000.0, 0.8, 2)]
+        mock_get_mb.return_value = [("Test MB", "AM4", 0.6, 3)]
+
+        mock_tabs = [MagicMock() for _ in range(4)]
+        mock_st.tabs.return_value = mock_tabs
+        # Когда CPU пуст, первый selectbox (cpu_select) не вызывается,
+        # поэтому первый вызов - для GPU
+        mock_st.selectbox.side_effect = ["Test GPU", "Test MB", "Test CPU"]
+        mock_st.dataframe.return_value = None
+
+        from dashboard.pages.selection import render
+        db = MagicMock()
+        render(db)
+
+        mock_st.markdown.assert_called()
+        mock_st.tabs.assert_called()
+        mock_st.markdown.assert_called()
+        mock_st.tabs.assert_called()
+
+
+class TestRenderGpuTab:
+    """Тесты для вкладки GPU под CPU."""
+
+    @patch("dashboard.pages.selection.st")
+    @patch("dashboard.pages.selection.get_cpu_list")
+    @patch("dashboard.pages.selection.get_gpu_list")
+    @patch("dashboard.pages.selection.get_mb_list")
+    def test_render_gpu_tab_optimal_match(self, mock_get_mb, mock_get_gpu, mock_get_cpu, mock_st):
+        """Вкладка GPU под CPU с оптимальным совпадением."""
+        mock_get_cpu.return_value = [("Test CPU", 5000.0, "AM4", 0.5, 1)]
+        mock_get_gpu.return_value = [("Test GPU", 10000.0, 0.8, 2)]
+        mock_get_mb.return_value = []
+
+        mock_tabs = [MagicMock() for _ in range(4)]
+        mock_st.tabs.return_value = mock_tabs
+        mock_st.selectbox.side_effect = ["Test CPU", "Test GPU", "Test CPU"]
+        mock_st.dataframe.return_value = None
+
+        from dashboard.pages.selection import render, GPU_TARGET_MULTIPLIER
+        db = MagicMock()
+        render(db)
+
+        mock_st.subheader.assert_any_call("Выберите CPU, чтобы увидеть рекомендуемые GPU")
+        mock_st.info.assert_any_call(f"Целевой балл GPU: {5000.0 * GPU_TARGET_MULTIPLIER:.0f}")
+
+
+class TestRenderGpuTabNoCpus:
+    """Тесты для вкладки GPU под CPU без CPU."""
+
+    @patch("dashboard.pages.selection.st")
+    @patch("dashboard.pages.selection.get_cpu_list")
+    @patch("dashboard.pages.selection.get_gpu_list")
+    @patch("dashboard.pages.selection.get_mb_list")
+    def test_render_gpu_tab_no_cpus(self, mock_get_mb, mock_get_gpu, mock_get_cpu, mock_st):
+        """Вкладка GPU под CPU когда нет CPU."""
+        mock_get_cpu.return_value = []
+        mock_get_gpu.return_value = [("Test GPU", 8000.0, 0.8, 2)]
+        mock_get_mb.return_value = []
+
+        mock_tabs = [MagicMock() for _ in range(4)]
+        mock_st.tabs.return_value = mock_tabs
+        mock_st.selectbox.side_effect = ["Test GPU"]
+        mock_st.dataframe.return_value = None
+
+        from dashboard.pages.selection import render
+        db = MagicMock()
+        render(db)
+
+        mock_st.info.assert_any_call("Нет CPU с баллами PassMark")
+
+
+class TestRenderGpuTabNoGpus:
+    """Тесты для вкладки GPU под CPU без GPU."""
+
+    @patch("dashboard.pages.selection.st")
+    @patch("dashboard.pages.selection.get_cpu_list")
+    @patch("dashboard.pages.selection.get_gpu_list")
+    @patch("dashboard.pages.selection.get_mb_list")
+    def test_render_gpu_tab_no_gpus(self, mock_get_mb, mock_get_gpu, mock_get_cpu, mock_st):
+        """Вкладка GPU под CPU когда нет GPU."""
+        mock_get_cpu.return_value = [("Test CPU", 5000.0, "AM4", 0.5, 1)]
+        mock_get_gpu.return_value = []
+        mock_get_mb.return_value = []
+
+        mock_tabs = [MagicMock() for _ in range(4)]
+        mock_st.tabs.return_value = mock_tabs
+        mock_st.selectbox.side_effect = ["Test CPU", "Test CPU"]
+        mock_st.dataframe.return_value = None
+
+        from dashboard.pages.selection import render
+        db = MagicMock()
+        render(db)
+
+        mock_st.info.assert_any_call("Нет GPU с баллами PassMark")
+
+
+class TestRenderCpuTab:
+    """Тесты для вкладки CPU под GPU."""
+
+    @patch("dashboard.pages.selection.st")
+    @patch("dashboard.pages.selection.get_cpu_list")
+    @patch("dashboard.pages.selection.get_gpu_list")
+    @patch("dashboard.pages.selection.get_mb_list")
+    def test_render_cpu_tab_optimal_match(self, mock_get_mb, mock_get_gpu, mock_get_cpu, mock_st):
+        """Вкладка CPU под GPU с оптимальным совпадением."""
+        mock_get_cpu.return_value = [("Test CPU", 5000.0, "AM4", 0.5, 1)]
+        mock_get_gpu.return_value = [("Test GPU", 10000.0, 0.8, 2)]
+        mock_get_mb.return_value = []
+
+        mock_tabs = [MagicMock() for _ in range(4)]
+        mock_st.tabs.return_value = mock_tabs
+        mock_st.selectbox.side_effect = ["Test CPU", "Test GPU", "Test CPU"]
+        mock_st.dataframe.return_value = None
+
+        from dashboard.pages.selection import render, GPU_TARGET_MULTIPLIER
+        db = MagicMock()
+        render(db)
+
+        mock_st.subheader.assert_any_call("Выберите GPU, чтобы увидеть рекомендуемые CPU")
+        mock_st.info.assert_any_call(f"Целевой балл CPU: {10000.0 / GPU_TARGET_MULTIPLIER:.0f}")
+
+
+    @patch("dashboard.pages.selection.st")
+    @patch("dashboard.pages.selection.get_cpu_list")
+    @patch("dashboard.pages.selection.get_gpu_list")
+    @patch("dashboard.pages.selection.get_mb_list")
+    def test_render_cpu_tab_no_gpus(self, mock_get_mb, mock_get_gpu, mock_get_cpu, mock_st):
+        """Вкладка CPU под GPU когда нет GPU."""
+        mock_get_cpu.return_value = [("Test CPU", 5000.0, "AM4", 0.5, 1)]
+        mock_get_gpu.return_value = []
+        mock_get_mb.return_value = []
+
+        mock_tabs = [MagicMock() for _ in range(4)]
+        mock_st.tabs.return_value = mock_tabs
+        mock_st.selectbox.side_effect = ["Test CPU", "Test CPU"]
+        mock_st.dataframe.return_value = None
+
+        from dashboard.pages.selection import render
+        db = MagicMock()
+        render(db)
+
+        mock_st.info.assert_any_call("Нет GPU с баллами PassMark")
+        mock_st.info.assert_any_call("Нет GPU с баллами PassMark")
+
+
+class TestRenderCpuMbTab:
+    """Тесты для вкладки CPU под MB."""
+
+    @patch("dashboard.pages.selection.st")
+    @patch("dashboard.pages.selection.get_cpu_list")
+    @patch("dashboard.pages.selection.get_gpu_list")
+    @patch("dashboard.pages.selection.get_mb_list")
+    def test_render_cpu_mb_tab_compatible(self, mock_get_mb, mock_get_gpu, mock_get_cpu, mock_st):
+        """Вкладка CPU под MB с совместимыми CPU."""
+        mock_get_cpu.return_value = [("Test CPU", 5000.0, "AM4", 0.5, 1)]
+        mock_get_gpu.return_value = []
+        mock_get_mb.return_value = [("Test MB", "AM4", 0.6, 3)]
+
+        mock_tabs = [MagicMock() for _ in range(4)]
+        mock_st.tabs.return_value = mock_tabs
+        mock_st.selectbox.side_effect = ["Test CPU", "Test MB", "Test CPU"]
+        mock_st.dataframe.return_value = None
+
+        from dashboard.pages.selection import render
+        db = MagicMock()
+        render(db)
+
+        mock_st.subheader.assert_any_call("Выберите материнскую плату, чтобы увидеть совместимые CPU")
+        mock_st.info.assert_any_call("Сокет: AM4")
+
+
+    @patch("dashboard.pages.selection.st")
+    @patch("dashboard.pages.selection.get_cpu_list")
+    @patch("dashboard.pages.selection.get_gpu_list")
+    @patch("dashboard.pages.selection.get_mb_list")
+    def test_render_cpu_mb_tab_no_compatible(self, mock_get_mb, mock_get_gpu, mock_get_cpu, mock_st):
+        """Вкладка CPU под MB когда нет совместимых CPU."""
+        mock_get_cpu.return_value = [("Test CPU", 5000.0, "LGA1700", 0.5, 1)]
+        mock_get_gpu.return_value = []
+        mock_get_mb.return_value = [("Test MB", "AM4", 0.6, 3)]
+
+        mock_tabs = [MagicMock() for _ in range(4)]
+        mock_st.tabs.return_value = mock_tabs
+        mock_st.selectbox.side_effect = ["Test CPU", "Test MB", "Test CPU"]
+        mock_st.dataframe.return_value = None
+
+        from dashboard.pages.selection import render
+        db = MagicMock()
+        render(db)
+
+        mock_st.info.assert_any_call("Нет совместимых CPU")
+
+
+    @patch("dashboard.pages.selection.st")
+    @patch("dashboard.pages.selection.get_cpu_list")
+    @patch("dashboard.pages.selection.get_gpu_list")
+    @patch("dashboard.pages.selection.get_mb_list")
+    def test_render_cpu_mb_tab_no_mbs(self, mock_get_mb, mock_get_gpu, mock_get_cpu, mock_st):
+        """Вкладка CPU под MB когда нет MB."""
+        mock_get_cpu.return_value = [("Test CPU", 5000.0, "AM4", 0.5, 1)]
+        mock_get_gpu.return_value = []
+        mock_get_mb.return_value = []
+
+        mock_tabs = [MagicMock() for _ in range(4)]
+        mock_st.tabs.return_value = mock_tabs
+        mock_st.selectbox.side_effect = ["Test CPU", "Test CPU"]
+        mock_st.dataframe.return_value = None
+
+        from dashboard.pages.selection import render
+        db = MagicMock()
+        render(db)
+
+        mock_st.info.assert_any_call("Нет MB с указанным сокетом")
+
+
+class TestRenderMbCpuTab:
+    """Тесты для вкладки MB под CPU."""
+
+    @patch("dashboard.pages.selection.st")
+    @patch("dashboard.pages.selection.get_cpu_list")
+    @patch("dashboard.pages.selection.get_gpu_list")
+    @patch("dashboard.pages.selection.get_mb_list")
+    def test_render_mb_cpu_tab_compatible(self, mock_get_mb, mock_get_gpu, mock_get_cpu, mock_st):
+        """Вкладка MB под CPU с совместимыми MB."""
+        mock_get_cpu.return_value = [("Test CPU", 5000.0, "AM4", 0.5, 1)]
+        mock_get_gpu.return_value = []
+        mock_get_mb.return_value = [("Test MB", "AM4", 0.6, 3)]
+
+        mock_tabs = [MagicMock() for _ in range(4)]
+        mock_st.tabs.return_value = mock_tabs
+        mock_st.selectbox.side_effect = ["Test CPU", "Test MB", "Test CPU"]
+        mock_st.dataframe.return_value = None
+
+        from dashboard.pages.selection import render
+        db = MagicMock()
+        render(db)
+
+        mock_st.subheader.assert_any_call("Выберите процессор, чтобы увидеть совместимые материнские платы")
+        mock_st.info.assert_any_call("Сокет: AM4")
+
+
+    @patch("dashboard.pages.selection.st")
+    @patch("dashboard.pages.selection.get_cpu_list")
+    @patch("dashboard.pages.selection.get_gpu_list")
+    @patch("dashboard.pages.selection.get_mb_list")
+    def test_render_mb_cpu_tab_no_compatible(self, mock_get_mb, mock_get_gpu, mock_get_cpu, mock_st):
+        """Вкладка MB под CPU когда нет совместимых MB."""
+        mock_get_cpu.return_value = [("Test CPU", 5000.0, "LGA1700", 0.5, 1)]
+        mock_get_gpu.return_value = []
+        mock_get_mb.return_value = [("Test MB", "AM4", 0.6, 3)]
+
+        mock_tabs = [MagicMock() for _ in range(4)]
+        mock_st.tabs.return_value = mock_tabs
+        mock_st.selectbox.side_effect = ["Test CPU", "Test MB", "Test CPU"]
+        mock_st.dataframe.return_value = None
+
+        from dashboard.pages.selection import render
+        db = MagicMock()
+        render(db)
+
+        mock_st.info.assert_any_call("Нет совместимых MB")
+
+
+    @patch("dashboard.pages.selection.st")
+    @patch("dashboard.pages.selection.get_cpu_list")
+    @patch("dashboard.pages.selection.get_gpu_list")
+    @patch("dashboard.pages.selection.get_mb_list")
+    def test_render_mb_cpu_tab_no_cpus(self, mock_get_mb, mock_get_gpu, mock_get_cpu, mock_st):
+        """Вкладка MB под CPU когда нет CPU."""
+        mock_get_cpu.return_value = []
+        mock_get_gpu.return_value = []
+        mock_get_mb.return_value = [("Test MB", "AM4", 0.6, 3)]
+
+        mock_tabs = [MagicMock() for _ in range(4)]
+        mock_st.tabs.return_value = mock_tabs
+        mock_st.selectbox.return_value = "Test MB"
+        mock_st.dataframe.return_value = None
+
+        from dashboard.pages.selection import render
+        db = MagicMock()
+        render(db)
+
+        mock_st.info.assert_any_call("Нет CPU с сокетом")

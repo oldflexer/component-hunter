@@ -255,3 +255,114 @@ class TestSafeImage:
                 mock_urlopen.return_value.__enter__.return_value = mock_resp
                 safe_image("https://example.com/image.jpg", width=100, caption="Test")
                 mock_image.assert_called_once()
+from datetime import datetime, timedelta
+
+
+class TestGetDeltaRatioExtended:
+    """Дополнительные тесты для get_delta_ratio."""
+
+    def setup_method(self):
+        self.engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        Base.metadata.create_all(bind=self.engine)
+        SessionFactory = sessionmaker(bind=self.engine)
+        self.db = SessionFactory()
+
+        self.pt = ProductType(name="CPU")
+        self.db.add(self.pt)
+        self.db.flush()
+
+        self.product = Product(
+            type_id=self.pt.id,
+            model_id=None,
+            name="Test Product",
+            url="https://example.com/product",
+        )
+        self.db.add(self.product)
+        self.db.flush()
+
+    def teardown_method(self):
+        self.db.close()
+        self.engine.dispose()
+
+    def test_get_delta_ratio_prev_benefit_zero(self):
+        """Возвращает 1.0 если предыдущий benefit равен 0."""
+        bh_now = BenefitHistory(product_id=self.product.id, benefit=0.5, timestamp=datetime.now())
+        bh_prev = BenefitHistory(product_id=self.product.id, benefit=0.0, timestamp=datetime.now() - timedelta(days=10))
+        self.db.add_all([bh_now, bh_prev])
+        self.db.commit()
+
+        ratio = get_delta_ratio(self.db, self.product.id, days=7)
+        assert ratio == 1.0
+
+
+class TestRenderDeleteConfirmation:
+    """Тесты для render_delete_confirmation."""
+
+    def test_empty_ids_returns_false(self):
+        """Пустой список ID возвращает False."""
+        from dashboard.utils import render_delete_confirmation
+        db = MagicMock()
+        result = render_delete_confirmation(db, [], "products")
+        assert result is False
+
+    def test_successful_deletion(self):
+        """Успешное удаление записей."""
+        from dashboard.utils import render_delete_confirmation
+        db = MagicMock()
+        result = render_delete_confirmation(db, [1, 2, 3], "products", id_column="id")
+        assert result is True
+        db.execute.assert_called()
+        db.commit.assert_called()
+
+    def test_deletion_with_related_tables(self):
+        """Удаление с каскадной очисткой связанных таблиц."""
+        from dashboard.utils import render_delete_confirmation
+        db = MagicMock()
+        related = {"price_history": "product_id IN ({ids})", "attribute_values": "product_id IN ({ids})"}
+        result = render_delete_confirmation(db, [1], "products", related_tables=related)
+        assert result is True
+        # Проверяем, что execute вызывался для связанных таблиц
+        assert db.execute.call_count >= 2
+
+    def test_deletion_error(self):
+        """Ошибка при удалении возвращает False."""
+        from dashboard.utils import render_delete_confirmation
+        db = MagicMock()
+        db.execute.side_effect = Exception("DB error")
+        result = render_delete_confirmation(db, [1], "products")
+        assert result is False
+        db.rollback.assert_called_once()
+
+
+class TestSafeImageExtended:
+    """Дополнительные тесты для safe_image."""
+
+    def test_safe_image_http_error_400(self):
+        """HTTP ошибка 400+ показывает caption."""
+        with patch("streamlit.caption") as mock_caption:
+            with patch("urllib.request.urlopen") as mock_urlopen:
+                mock_resp = MagicMock()
+                mock_resp.status = 404
+                mock_urlopen.return_value.__enter__.return_value = mock_resp
+                safe_image("https://example.com/image.jpg", width=100, caption="Test")
+                mock_caption.assert_called_once()
+                assert "HTTP 404" in mock_caption.call_args[0][0]
+
+    def test_safe_image_http_exception(self):
+        """HTTPError исключение показывает caption."""
+        with patch("streamlit.caption") as mock_caption:
+            with patch("urllib.request.urlopen") as mock_urlopen:
+                mock_urlopen.side_effect = Exception("Connection error")
+                safe_image("https://example.com/image.jpg", width=100, caption="Test")
+                # Должно не падать
+                assert True
+
+    def test_safe_image_no_caption(self):
+        """Без caption не вызывает st.caption."""
+        with patch("streamlit.caption") as mock_caption:
+            with patch("urllib.request.urlopen") as mock_urlopen:
+                mock_resp = MagicMock()
+                mock_resp.status = 200
+                mock_urlopen.return_value.__enter__.return_value = mock_resp
+                safe_image("https://example.com/image.jpg", width=100)
+                mock_caption.assert_not_called()

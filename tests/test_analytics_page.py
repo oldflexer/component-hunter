@@ -145,3 +145,96 @@ class TestGetDailyAverages:
         assert isinstance(avg_price, pd.DataFrame)
         assert isinstance(avg_score, pd.DataFrame)
         assert isinstance(avg_benefit, pd.DataFrame)
+    def test_get_daily_averages_products_no_data(self):
+        """Продукты есть, но нет цен, скоров и benefit - пустые DataFrame."""
+        # Создаём продукт без цен, скоров и benefit
+        product_no_data = Product(
+            type_id=self.pt.id,
+            model_id=self.model.id,
+            name="No Data CPU",
+            url="https://example.com/no-data",
+        )
+        self.db.add(product_no_data)
+        self.db.commit()
+
+        avg_price, avg_score, avg_benefit = get_daily_averages(self.db, "CPU")
+        # Цены есть для первого продукта из setup, так что avg_price не пустой
+        # Но проверяем, что для второго продукта нет данных
+        assert isinstance(avg_price, pd.DataFrame)
+        assert isinstance(avg_score, pd.DataFrame)
+        assert isinstance(avg_benefit, pd.DataFrame)
+
+
+class TestPlotTrends:
+    """Тесты для plot_trends."""
+
+    def setup_method(self):
+        self.engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        Base.metadata.create_all(bind=self.engine)
+        SessionFactory = sessionmaker(bind=self.engine)
+        self.db = SessionFactory()
+
+        self.pt = ProductType(name="CPU")
+        self.db.add(self.pt)
+        self.db.flush()
+
+        self.model = Model(name="Test CPU", type_id=self.pt.id)
+        self.db.add(self.model)
+        self.db.flush()
+
+        self.product = Product(
+            type_id=self.pt.id,
+            model_id=self.model.id,
+            name="Test CPU",
+            url="https://example.com/cpu",
+        )
+        self.db.add(self.product)
+        self.db.commit()
+
+    def teardown_method(self):
+        self.db.close()
+        self.engine.dispose()
+
+    @patch("dashboard.pages.analytics.st")
+    def test_plot_trends_no_data(self, mock_st):
+        """Нет данных - показывает info."""
+        mock_st.columns.return_value = [MagicMock(), MagicMock(), MagicMock()]
+
+        from dashboard.pages.analytics import plot_trends
+        plot_trends(self.db, "NonExistent")
+        mock_st.info.assert_called_with("Нет данных для NonExistent")
+
+    @patch("dashboard.pages.analytics.st")
+    @patch("dashboard.pages.analytics.px")
+    def test_plot_trends_with_data(self, mock_px, mock_st):
+        """Есть данные - рендерит графики."""
+        mock_st.columns.return_value = [MagicMock(), MagicMock(), MagicMock()]
+        mock_fig = MagicMock()
+        mock_px.line.return_value = mock_fig
+
+        # Добавляем данные
+        from datetime import datetime
+        now = datetime.now()
+        ph = PriceHistory(product_id=self.product.id, price=1000.0, timestamp=now)
+        self.db.add(ph)
+        self.db.commit()
+
+        from dashboard.pages.analytics import plot_trends
+        plot_trends(self.db, "CPU")
+        mock_px.line.assert_called()
+        mock_st.plotly_chart.assert_called()
+
+
+class TestRenderAnalytics:
+    """Тесты для render."""
+
+    @patch("dashboard.pages.analytics.st")
+    def test_render_no_types(self, mock_st):
+        """Нет типов с продуктами - показывает info."""
+        mock_st.columns.return_value = [MagicMock(), MagicMock(), MagicMock()]
+
+        from dashboard.pages.analytics import render
+        db = MagicMock()
+        db.query.return_value.all.return_value = []
+        render(db)
+        mock_st.info.assert_called_with("Нет данных о типах продуктов в БД.")

@@ -367,4 +367,7 @@ class TestComputeHeatmapPowerExtended:
                 assert result is not None
                 assert result[0] == ["CPU1"]
                 assert result[1] == ["MB1"]
-                assert result[2][0][0] > 0
+                assert result is not None
+                power_matrix = result[2]
+                assert power_matrix is not None
+                assert power_matrix[0][0] > 0
