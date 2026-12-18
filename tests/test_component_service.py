@@ -1,20 +1,28 @@
 """
 Тесты для ComponentService (dnsight/services/component_service.py)
 """
+
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from dnsight.services.component_service import ComponentService
+import uuid
+
+from sqlalchemy import text
+
+from dnsight.config.settings import ComponentType
 from dnsight.core.database import SessionLocal, init_db
 from dnsight.core.models import (
-    ProductType, Model, Product, Attribute, AttributeValue,
-    ModelScore, PriceHistory
+    Attribute,
+    AttributeValue,
+    Model,
+    ModelScore,
+    PriceHistory,
+    Product,
+    ProductType,
 )
-from sqlalchemy import text
-from dnsight.config.settings import ComponentType
-import uuid
+from dnsight.services.component_service import ComponentService
 
 
 class TestComponentService:
@@ -29,16 +37,50 @@ class TestComponentService:
 
     def teardown_method(self):
         # Полностью удаляем все тестовые данные, созданные в этом тесте
-        test_suffix = getattr(self, 'test_suffix', None)
+        test_suffix = getattr(self, "test_suffix", None)
         if test_suffix:
-            self.db.execute(text("DELETE FROM price_history WHERE product_id IN (SELECT id FROM products WHERE name LIKE :suffix)"), {'suffix': f'TEST_PRODUCT_%_{test_suffix}%'})
-            self.db.execute(text("DELETE FROM attribute_values WHERE product_id IN (SELECT id FROM products WHERE name LIKE :suffix)"), {'suffix': f'TEST_PRODUCT_%_{test_suffix}%'})
-            self.db.execute(text("DELETE FROM benefit_history WHERE product_id IN (SELECT id FROM products WHERE name LIKE :suffix)"), {'suffix': f'TEST_PRODUCT_%_{test_suffix}%'})
-            self.db.execute(text("DELETE FROM products WHERE name LIKE :suffix"), {'suffix': f'TEST_PRODUCT_%_{test_suffix}%'})
-            self.db.execute(text("DELETE FROM model_scores WHERE model_id IN (SELECT id FROM models WHERE name LIKE :suffix)"), {'suffix': f'TEST_%_{test_suffix}'})
-            self.db.execute(text("DELETE FROM models WHERE name LIKE :suffix"), {'suffix': f'TEST_%_{test_suffix}'})
-            self.db.execute(text("DELETE FROM attributes WHERE type_id IN (SELECT id FROM product_types WHERE name LIKE :suffix)"), {'suffix': f'TEST_%_{test_suffix}'})
-            self.db.execute(text("DELETE FROM product_types WHERE name LIKE :suffix"), {'suffix': f'TEST_%_{test_suffix}'})
+            self.db.execute(
+                text(
+                    "DELETE FROM price_history WHERE product_id IN (SELECT id FROM products WHERE name LIKE :suffix)"
+                ),
+                {"suffix": f"TEST_PRODUCT_%_{test_suffix}%"},
+            )
+            self.db.execute(
+                text(
+                    "DELETE FROM attribute_values WHERE product_id IN (SELECT id FROM products WHERE name LIKE :suffix)"
+                ),
+                {"suffix": f"TEST_PRODUCT_%_{test_suffix}%"},
+            )
+            self.db.execute(
+                text(
+                    "DELETE FROM benefit_history WHERE product_id IN (SELECT id FROM products WHERE name LIKE :suffix)"
+                ),
+                {"suffix": f"TEST_PRODUCT_%_{test_suffix}%"},
+            )
+            self.db.execute(
+                text("DELETE FROM products WHERE name LIKE :suffix"),
+                {"suffix": f"TEST_PRODUCT_%_{test_suffix}%"},
+            )
+            self.db.execute(
+                text(
+                    "DELETE FROM model_scores WHERE model_id IN (SELECT id FROM models WHERE name LIKE :suffix)"
+                ),
+                {"suffix": f"TEST_%_{test_suffix}"},
+            )
+            self.db.execute(
+                text("DELETE FROM models WHERE name LIKE :suffix"),
+                {"suffix": f"TEST_%_{test_suffix}"},
+            )
+            self.db.execute(
+                text(
+                    "DELETE FROM attributes WHERE type_id IN (SELECT id FROM product_types WHERE name LIKE :suffix)"
+                ),
+                {"suffix": f"TEST_%_{test_suffix}"},
+            )
+            self.db.execute(
+                text("DELETE FROM product_types WHERE name LIKE :suffix"),
+                {"suffix": f"TEST_%_{test_suffix}"},
+            )
             self.db.commit()
         self.db.rollback()
         self.db.close()
@@ -69,19 +111,22 @@ class TestComponentService:
         self.db.commit()
 
         self.cpu_product = Product(
-            type_id=cpu_type.id, model_id=self.cpu_model.id,
+            type_id=cpu_type.id,
+            model_id=self.cpu_model.id,
             name=f"TEST_PRODUCT_CPU_{self.test_suffix}",
-            url=f"https://example.com/cpu-{uuid.uuid4()}"
+            url=f"https://example.com/cpu-{uuid.uuid4()}",
         )
         self.gpu_product = Product(
-            type_id=gpu_type.id, model_id=self.gpu_model.id,
+            type_id=gpu_type.id,
+            model_id=self.gpu_model.id,
             name=f"TEST_PRODUCT_GPU_{self.test_suffix}",
-            url=f"https://example.com/gpu-{uuid.uuid4()}"
+            url=f"https://example.com/gpu-{uuid.uuid4()}",
         )
         self.mb_product = Product(
-            type_id=mb_type.id, model_id=self.mb_model.id,
+            type_id=mb_type.id,
+            model_id=self.mb_model.id,
             name=f"TEST_PRODUCT_MB_{self.test_suffix}",
-            url=f"https://example.com/mb-{uuid.uuid4()}"
+            url=f"https://example.com/mb-{uuid.uuid4()}",
         )
         self.db.add_all([self.cpu_product, self.gpu_product, self.mb_product])
         self.db.commit()
@@ -91,15 +136,20 @@ class TestComponentService:
         self.db.commit()
 
         av1 = AttributeValue(
-            product_id=self.cpu_product.id, attribute_id=socket_attr.id,
-            raw_value="AM4"
+            product_id=self.cpu_product.id, attribute_id=socket_attr.id, raw_value="AM4"
         )
         self.db.add(av1)
         self.db.commit()
 
-        cpu_score = ModelScore(model_id=self.cpu_model.id, score=15000.0, source="passmark")
-        gpu_score = ModelScore(model_id=self.gpu_model.id, score=12000.0, source="passmark")
-        mb_score = ModelScore(model_id=self.mb_model.id, score=75.0, source="dns_mb_formula")
+        cpu_score = ModelScore(
+            model_id=self.cpu_model.id, score=15000.0, source="passmark"
+        )
+        gpu_score = ModelScore(
+            model_id=self.gpu_model.id, score=12000.0, source="passmark"
+        )
+        mb_score = ModelScore(
+            model_id=self.mb_model.id, score=75.0, source="dns_mb_formula"
+        )
         self.db.add_all([cpu_score, gpu_score, mb_score])
         self.db.commit()
 

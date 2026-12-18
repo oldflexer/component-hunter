@@ -1,11 +1,19 @@
 # motherboard.py
 import re
-from typing import Optional
+
 from sqlalchemy.orm import Session
+
+from dashboard.utils import get_last_benefit, get_last_score
+from dnsight.config.attributes import (
+    ATTR_MB_FORM_FACTOR,
+    ATTR_MB_MEMORY_TYPE,
+    ATTR_MB_PCIE,
+    ATTR_MB_PHASES,
+    ATTR_SOCKET,
+)
+from dnsight.core.models import AttributeValue, Product
+
 from .base import BaseComponent
-from dnsight.core.models import Product, AttributeValue
-from dashboard.utils import get_last_score, get_last_benefit
-from dnsight.config.attributes import ATTR_SOCKET, ATTR_MB_PCIE, ATTR_MB_PHASES, ATTR_MB_MEMORY_TYPE, ATTR_MB_FORM_FACTOR, ATTR_RAM_FORM_FACTOR
 
 
 class MotherboardComponent(BaseComponent):
@@ -15,7 +23,15 @@ class MotherboardComponent(BaseComponent):
     Скор хранится в БД и рассчитывается через calculate_motherboard_score.
     """
 
-    def __init__(self, db: Session, model_id: Optional[int] = None, name: str = "", product_id: Optional[int] = None, product=None, attrs=None):
+    def __init__(
+        self,
+        db: Session,
+        model_id: int | None = None,
+        name: str = "",
+        product_id: int | None = None,
+        product=None,
+        attrs=None,
+    ):
         """Инициализация компонента материнской платы.
 
         Args:
@@ -55,7 +71,7 @@ class MotherboardComponent(BaseComponent):
                 result[av.attribute.name] = av.raw_value
         return result
 
-    def get_score(self) -> Optional[float]:
+    def get_score(self) -> float | None:
         """Возвращает скор материнской платы.
 
         Скор рассчитывается через calculate_motherboard_score и сохраняется в ModelScore.
@@ -87,7 +103,7 @@ class MotherboardComponent(BaseComponent):
         raw = self._attrs.get(ATTR_MB_PCIE, "")
         if not raw:
             return 0.0
-        match = re.search(r'(\d+\.?\d*)', raw)
+        match = re.search(r"(\d+\.?\d*)", raw)
         return float(match.group(1)) if match else 0.0
 
     def get_phase(self) -> int:
@@ -95,7 +111,7 @@ class MotherboardComponent(BaseComponent):
         raw = self._attrs.get(ATTR_MB_PHASES, "")
         if not raw:
             return 0
-        numbers = re.findall(r'\d+', raw)
+        numbers = re.findall(r"\d+", raw)
         return sum(int(n) for n in numbers) if numbers else 0
 
     def get_memory_type(self) -> str:

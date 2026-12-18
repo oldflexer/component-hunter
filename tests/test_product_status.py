@@ -1,16 +1,18 @@
 """
 Тесты для страницы управления статусом товаров (dashboard/pages/product_status.py)
 """
+
 import sys
 import uuid
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from dnsight.core.database import SessionLocal, init_db
-from dnsight.core.models import ProductType, Product, PriceHistory
 from sqlalchemy import text
+
 from dashboard.pages.product_status import render
+from dnsight.core.database import SessionLocal, init_db
+from dnsight.core.models import PriceHistory, Product, ProductType
 
 
 class TestProductStatusPage:
@@ -24,12 +26,30 @@ class TestProductStatusPage:
 
     def teardown_method(self):
         # Удаляем тестовые товары и связанные данные по суффиксу
-        test_suffix = getattr(self, 'suffix', None)
+        test_suffix = getattr(self, "suffix", None)
         if test_suffix:
-            self.db.execute(text("DELETE FROM price_history WHERE product_id IN (SELECT id FROM products WHERE url LIKE :suffix)"), {'suffix': f'%{test_suffix}%'})
-            self.db.execute(text("DELETE FROM benefit_history WHERE product_id IN (SELECT id FROM products WHERE url LIKE :suffix)"), {'suffix': f'%{test_suffix}%'})
-            self.db.execute(text("DELETE FROM attribute_values WHERE product_id IN (SELECT id FROM products WHERE url LIKE :suffix)"), {'suffix': f'%{test_suffix}%'})
-            self.db.execute(text("DELETE FROM products WHERE url LIKE :suffix"), {'suffix': f'%{test_suffix}%'})
+            self.db.execute(
+                text(
+                    "DELETE FROM price_history WHERE product_id IN (SELECT id FROM products WHERE url LIKE :suffix)"
+                ),
+                {"suffix": f"%{test_suffix}%"},
+            )
+            self.db.execute(
+                text(
+                    "DELETE FROM benefit_history WHERE product_id IN (SELECT id FROM products WHERE url LIKE :suffix)"
+                ),
+                {"suffix": f"%{test_suffix}%"},
+            )
+            self.db.execute(
+                text(
+                    "DELETE FROM attribute_values WHERE product_id IN (SELECT id FROM products WHERE url LIKE :suffix)"
+                ),
+                {"suffix": f"%{test_suffix}%"},
+            )
+            self.db.execute(
+                text("DELETE FROM products WHERE url LIKE :suffix"),
+                {"suffix": f"%{test_suffix}%"},
+            )
             self.db.commit()
         self.db.rollback()
         self.db.close()
@@ -48,12 +68,24 @@ class TestProductStatusPage:
         self.suffix = str(uuid.uuid4())[:8]
 
         # Активные товары с ценой
-        p1 = Product(type_id=cpu_type.id, name=f"Test CPU Active {self.suffix}",
-                     url=f"https://example.com/cpu-{self.suffix}-1", is_active=True)
-        p2 = Product(type_id=cpu_type.id, name=f"Test CPU Inactive {self.suffix}",
-                     url=f"https://example.com/cpu-{self.suffix}-2", is_active=False)
-        p3 = Product(type_id=gpu_type.id, name=f"Test GPU Active {self.suffix}",
-                     url=f"https://example.com/gpu-{self.suffix}-1", is_active=True)
+        p1 = Product(
+            type_id=cpu_type.id,
+            name=f"Test CPU Active {self.suffix}",
+            url=f"https://example.com/cpu-{self.suffix}-1",
+            is_active=True,
+        )
+        p2 = Product(
+            type_id=cpu_type.id,
+            name=f"Test CPU Inactive {self.suffix}",
+            url=f"https://example.com/cpu-{self.suffix}-2",
+            is_active=False,
+        )
+        p3 = Product(
+            type_id=gpu_type.id,
+            name=f"Test GPU Active {self.suffix}",
+            url=f"https://example.com/gpu-{self.suffix}-1",
+            is_active=True,
+        )
         self.db.add_all([p1, p2, p3])
         self.db.commit()
 
@@ -65,9 +97,7 @@ class TestProductStatusPage:
 
     def _get_test_products(self):
         """Возвращает тестовые товары по уникальному суффиксу."""
-        return self.db.query(Product).filter(
-            Product.url.like(f"%{self.suffix}%")
-        ).all()
+        return self.db.query(Product).filter(Product.url.like(f"%{self.suffix}%")).all()
 
     def test_render_with_data(self):
         """Страница рендерится без ошибок при наличии данных."""
@@ -76,8 +106,9 @@ class TestProductStatusPage:
         except Exception as e:
             # Streamlit может выдать предупреждения о отсутствии контекста,
             # но не должно быть критических ошибок в логике
-            assert "product_status" in str(e) or "Streamlit" in str(type(e).__name__), \
+            assert "product_status" in str(e) or "Streamlit" in str(type(e).__name__), (
                 f"Неожиданная ошибка: {e}"
+            )
 
     def test_statistics_calculation(self):
         """Проверка подсчёта статистики по категориям."""
@@ -100,12 +131,18 @@ class TestProductStatusPage:
         cpu_type = self.db.query(ProductType).filter_by(name="CPU").first()
         gpu_type = self.db.query(ProductType).filter_by(name="GPU").first()
 
-        cpu_products = self.db.query(Product).filter_by(type_id=cpu_type.id).filter(
-            Product.url.like(f"%{self.suffix}%")
-        ).all()
-        gpu_products = self.db.query(Product).filter_by(type_id=gpu_type.id).filter(
-            Product.url.like(f"%{self.suffix}%")
-        ).all()
+        cpu_products = (
+            self.db.query(Product)
+            .filter_by(type_id=cpu_type.id)
+            .filter(Product.url.like(f"%{self.suffix}%"))
+            .all()
+        )
+        gpu_products = (
+            self.db.query(Product)
+            .filter_by(type_id=gpu_type.id)
+            .filter(Product.url.like(f"%{self.suffix}%"))
+            .all()
+        )
 
         assert len(cpu_products) == 2
         assert len(gpu_products) == 1
@@ -135,7 +172,9 @@ class TestProductStatusPage:
         assert len(inactive) == 1
 
         product_id = inactive[0].id
-        self.db.execute(text(f"UPDATE products SET is_active = 1 WHERE id = {product_id}"))
+        self.db.execute(
+            text(f"UPDATE products SET is_active = 1 WHERE id = {product_id}")
+        )
         self.db.commit()
         self.db.expire_all()
 
@@ -149,7 +188,9 @@ class TestProductStatusPage:
         assert len(active) >= 1
 
         product_id = active[0].id
-        self.db.execute(text(f"UPDATE products SET is_active = 0 WHERE id = {product_id}"))
+        self.db.execute(
+            text(f"UPDATE products SET is_active = 0 WHERE id = {product_id}")
+        )
         self.db.commit()
         self.db.expire_all()
 
@@ -162,9 +203,15 @@ class TestProductStatusPage:
         product = test_products[0]
         product_id = product.id
 
-        self.db.execute(text(f"DELETE FROM benefit_history WHERE product_id = {product_id}"))
-        self.db.execute(text(f"DELETE FROM price_history WHERE product_id = {product_id}"))
-        self.db.execute(text(f"DELETE FROM attribute_values WHERE product_id = {product_id}"))
+        self.db.execute(
+            text(f"DELETE FROM benefit_history WHERE product_id = {product_id}")
+        )
+        self.db.execute(
+            text(f"DELETE FROM price_history WHERE product_id = {product_id}")
+        )
+        self.db.execute(
+            text(f"DELETE FROM attribute_values WHERE product_id = {product_id}")
+        )
         self.db.execute(text(f"DELETE FROM products WHERE id = {product_id}"))
         self.db.commit()
         self.db.expire_all()

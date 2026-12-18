@@ -8,39 +8,50 @@ CoolerComponent предоставляет доступ к данным о ку�
 - Типа охлаждения (воздушное, жидкостное/AIO)
 - Уровня шума (дБА)
 """
+
 import re
-from typing import Optional
+
 from sqlalchemy.orm import Session
-from .base import BaseComponent
-from dnsight.core.models import Product, AttributeValue
-from dashboard.utils import get_last_score, get_last_benefit
+
+from dashboard.utils import get_last_benefit, get_last_score
 from dnsight.config.attributes import (
-    ATTR_COOLER_TDP,
-    ATTR_COOLER_TYPE,
+    ATTR_COOLER_HEIGHT,
     ATTR_COOLER_NOISE,
     ATTR_COOLER_SOCKET,
-    ATTR_COOLER_HEIGHT,
+    ATTR_COOLER_TDP,
+    ATTR_COOLER_TYPE,
 )
+from dnsight.core.models import AttributeValue, Product
+
+from .base import BaseComponent
 
 
 class CoolerComponent(BaseComponent):
     """
     Компонент системы охлаждения (Cooler).
-    
+
     Предоставляет доступ к характеристикам кулера и вычисляет benefit.
     Скор хранится в БД и рассчитывается через calculate_cooler_score.
-    
+
     Attributes:
         db: Сессия SQLAlchemy
         product_id: ID продукта в БД
         model_id: ID модели (опционально)
         name: Название продукта
     """
-    
-    def __init__(self, db: Session, model_id: Optional[int] = None, name: str = "", product_id: Optional[int] = None, product=None, attrs=None):
+
+    def __init__(
+        self,
+        db: Session,
+        model_id: int | None = None,
+        name: str = "",
+        product_id: int | None = None,
+        product=None,
+        attrs=None,
+    ):
         """
         Инициализация компонента кулера.
-        
+
         Args:
             db: Сессия базы данных
             model_id: ID модели (опционально)
@@ -74,12 +85,12 @@ class CoolerComponent(BaseComponent):
                 result[av.attribute.name] = av.raw_value
         return result
 
-    def get_score(self) -> Optional[float]:
+    def get_score(self) -> float | None:
         """
         Возвращает скор кулера.
-        
+
         Скор рассчитывается через calculate_cooler_score и сохраняется в ModelScore.
-        
+
         Returns:
             Скор в диапазоне [0, 100] или 0.0 если модель не найдена
         """
@@ -90,9 +101,9 @@ class CoolerComponent(BaseComponent):
     def get_benefit(self) -> float:
         """
         Возвращает benefit (выгодность) кулера.
-        
+
         Benefit = Score / Price. Рассчитывается автоматически при обновлении цен/скоров.
-        
+
         Returns:
             Benefit значение или 0.0
         """
@@ -110,20 +121,20 @@ class CoolerComponent(BaseComponent):
     def get_tdp(self) -> int:
         """
         Возвращает TDP обработки кулера в Ваттах.
-        
+
         Returns:
             TDP в Ваттах или 0 если не указан
         """
         raw = self._attrs.get(ATTR_COOLER_TDP, "")
         if not raw:
             return 0
-        match = re.search(r'\d+', raw)
+        match = re.search(r"\d+", raw)
         return int(match.group()) if match else 0
 
     def get_type(self) -> str:
         """
         Возвращает тип охлаждения.
-        
+
         Returns:
             Тип охлаждения (например: 'воздушное', 'жидкостное', 'aio')
         """
@@ -132,14 +143,14 @@ class CoolerComponent(BaseComponent):
     def get_noise(self) -> int:
         """
         Возвращает уровень шума в дБА.
-        
+
         Returns:
             Уровень шума в дБА или 0 если не указан
         """
         raw = self._attrs.get(ATTR_COOLER_NOISE, "")
         if not raw:
             return 0
-        match = re.search(r'\d+', raw)
+        match = re.search(r"\d+", raw)
         return int(match.group()) if match else 0
 
     def get_sockets(self) -> list[str]:
@@ -154,5 +165,5 @@ class CoolerComponent(BaseComponent):
         raw = self._attrs.get(ATTR_COOLER_HEIGHT, "")
         if not raw:
             return 0
-        match = re.search(r'\d+', raw)
+        match = re.search(r"\d+", raw)
         return int(match.group()) if match else 0

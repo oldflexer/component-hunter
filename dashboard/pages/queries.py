@@ -1,10 +1,10 @@
-import streamlit as st
 import pandas as pd
+import streamlit as st
 from sqlalchemy.orm import Session
-from dnsight.core.database import SessionLocal
-from dnsight.core.models import ProductType, Product, Model, AttributeValue
-from dashboard.utils import get_last_price, get_last_benefit, get_last_score
+
+from dashboard.utils import get_last_benefit, get_last_price, get_last_score
 from dnsight.config.attributes import ATTR_MODEL
+from dnsight.core.models import AttributeValue, Model, Product, ProductType
 
 
 def get_component_data(db: Session, component_type: str):
@@ -15,10 +15,16 @@ def get_component_data(db: Session, component_type: str):
     product_ids = [p.id for p in products]
 
     # Пакетная загрузка атрибутов (одним запросом)
-    attrs = db.query(AttributeValue).filter(AttributeValue.product_id.in_(product_ids)).all()
+    attrs = (
+        db.query(AttributeValue)
+        .filter(AttributeValue.product_id.in_(product_ids))
+        .all()
+    )
     attr_dict_by_product = {}
     for av in attrs:
-        attr_dict_by_product.setdefault(av.product_id, {})[av.attribute.name] = av.raw_value
+        attr_dict_by_product.setdefault(av.product_id, {})[av.attribute.name] = (
+            av.raw_value
+        )
 
     # Пакетная загрузка моделей (одним запросом вместо N+1)
     model_ids = list(set(p.model_id for p in products if p.model_id))
@@ -40,13 +46,15 @@ def get_component_data(db: Session, component_type: str):
         if price is None:
             continue
         benefit = get_last_benefit(db, prod.id) or 0.0
-        data.append({
-            "product_name": prod.name,
-            "model_name": model_name,
-            "score": score,
-            "price": price,
-            "benefit": benefit,
-        })
+        data.append(
+            {
+                "product_name": prod.name,
+                "model_name": model_name,
+                "score": score,
+                "price": price,
+                "benefit": benefit,
+            }
+        )
     return data
 
 
@@ -55,14 +63,19 @@ def render_table(component_data: list, component_type: str):
         st.info(f"Нет данных для {component_type}.")
         return
     df = pd.DataFrame(component_data)
-    max_benefit = df['benefit'].max()
-    df['benefit %'] = (df['benefit'] / max_benefit * 100).round(1) if max_benefit > 0 else 0
+    max_benefit = df["benefit"].max()
+    df["benefit %"] = (
+        (df["benefit"] / max_benefit * 100).round(1) if max_benefit > 0 else 0
+    )
     df = df.sort_values(by="benefit", ascending=False)
     st.dataframe(df, use_container_width=True, hide_index=True)
 
 
 def render(db: Session):
-    st.markdown("<h2><i class='fas fa-database'></i> Запросы к данным</h2>", unsafe_allow_html=True)
+    st.markdown(
+        "<h2><i class='fas fa-database'></i> Запросы к данным</h2>",
+        unsafe_allow_html=True,
+    )
 
     # Получаем все типы продуктов
     product_types = db.query(ProductType).order_by(ProductType.name).all()

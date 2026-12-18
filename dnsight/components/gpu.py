@@ -1,16 +1,17 @@
 # gpu.py
 import re
-from typing import Optional
+
 from sqlalchemy.orm import Session
-from .base import BaseComponent
-from dashboard.utils import get_last_score, get_last_benefit
-from dnsight.core.models import Product, AttributeValue
+
+from dashboard.utils import get_last_benefit, get_last_score
 from dnsight.config.attributes import (
-    ATTR_GPU_CHIP,
     ATTR_GPU_LENGTH,
-    ATTR_GPU_POWER,
     ATTR_GPU_PCIE,
+    ATTR_GPU_POWER,
 )
+from dnsight.core.models import AttributeValue, Product
+
+from .base import BaseComponent
 
 
 class GPUComponent(BaseComponent):
@@ -42,14 +43,16 @@ class GPUComponent(BaseComponent):
         Returns:
             Словарь с именами и значениями атрибутов.
         """
-        attrs = self.db.query(AttributeValue).filter_by(product_id=self._product.id).all()
+        attrs = (
+            self.db.query(AttributeValue).filter_by(product_id=self._product.id).all()
+        )
         result = {}
         for av in attrs:
             if av.attribute is not None:
                 result[av.attribute.name] = av.raw_value
         return result
 
-    def get_score(self) -> Optional[float]:
+    def get_score(self) -> float | None:
         """Возвращает последний скор производительности видеокарты."""
         return get_last_score(self.db, self.model_id)
 
@@ -67,7 +70,7 @@ class GPUComponent(BaseComponent):
         raw = self._attrs.get(ATTR_GPU_PCIE, "")
         if not raw:
             return 0.0
-        match = re.search(r'(\d+\.?\d*)', raw)
+        match = re.search(r"(\d+\.?\d*)", raw)
         return float(match.group(1)) if match else 0.0
 
     def get_length(self) -> int:
@@ -75,7 +78,7 @@ class GPUComponent(BaseComponent):
         raw = self._attrs.get(ATTR_GPU_LENGTH, "")
         if not raw:
             return 0
-        match = re.search(r'\d+', raw)
+        match = re.search(r"\d+", raw)
         return int(match.group()) if match else 0
 
     def get_power(self) -> int:
@@ -83,7 +86,7 @@ class GPUComponent(BaseComponent):
         raw = self._attrs.get(ATTR_GPU_POWER, "")
         if not raw:
             return 0
-        match = re.search(r'\d+', raw)
+        match = re.search(r"\d+", raw)
         return int(match.group()) if match else 0
 
     def get_tdp(self) -> int:

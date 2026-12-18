@@ -6,11 +6,11 @@
 
 import argparse
 import logging
-import os
 import shutil
 import sqlite3
 from datetime import datetime
 from pathlib import Path
+
 
 def vacuum_database(db_path: str) -> bool:
     """Run VACUUM on the SQLite database to reclaim space."""
@@ -25,6 +25,7 @@ def vacuum_database(db_path: str) -> bool:
     finally:
         conn.close()
 
+
 # Конфигурация
 DB_PATH = Path(__file__).parent.parent.parent / "dnsight.db"
 BACKUP_DIR = Path(__file__).parent.parent.parent / "backups"
@@ -36,10 +37,7 @@ LOG_FILE.parent.mkdir(exist_ok=True)
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s - %(levelname)s - %(message)s",
-    handlers=[
-        logging.FileHandler(LOG_FILE, encoding="utf-8"),
-        logging.StreamHandler()
-    ]
+    handlers=[logging.FileHandler(LOG_FILE, encoding="utf-8"), logging.StreamHandler()],
 )
 logger = logging.getLogger(__name__)
 
@@ -69,14 +67,15 @@ def get_existing_backups() -> list[Path]:
     Сортируем по имени файла (содержит timestamp), так как shutil.copy2 сохраняет mtime исходного файла.
     """
     backups = list(BACKUP_DIR.glob("dnsight_*.db"))
+
     # Извлекаем timestamp из имени файла для сортировки
     def extract_timestamp(path: Path) -> str:
         # Формат: dnsight_YYYYMMDD_HHMMSS_mmmmmm.db или dnsight_YYYYMMDD_HHMMSS_mmmmmm_N.db
         name = path.stem  # убираем .db
-        parts = name.split('_')
+        parts = name.split("_")
         if len(parts) >= 3:
             # Возвращаем YYYYMMDD_HHMMSS_mmmmmm для сортировки
-            return '_'.join(parts[1:4]) if len(parts) >= 4 else '_'.join(parts[1:3])
+            return "_".join(parts[1:4]) if len(parts) >= 4 else "_".join(parts[1:3])
         return name
 
     backups.sort(key=extract_timestamp, reverse=True)
@@ -176,8 +175,11 @@ def safe_create_backup(text_callback=None, vacuum_after: bool = False) -> bool:
 def main():
     """Точка входа для запуска из командной строки или планировщика."""
     parser = argparse.ArgumentParser(description="Скрипт бэкапа базы данных DNSight")
-    parser.add_argument("--vacuum", action="store_true",
-                        help="Выполнить VACUUM после бэкапа для освобождения места")
+    parser.add_argument(
+        "--vacuum",
+        action="store_true",
+        help="Выполнить VACUUM после бэкапа для освобождения места",
+    )
     args = parser.parse_args()
 
     logger.info("=" * 50)

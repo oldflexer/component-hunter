@@ -1,6 +1,7 @@
 """
 Тесты для dashboard/pages/tables.py
 """
+
 import sys
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -8,10 +9,11 @@ from unittest.mock import MagicMock, patch
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from sqlalchemy import create_engine, text
-from sqlalchemy.orm import sessionmaker, Session
+from sqlalchemy.orm import sessionmaker
+
+from dashboard.pages.tables import get_table_count, get_table_data, parse_id_input
 from dnsight.core.database import Base
-from dnsight.core.models import ProductType, Product
-from dashboard.pages.tables import get_table_data, get_table_count, parse_id_input
+from dnsight.core.models import Product, ProductType
 
 
 class TestParseIdInput:
@@ -39,7 +41,9 @@ class TestGetTableData:
 
     def setup_method(self):
         # Создаём отдельную in-memory БД для каждого теста
-        self.engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        self.engine = create_engine(
+            "sqlite:///:memory:", connect_args={"check_same_thread": False}
+        )
         Base.metadata.create_all(bind=self.engine)
         SessionFactory = sessionmaker(bind=self.engine)
         self.db = SessionFactory()
@@ -59,7 +63,9 @@ class TestGetTableData:
         self.db.commit()
 
         # Подменяем SessionLocal в модуле tables на нашу тестовую сессию
-        self._session_patch = patch("dashboard.pages.tables.SessionLocal", return_value=self.db)
+        self._session_patch = patch(
+            "dashboard.pages.tables.SessionLocal", return_value=self.db
+        )
         self._session_patch.start()
 
     def teardown_method(self):
@@ -108,7 +114,9 @@ class TestRenderTableWithDataEditor:
 
     def setup_method(self):
         """Создаёт тестовую in-memory БД."""
-        self.engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        self.engine = create_engine(
+            "sqlite:///:memory:", connect_args={"check_same_thread": False}
+        )
         Base.metadata.create_all(bind=self.engine)
         SessionFactory = sessionmaker(bind=self.engine)
         self.db = SessionFactory()
@@ -126,7 +134,9 @@ class TestRenderTableWithDataEditor:
             self.db.add(p)
         self.db.commit()
 
-        self._session_patch = patch("dashboard.pages.tables.SessionLocal", return_value=self.db)
+        self._session_patch = patch(
+            "dashboard.pages.tables.SessionLocal", return_value=self.db
+        )
         self._session_patch.start()
 
     def teardown_method(self):
@@ -143,6 +153,7 @@ class TestRenderTableWithDataEditor:
         mock_st.data_editor.return_value = MagicMock()
 
         from dashboard.pages.tables import render_table_with_data_editor
+
         render_table_with_data_editor(
             self.db, "nonexistent_table", "id", ["id", "name"]
         )
@@ -153,10 +164,13 @@ class TestRenderTableWithDataEditor:
         """Таблица с данными отображает data_editor."""
         mock_st.session_state = {}
         mock_st.button.return_value = False
-        mock_st.columns.side_effect = lambda n: [MagicMock() for _ in range(n if isinstance(n, int) else len(n))]
+        mock_st.columns.side_effect = lambda n: [
+            MagicMock() for _ in range(n if isinstance(n, int) else len(n))
+        ]
         mock_st.data_editor.return_value = MagicMock()
 
         from dashboard.pages.tables import render_table_with_data_editor
+
         render_table_with_data_editor(
             self.db, "product_types", "id", ["id", "name", "description"]
         )
@@ -168,10 +182,13 @@ class TestRenderTableWithDataEditor:
         """Таблица с данными отображает data_editor без удаления."""
         mock_st.session_state = {}
         mock_st.button.return_value = False
-        mock_st.columns.side_effect = lambda n: [MagicMock() for _ in range(n if isinstance(n, int) else len(n))]
+        mock_st.columns.side_effect = lambda n: [
+            MagicMock() for _ in range(n if isinstance(n, int) else len(n))
+        ]
         mock_st.data_editor.return_value = MagicMock()
 
         from dashboard.pages.tables import render_table_with_data_editor
+
         render_table_with_data_editor(
             self.db, "product_types", "id", ["id", "name", "description"]
         )
@@ -182,7 +199,9 @@ class TestRender:
     """Тесты для render."""
 
     def setup_method(self):
-        self.engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        self.engine = create_engine(
+            "sqlite:///:memory:", connect_args={"check_same_thread": False}
+        )
         Base.metadata.create_all(bind=self.engine)
         SessionFactory = sessionmaker(bind=self.engine)
         self.db = SessionFactory()
@@ -192,7 +211,9 @@ class TestRender:
         self.db.add(self.pt)
         self.db.commit()
 
-        self._session_patch = patch("dashboard.pages.tables.SessionLocal", return_value=self.db)
+        self._session_patch = patch(
+            "dashboard.pages.tables.SessionLocal", return_value=self.db
+        )
         self._session_patch.start()
 
     def teardown_method(self):
@@ -210,8 +231,11 @@ class TestRender:
         mock_st.radio.return_value = 0
         mock_st.rerun.return_value = None
 
-        with patch("dashboard.pages.tables.render_table_with_data_editor") as mock_render_editor:
+        with patch(
+            "dashboard.pages.tables.render_table_with_data_editor"
+        ) as mock_render_editor:
             from dashboard.pages.tables import render
+
             render(self.db)
             mock_st.markdown.assert_called()
             mock_st.radio.assert_called()
@@ -226,8 +250,11 @@ class TestRender:
         mock_st.radio.return_value = 1
         mock_st.rerun.return_value = None
 
-        with patch("dashboard.pages.tables.render_table_with_data_editor") as mock_render_editor:
+        with patch(
+            "dashboard.pages.tables.render_table_with_data_editor"
+        ) as mock_render_editor:
             from dashboard.pages.tables import render
+
             render(self.db)
             mock_st.markdown.assert_called()
             mock_st.radio.assert_called()
@@ -238,7 +265,9 @@ class TestRenderTablePagination:
     """Тесты для пагинации в render_table_with_data_editor."""
 
     def setup_method(self):
-        self.engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        self.engine = create_engine(
+            "sqlite:///:memory:", connect_args={"check_same_thread": False}
+        )
         Base.metadata.create_all(bind=self.engine)
         SessionFactory = sessionmaker(bind=self.engine)
         self.db = SessionFactory()
@@ -248,7 +277,9 @@ class TestRenderTablePagination:
         self.db.add(self.pt)
         self.db.commit()
 
-        self._session_patch = patch("dashboard.pages.tables.SessionLocal", return_value=self.db)
+        self._session_patch = patch(
+            "dashboard.pages.tables.SessionLocal", return_value=self.db
+        )
         self._session_patch.start()
 
     def teardown_method(self):
@@ -266,14 +297,15 @@ class TestRenderTablePagination:
         mock_st.data_editor.return_value.__getitem__ = lambda self, key: [False]
         mock_st.data_editor.return_value.loc = MagicMock()
         mock_st.data_editor.return_value.loc.__getitem__ = MagicMock()
-        mock_st.data_editor.return_value.loc.__getitem__.return_value.tolist = lambda: []
+        mock_st.data_editor.return_value.loc.__getitem__.return_value.tolist = list
 
-        with patch("dashboard.pages.tables.get_table_count", return_value=10), \
-             patch("dashboard.pages.tables.get_table_data", return_value=[]):
+        with (
+            patch("dashboard.pages.tables.get_table_count", return_value=10),
+            patch("dashboard.pages.tables.get_table_data", return_value=[]),
+        ):
             from dashboard.pages.tables import render_table_with_data_editor
-            render_table_with_data_editor(
-                self.db, "products", "id", ["id", "name"]
-            )
+
+            render_table_with_data_editor(self.db, "products", "id", ["id", "name"])
             # Страница должна быть скорректирована до последней (1)
             assert mock_st.session_state["page_products"] == 1
 
@@ -282,7 +314,9 @@ class TestRenderTableDeleteById:
     """Тесты для удаления по ID в render_table_with_data_editor."""
 
     def setup_method(self):
-        self.engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        self.engine = create_engine(
+            "sqlite:///:memory:", connect_args={"check_same_thread": False}
+        )
         Base.metadata.create_all(bind=self.engine)
         SessionFactory = sessionmaker(bind=self.engine)
         self.db = SessionFactory()
@@ -292,7 +326,9 @@ class TestRenderTableDeleteById:
         self.db.add(self.pt)
         self.db.commit()
 
-        self._session_patch = patch("dashboard.pages.tables.SessionLocal", return_value=self.db)
+        self._session_patch = patch(
+            "dashboard.pages.tables.SessionLocal", return_value=self.db
+        )
         self._session_patch.start()
 
     def teardown_method(self):
@@ -310,12 +346,13 @@ class TestRenderTableDeleteById:
         mock_st.data_editor.return_value.__getitem__ = lambda self, key: [False]
         mock_st.data_editor.return_value.loc = MagicMock()
         mock_st.data_editor.return_value.loc.__getitem__ = MagicMock()
-        mock_st.data_editor.return_value.loc.__getitem__.return_value.tolist = lambda: []
+        mock_st.data_editor.return_value.loc.__getitem__.return_value.tolist = list
         mock_st.text_input.return_value = "abc"
 
-        with patch("dashboard.pages.tables.get_table_count", return_value=0), \
-             patch("dashboard.pages.tables.get_table_data", return_value=[]):
+        with (
+            patch("dashboard.pages.tables.get_table_count", return_value=0),
+            patch("dashboard.pages.tables.get_table_data", return_value=[]),
+        ):
             from dashboard.pages.tables import render_table_with_data_editor
-            render_table_with_data_editor(
-                self.db, "products", "id", ["id", "name"]
-            )
+
+            render_table_with_data_editor(self.db, "products", "id", ["id", "name"])

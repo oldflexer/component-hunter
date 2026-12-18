@@ -1,19 +1,19 @@
 """
 Тесты для dashboard/pages/selection.py
 """
+
 import sys
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from sqlalchemy import create_engine, text
-from sqlalchemy.orm import sessionmaker, Session
-from dnsight.core.database import Base
-from dnsight.core.models import ProductType, Product, Model, ModelScore, Attribute, AttributeValue, PriceHistory
-from dnsight.config.settings import ComponentType
-from dnsight.config.attributes import ATTR_CPU_TDP
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+
 from dashboard.pages.selection import get_cpu_list, get_gpu_list, get_mb_list
+from dnsight.core.database import Base
+from dnsight.core.models import Model, ModelScore, Product, ProductType
 
 
 class TestGetCpuList:
@@ -21,7 +21,9 @@ class TestGetCpuList:
 
     def setup_method(self):
         """Создаёт тестовую in-memory БД."""
-        self.engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        self.engine = create_engine(
+            "sqlite:///:memory:", connect_args={"check_same_thread": False}
+        )
         Base.metadata.create_all(bind=self.engine)
         SessionFactory = sessionmaker(bind=self.engine)
         self.db = SessionFactory()
@@ -40,7 +42,7 @@ class TestGetCpuList:
             type_id=self.pt.id,
             model_id=self.model.id,
             name="Test CPU Product",
-            url="https://example.com/cpu"
+            url="https://example.com/cpu",
         )
         self.db.add(self.product)
         self.db.flush()
@@ -51,7 +53,9 @@ class TestGetCpuList:
         self.db.commit()
 
         # Патчим SessionLocal
-        self._session_patch = patch("dashboard.pages.selection.SessionLocal", return_value=self.db)
+        self._session_patch = patch(
+            "dashboard.pages.selection.SessionLocal", return_value=self.db
+        )
         self._session_patch.start()
 
     def teardown_method(self):
@@ -75,7 +79,7 @@ class TestGetCpuList:
             type_id=self.pt.id,
             model_id=None,
             name="CPU No Score",
-            url="https://example.com/cpu-no-score"
+            url="https://example.com/cpu-no-score",
         )
         self.db.add(product_no_score)
         self.db.commit()
@@ -91,7 +95,9 @@ class TestGetGpuList:
 
     def setup_method(self):
         """Создаёт тестовую in-memory БД."""
-        self.engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        self.engine = create_engine(
+            "sqlite:///:memory:", connect_args={"check_same_thread": False}
+        )
         Base.metadata.create_all(bind=self.engine)
         SessionFactory = sessionmaker(bind=self.engine)
         self.db = SessionFactory()
@@ -110,13 +116,15 @@ class TestGetGpuList:
             type_id=self.pt.id,
             model_id=self.model.id,
             name="Test GPU Product",
-            url="https://example.com/gpu"
+            url="https://example.com/gpu",
         )
         self.db.add(self.product)
         self.db.commit()
 
         # Патчим SessionLocal
-        self._session_patch = patch("dashboard.pages.selection.SessionLocal", return_value=self.db)
+        self._session_patch = patch(
+            "dashboard.pages.selection.SessionLocal", return_value=self.db
+        )
         self._session_patch.start()
 
     def teardown_method(self):
@@ -147,7 +155,9 @@ class TestGetMbList:
 
     def setup_method(self):
         """Создаёт тестовую in-memory БД."""
-        self.engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        self.engine = create_engine(
+            "sqlite:///:memory:", connect_args={"check_same_thread": False}
+        )
         Base.metadata.create_all(bind=self.engine)
         SessionFactory = sessionmaker(bind=self.engine)
         self.db = SessionFactory()
@@ -166,13 +176,15 @@ class TestGetMbList:
             type_id=self.pt.id,
             model_id=self.model.id,
             name="Test MB Product",
-            url="https://example.com/mb"
+            url="https://example.com/mb",
         )
         self.db.add(self.product)
         self.db.commit()
 
         # Патчим SessionLocal
-        self._session_patch = patch("dashboard.pages.selection.SessionLocal", return_value=self.db)
+        self._session_patch = patch(
+            "dashboard.pages.selection.SessionLocal", return_value=self.db
+        )
         self._session_patch.start()
 
     def teardown_method(self):
@@ -211,6 +223,7 @@ class TestRender:
         mock_st.dataframe.return_value = None
 
         from dashboard.pages.selection import render
+
         db = MagicMock()
         render(db)
 
@@ -236,6 +249,7 @@ class TestRender:
         mock_st.dataframe.return_value = None
 
         from dashboard.pages.selection import render
+
         db = MagicMock()
         render(db)
 
@@ -252,7 +266,9 @@ class TestRenderGpuTab:
     @patch("dashboard.pages.selection.get_cpu_list")
     @patch("dashboard.pages.selection.get_gpu_list")
     @patch("dashboard.pages.selection.get_mb_list")
-    def test_render_gpu_tab_optimal_match(self, mock_get_mb, mock_get_gpu, mock_get_cpu, mock_st):
+    def test_render_gpu_tab_optimal_match(
+        self, mock_get_mb, mock_get_gpu, mock_get_cpu, mock_st
+    ):
         """Вкладка GPU под CPU с оптимальным совпадением."""
         mock_get_cpu.return_value = [("Test CPU", 5000.0, "AM4", 0.5, 1)]
         mock_get_gpu.return_value = [("Test GPU", 10000.0, 0.8, 2)]
@@ -263,12 +279,17 @@ class TestRenderGpuTab:
         mock_st.selectbox.side_effect = ["Test CPU", "Test GPU", "Test CPU"]
         mock_st.dataframe.return_value = None
 
-        from dashboard.pages.selection import render, GPU_TARGET_MULTIPLIER
+        from dashboard.pages.selection import GPU_TARGET_MULTIPLIER, render
+
         db = MagicMock()
         render(db)
 
-        mock_st.subheader.assert_any_call("Выберите CPU, чтобы увидеть рекомендуемые GPU")
-        mock_st.info.assert_any_call(f"Целевой балл GPU: {5000.0 * GPU_TARGET_MULTIPLIER:.0f}")
+        mock_st.subheader.assert_any_call(
+            "Выберите CPU, чтобы увидеть рекомендуемые GPU"
+        )
+        mock_st.info.assert_any_call(
+            f"Целевой балл GPU: {5000.0 * GPU_TARGET_MULTIPLIER:.0f}"
+        )
 
 
 class TestRenderGpuTabNoCpus:
@@ -278,7 +299,9 @@ class TestRenderGpuTabNoCpus:
     @patch("dashboard.pages.selection.get_cpu_list")
     @patch("dashboard.pages.selection.get_gpu_list")
     @patch("dashboard.pages.selection.get_mb_list")
-    def test_render_gpu_tab_no_cpus(self, mock_get_mb, mock_get_gpu, mock_get_cpu, mock_st):
+    def test_render_gpu_tab_no_cpus(
+        self, mock_get_mb, mock_get_gpu, mock_get_cpu, mock_st
+    ):
         """Вкладка GPU под CPU когда нет CPU."""
         mock_get_cpu.return_value = []
         mock_get_gpu.return_value = [("Test GPU", 8000.0, 0.8, 2)]
@@ -290,6 +313,7 @@ class TestRenderGpuTabNoCpus:
         mock_st.dataframe.return_value = None
 
         from dashboard.pages.selection import render
+
         db = MagicMock()
         render(db)
 
@@ -303,7 +327,9 @@ class TestRenderGpuTabNoGpus:
     @patch("dashboard.pages.selection.get_cpu_list")
     @patch("dashboard.pages.selection.get_gpu_list")
     @patch("dashboard.pages.selection.get_mb_list")
-    def test_render_gpu_tab_no_gpus(self, mock_get_mb, mock_get_gpu, mock_get_cpu, mock_st):
+    def test_render_gpu_tab_no_gpus(
+        self, mock_get_mb, mock_get_gpu, mock_get_cpu, mock_st
+    ):
         """Вкладка GPU под CPU когда нет GPU."""
         mock_get_cpu.return_value = [("Test CPU", 5000.0, "AM4", 0.5, 1)]
         mock_get_gpu.return_value = []
@@ -315,6 +341,7 @@ class TestRenderGpuTabNoGpus:
         mock_st.dataframe.return_value = None
 
         from dashboard.pages.selection import render
+
         db = MagicMock()
         render(db)
 
@@ -328,7 +355,9 @@ class TestRenderCpuTab:
     @patch("dashboard.pages.selection.get_cpu_list")
     @patch("dashboard.pages.selection.get_gpu_list")
     @patch("dashboard.pages.selection.get_mb_list")
-    def test_render_cpu_tab_optimal_match(self, mock_get_mb, mock_get_gpu, mock_get_cpu, mock_st):
+    def test_render_cpu_tab_optimal_match(
+        self, mock_get_mb, mock_get_gpu, mock_get_cpu, mock_st
+    ):
         """Вкладка CPU под GPU с оптимальным совпадением."""
         mock_get_cpu.return_value = [("Test CPU", 5000.0, "AM4", 0.5, 1)]
         mock_get_gpu.return_value = [("Test GPU", 10000.0, 0.8, 2)]
@@ -339,19 +368,25 @@ class TestRenderCpuTab:
         mock_st.selectbox.side_effect = ["Test CPU", "Test GPU", "Test CPU"]
         mock_st.dataframe.return_value = None
 
-        from dashboard.pages.selection import render, GPU_TARGET_MULTIPLIER
+        from dashboard.pages.selection import GPU_TARGET_MULTIPLIER, render
+
         db = MagicMock()
         render(db)
 
-        mock_st.subheader.assert_any_call("Выберите GPU, чтобы увидеть рекомендуемые CPU")
-        mock_st.info.assert_any_call(f"Целевой балл CPU: {10000.0 / GPU_TARGET_MULTIPLIER:.0f}")
-
+        mock_st.subheader.assert_any_call(
+            "Выберите GPU, чтобы увидеть рекомендуемые CPU"
+        )
+        mock_st.info.assert_any_call(
+            f"Целевой балл CPU: {10000.0 / GPU_TARGET_MULTIPLIER:.0f}"
+        )
 
     @patch("dashboard.pages.selection.st")
     @patch("dashboard.pages.selection.get_cpu_list")
     @patch("dashboard.pages.selection.get_gpu_list")
     @patch("dashboard.pages.selection.get_mb_list")
-    def test_render_cpu_tab_no_gpus(self, mock_get_mb, mock_get_gpu, mock_get_cpu, mock_st):
+    def test_render_cpu_tab_no_gpus(
+        self, mock_get_mb, mock_get_gpu, mock_get_cpu, mock_st
+    ):
         """Вкладка CPU под GPU когда нет GPU."""
         mock_get_cpu.return_value = [("Test CPU", 5000.0, "AM4", 0.5, 1)]
         mock_get_gpu.return_value = []
@@ -363,6 +398,7 @@ class TestRenderCpuTab:
         mock_st.dataframe.return_value = None
 
         from dashboard.pages.selection import render
+
         db = MagicMock()
         render(db)
 
@@ -377,7 +413,9 @@ class TestRenderCpuMbTab:
     @patch("dashboard.pages.selection.get_cpu_list")
     @patch("dashboard.pages.selection.get_gpu_list")
     @patch("dashboard.pages.selection.get_mb_list")
-    def test_render_cpu_mb_tab_compatible(self, mock_get_mb, mock_get_gpu, mock_get_cpu, mock_st):
+    def test_render_cpu_mb_tab_compatible(
+        self, mock_get_mb, mock_get_gpu, mock_get_cpu, mock_st
+    ):
         """Вкладка CPU под MB с совместимыми CPU."""
         mock_get_cpu.return_value = [("Test CPU", 5000.0, "AM4", 0.5, 1)]
         mock_get_gpu.return_value = []
@@ -389,18 +427,22 @@ class TestRenderCpuMbTab:
         mock_st.dataframe.return_value = None
 
         from dashboard.pages.selection import render
+
         db = MagicMock()
         render(db)
 
-        mock_st.subheader.assert_any_call("Выберите материнскую плату, чтобы увидеть совместимые CPU")
+        mock_st.subheader.assert_any_call(
+            "Выберите материнскую плату, чтобы увидеть совместимые CPU"
+        )
         mock_st.info.assert_any_call("Сокет: AM4")
-
 
     @patch("dashboard.pages.selection.st")
     @patch("dashboard.pages.selection.get_cpu_list")
     @patch("dashboard.pages.selection.get_gpu_list")
     @patch("dashboard.pages.selection.get_mb_list")
-    def test_render_cpu_mb_tab_no_compatible(self, mock_get_mb, mock_get_gpu, mock_get_cpu, mock_st):
+    def test_render_cpu_mb_tab_no_compatible(
+        self, mock_get_mb, mock_get_gpu, mock_get_cpu, mock_st
+    ):
         """Вкладка CPU под MB когда нет совместимых CPU."""
         mock_get_cpu.return_value = [("Test CPU", 5000.0, "LGA1700", 0.5, 1)]
         mock_get_gpu.return_value = []
@@ -412,17 +454,19 @@ class TestRenderCpuMbTab:
         mock_st.dataframe.return_value = None
 
         from dashboard.pages.selection import render
+
         db = MagicMock()
         render(db)
 
         mock_st.info.assert_any_call("Нет совместимых CPU")
 
-
     @patch("dashboard.pages.selection.st")
     @patch("dashboard.pages.selection.get_cpu_list")
     @patch("dashboard.pages.selection.get_gpu_list")
     @patch("dashboard.pages.selection.get_mb_list")
-    def test_render_cpu_mb_tab_no_mbs(self, mock_get_mb, mock_get_gpu, mock_get_cpu, mock_st):
+    def test_render_cpu_mb_tab_no_mbs(
+        self, mock_get_mb, mock_get_gpu, mock_get_cpu, mock_st
+    ):
         """Вкладка CPU под MB когда нет MB."""
         mock_get_cpu.return_value = [("Test CPU", 5000.0, "AM4", 0.5, 1)]
         mock_get_gpu.return_value = []
@@ -434,6 +478,7 @@ class TestRenderCpuMbTab:
         mock_st.dataframe.return_value = None
 
         from dashboard.pages.selection import render
+
         db = MagicMock()
         render(db)
 
@@ -447,7 +492,9 @@ class TestRenderMbCpuTab:
     @patch("dashboard.pages.selection.get_cpu_list")
     @patch("dashboard.pages.selection.get_gpu_list")
     @patch("dashboard.pages.selection.get_mb_list")
-    def test_render_mb_cpu_tab_compatible(self, mock_get_mb, mock_get_gpu, mock_get_cpu, mock_st):
+    def test_render_mb_cpu_tab_compatible(
+        self, mock_get_mb, mock_get_gpu, mock_get_cpu, mock_st
+    ):
         """Вкладка MB под CPU с совместимыми MB."""
         mock_get_cpu.return_value = [("Test CPU", 5000.0, "AM4", 0.5, 1)]
         mock_get_gpu.return_value = []
@@ -459,18 +506,22 @@ class TestRenderMbCpuTab:
         mock_st.dataframe.return_value = None
 
         from dashboard.pages.selection import render
+
         db = MagicMock()
         render(db)
 
-        mock_st.subheader.assert_any_call("Выберите процессор, чтобы увидеть совместимые материнские платы")
+        mock_st.subheader.assert_any_call(
+            "Выберите процессор, чтобы увидеть совместимые материнские платы"
+        )
         mock_st.info.assert_any_call("Сокет: AM4")
-
 
     @patch("dashboard.pages.selection.st")
     @patch("dashboard.pages.selection.get_cpu_list")
     @patch("dashboard.pages.selection.get_gpu_list")
     @patch("dashboard.pages.selection.get_mb_list")
-    def test_render_mb_cpu_tab_no_compatible(self, mock_get_mb, mock_get_gpu, mock_get_cpu, mock_st):
+    def test_render_mb_cpu_tab_no_compatible(
+        self, mock_get_mb, mock_get_gpu, mock_get_cpu, mock_st
+    ):
         """Вкладка MB под CPU когда нет совместимых MB."""
         mock_get_cpu.return_value = [("Test CPU", 5000.0, "LGA1700", 0.5, 1)]
         mock_get_gpu.return_value = []
@@ -482,17 +533,19 @@ class TestRenderMbCpuTab:
         mock_st.dataframe.return_value = None
 
         from dashboard.pages.selection import render
+
         db = MagicMock()
         render(db)
 
         mock_st.info.assert_any_call("Нет совместимых MB")
 
-
     @patch("dashboard.pages.selection.st")
     @patch("dashboard.pages.selection.get_cpu_list")
     @patch("dashboard.pages.selection.get_gpu_list")
     @patch("dashboard.pages.selection.get_mb_list")
-    def test_render_mb_cpu_tab_no_cpus(self, mock_get_mb, mock_get_gpu, mock_get_cpu, mock_st):
+    def test_render_mb_cpu_tab_no_cpus(
+        self, mock_get_mb, mock_get_gpu, mock_get_cpu, mock_st
+    ):
         """Вкладка MB под CPU когда нет CPU."""
         mock_get_cpu.return_value = []
         mock_get_gpu.return_value = []
@@ -504,6 +557,7 @@ class TestRenderMbCpuTab:
         mock_st.dataframe.return_value = None
 
         from dashboard.pages.selection import render
+
         db = MagicMock()
         render(db)
 

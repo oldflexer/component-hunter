@@ -11,23 +11,26 @@ RAMComponent предоставляет доступ к данным о памя
 - Наличия радиатора
 - Количества каналов
 """
+
 import re
-from typing import Optional
+
 from sqlalchemy.orm import Session
-from .base import BaseComponent
-from dnsight.core.models import Product, AttributeValue
-from dashboard.utils import get_last_score, get_last_benefit
+
+from dashboard.utils import get_last_benefit, get_last_score
 from dnsight.config.attributes import (
-    ATTR_RAM_TOTAL,
-    ATTR_RAM_MODULE,
-    ATTR_RAM_ECC,
-    ATTR_RAM_FREQ,
     ATTR_RAM_CAS,
-    ATTR_RAM_HEATSINK,
     ATTR_RAM_CHANNELS,
-    ATTR_RAM_MEMORY_TYPE,
+    ATTR_RAM_ECC,
     ATTR_RAM_FORM_FACTOR,
+    ATTR_RAM_FREQ,
+    ATTR_RAM_HEATSINK,
+    ATTR_RAM_MEMORY_TYPE,
+    ATTR_RAM_MODULE,
+    ATTR_RAM_TOTAL,
 )
+from dnsight.core.models import AttributeValue, Product
+
+from .base import BaseComponent
 
 
 class RAMComponent(BaseComponent):
@@ -68,14 +71,16 @@ class RAMComponent(BaseComponent):
         """Загружает атрибуты продукта из БД."""
         if not self._product:
             return {}
-        attrs = self.db.query(AttributeValue).filter_by(product_id=self._product.id).all()
+        attrs = (
+            self.db.query(AttributeValue).filter_by(product_id=self._product.id).all()
+        )
         result = {}
         for av in attrs:
             if av.attribute is not None:
                 result[av.attribute.name] = av.raw_value
         return result
 
-    def get_score(self) -> Optional[float]:
+    def get_score(self) -> float | None:
         """
         Возвращает скор памяти.
 
@@ -116,7 +121,7 @@ class RAMComponent(BaseComponent):
         raw = self._attrs.get(ATTR_RAM_TOTAL, "")
         if not raw:
             return 0
-        match = re.search(r'(\d+)', raw)
+        match = re.search(r"(\d+)", raw)
         return int(match.group(1)) if match else 0
 
     def get_module_capacity(self) -> int:
@@ -129,7 +134,7 @@ class RAMComponent(BaseComponent):
         raw = self._attrs.get(ATTR_RAM_MODULE, "")
         if not raw:
             return 0
-        match = re.search(r'(\d+)', raw)
+        match = re.search(r"(\d+)", raw)
         return int(match.group(1)) if match else 0
 
     def get_freq(self) -> int:
@@ -142,7 +147,7 @@ class RAMComponent(BaseComponent):
         raw = self._attrs.get(ATTR_RAM_FREQ, "")
         if not raw:
             return 0
-        match = re.search(r'(\d+)', raw)
+        match = re.search(r"(\d+)", raw)
         return int(match.group(1)) if match else 0
 
     def get_cl(self) -> int:
@@ -155,7 +160,7 @@ class RAMComponent(BaseComponent):
         raw = self._attrs.get(ATTR_RAM_CAS, "")
         if not raw:
             return 0
-        match = re.search(r'(\d+)', raw)
+        match = re.search(r"(\d+)", raw)
         return int(match.group(1)) if match else 0
 
     def get_ecc(self) -> str:
@@ -186,7 +191,7 @@ class RAMComponent(BaseComponent):
         raw = self._attrs.get(ATTR_RAM_CHANNELS, "")
         if not raw:
             return 0
-        match = re.search(r'(\d+)', raw)
+        match = re.search(r"(\d+)", raw)
         return int(match.group(1)) if match else 0
 
     def get_memory_type(self) -> str:

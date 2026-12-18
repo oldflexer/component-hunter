@@ -1,10 +1,10 @@
 """
 Тесты для dnsight/workers/recalc.py
 """
+
 import sys
 from pathlib import Path
 from unittest.mock import MagicMock, patch
-from datetime import datetime, timezone
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
@@ -31,19 +31,27 @@ class TestRecalculateScores:
 
         mock_model = MagicMock()
         mock_model.id = 1
-        self.db.query.return_value.filter_by.return_value.all.return_value = [mock_model]
+        self.db.query.return_value.filter_by.return_value.all.return_value = [
+            mock_model
+        ]
 
         mock_product = MagicMock()
         mock_product.id = 1
-        self.db.query.return_value.filter_by.return_value.first.return_value = mock_product
+        self.db.query.return_value.filter_by.return_value.first.return_value = (
+            mock_product
+        )
 
         mock_attr = MagicMock()
         mock_attr.attribute.name = "Тестовый атрибут"
         mock_attr.raw_value = "тестовое значение"
         self.db.query.return_value.filter_by.return_value.all.return_value = [mock_attr]
 
-        with patch("dnsight.workers.recalc.calculate_motherboard_score", return_value=85.0), \
-             patch("dnsight.workers.recalc.update_benefit_for_product"):
+        with (
+            patch(
+                "dnsight.workers.recalc.calculate_motherboard_score", return_value=85.0
+            ),
+            patch("dnsight.workers.recalc.update_benefit_for_product"),
+        ):
             recalculate_scores(db=self.db)
 
     def test_recalculate_scores_type_not_found(self):
@@ -67,7 +75,9 @@ class TestRecalculateScores:
 
         mock_model = MagicMock()
         mock_model.id = 1
-        self.db.query.return_value.filter_by.return_value.all.return_value = [mock_model]
+        self.db.query.return_value.filter_by.return_value.all.return_value = [
+            mock_model
+        ]
 
         self.db.query.return_value.filter_by.return_value.first.return_value = None
         recalculate_scores(db=self.db)
@@ -80,21 +90,29 @@ class TestRecalculateScores:
 
         mock_model = MagicMock()
         mock_model.id = 1
-        self.db.query.return_value.filter_by.return_value.all.return_value = [mock_model]
+        self.db.query.return_value.filter_by.return_value.all.return_value = [
+            mock_model
+        ]
 
         mock_product = MagicMock()
         mock_product.id = 1
         mock_product.name = "Test Product"
         mock_product.url = "https://example.com/product"
-        self.db.query.return_value.filter_by.return_value.first.return_value = mock_product
+        self.db.query.return_value.filter_by.return_value.first.return_value = (
+            mock_product
+        )
 
         mock_attr = MagicMock()
         mock_attr.attribute.name = "Тест"
         mock_attr.raw_value = "значение"
         self.db.query.return_value.filter_by.return_value.all.return_value = [mock_attr]
 
-        with patch("dnsight.workers.recalc.calculate_motherboard_score", return_value=None), \
-             patch("dnsight.workers.recalc.update_benefit_for_product"):
+        with (
+            patch(
+                "dnsight.workers.recalc.calculate_motherboard_score", return_value=None
+            ),
+            patch("dnsight.workers.recalc.update_benefit_for_product"),
+        ):
             recalculate_scores(db=self.db)
 
     def test_with_status_object(self):
@@ -105,11 +123,15 @@ class TestRecalculateScores:
 
         mock_model = MagicMock()
         mock_model.id = 1
-        self.db.query.return_value.filter_by.return_value.all.return_value = [mock_model]
+        self.db.query.return_value.filter_by.return_value.all.return_value = [
+            mock_model
+        ]
 
         mock_product = MagicMock()
         mock_product.id = 1
-        self.db.query.return_value.filter_by.return_value.first.return_value = mock_product
+        self.db.query.return_value.filter_by.return_value.first.return_value = (
+            mock_product
+        )
 
         mock_attr = MagicMock()
         mock_attr.attribute.name = "Тест"
@@ -117,7 +139,11 @@ class TestRecalculateScores:
         self.db.query.return_value.filter_by.return_value.all.return_value = [mock_attr]
 
         mock_status = MagicMock()
-        with patch("dnsight.workers.recalc.calculate_motherboard_score", return_value=85.0), \
-             patch("dnsight.workers.recalc.update_benefit_for_product"):
+        with (
+            patch(
+                "dnsight.workers.recalc.calculate_motherboard_score", return_value=85.0
+            ),
+            patch("dnsight.workers.recalc.update_benefit_for_product"),
+        ):
             recalculate_scores(db=self.db, status=mock_status)
         mock_status.update.assert_called()

@@ -1,13 +1,14 @@
 """
 Тесты для dnsight/core/utils.py
 """
+
 import sys
 from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from dnsight.core.utils import random_ua, random_sleep, USER_AGENTS
+from dnsight.core.utils import USER_AGENTS, random_sleep, random_ua
 
 
 class TestRandomUa:

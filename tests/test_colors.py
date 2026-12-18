@@ -1,20 +1,35 @@
 """
 Тесты для dnsight/config/colors.py
 """
+
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from dnsight.config.colors import (
-    COLOR_BACKGROUND, COLOR_SURFACE, COLOR_SURFACE_ELEVATED, COLOR_SURFACE_HOVER,
-    COLOR_TEXT_PRIMARY, COLOR_TEXT_SECONDARY, COLOR_TEXT_DISABLED,
-    COLOR_ACCENT_PRIMARY, COLOR_ACCENT_PRIMARY_DIM, COLOR_ACCENT_SECONDARY,
-    COLOR_ACCENT_SUCCESS, COLOR_ACCENT_WARNING, COLOR_ACCENT_ERROR,
-    COLOR_BORDER, COLOR_BORDER_FOCUS, COLOR_DIVIDER,
-    COLOR_HOVER_OVERLAY, COLOR_ACTIVE_OVERLAY,
-    COLOR_SHADOW, COLOR_SHADOW_LIFT,
-    get_color_hex, get_accent_rgba
+    COLOR_ACCENT_ERROR,
+    COLOR_ACCENT_PRIMARY,
+    COLOR_ACCENT_PRIMARY_DIM,
+    COLOR_ACCENT_SECONDARY,
+    COLOR_ACCENT_SUCCESS,
+    COLOR_ACCENT_WARNING,
+    COLOR_ACTIVE_OVERLAY,
+    COLOR_BACKGROUND,
+    COLOR_BORDER,
+    COLOR_BORDER_FOCUS,
+    COLOR_DIVIDER,
+    COLOR_HOVER_OVERLAY,
+    COLOR_SHADOW,
+    COLOR_SHADOW_LIFT,
+    COLOR_SURFACE,
+    COLOR_SURFACE_ELEVATED,
+    COLOR_SURFACE_HOVER,
+    COLOR_TEXT_DISABLED,
+    COLOR_TEXT_PRIMARY,
+    COLOR_TEXT_SECONDARY,
+    get_accent_rgba,
+    get_color_hex,
 )
 
 
@@ -24,11 +39,22 @@ class TestColorConstants:
     def test_colors_are_hex_strings(self):
         """Все цветовые константы являются строками в формате hex."""
         colors = [
-            COLOR_BACKGROUND, COLOR_SURFACE, COLOR_SURFACE_ELEVATED, COLOR_SURFACE_HOVER,
-            COLOR_TEXT_PRIMARY, COLOR_TEXT_SECONDARY, COLOR_TEXT_DISABLED,
-            COLOR_ACCENT_PRIMARY, COLOR_ACCENT_PRIMARY_DIM, COLOR_ACCENT_SECONDARY,
-            COLOR_ACCENT_SUCCESS, COLOR_ACCENT_WARNING, COLOR_ACCENT_ERROR,
-            COLOR_BORDER, COLOR_BORDER_FOCUS, COLOR_DIVIDER,
+            COLOR_BACKGROUND,
+            COLOR_SURFACE,
+            COLOR_SURFACE_ELEVATED,
+            COLOR_SURFACE_HOVER,
+            COLOR_TEXT_PRIMARY,
+            COLOR_TEXT_SECONDARY,
+            COLOR_TEXT_DISABLED,
+            COLOR_ACCENT_PRIMARY,
+            COLOR_ACCENT_PRIMARY_DIM,
+            COLOR_ACCENT_SECONDARY,
+            COLOR_ACCENT_SUCCESS,
+            COLOR_ACCENT_WARNING,
+            COLOR_ACCENT_ERROR,
+            COLOR_BORDER,
+            COLOR_BORDER_FOCUS,
+            COLOR_DIVIDER,
         ]
         for color in colors:
             assert isinstance(color, str)

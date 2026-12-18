@@ -1,11 +1,14 @@
 # cpu.py
 import re
-from typing import Optional
+
 from sqlalchemy.orm import Session
+
+from dashboard.utils import get_last_benefit, get_last_score
+from dnsight.config.attributes import ATTR_CPU_PCIE, ATTR_CPU_TDP, ATTR_SOCKET
+from dnsight.core.models import AttributeValue, Product
+
 from .base import BaseComponent
-from dnsight.core.models import Product, AttributeValue
-from dashboard.utils import get_last_score, get_last_benefit
-from dnsight.config.attributes import ATTR_SOCKET, ATTR_CPU_PCIE, ATTR_CPU_TDP
+
 # ATTR_SOCKET используется для получения сокета процессора
 
 
@@ -38,14 +41,16 @@ class CPUComponent(BaseComponent):
         Returns:
             Словарь с именами и значениями атрибутов.
         """
-        attrs = self.db.query(AttributeValue).filter_by(product_id=self._product.id).all()
+        attrs = (
+            self.db.query(AttributeValue).filter_by(product_id=self._product.id).all()
+        )
         result = {}
         for av in attrs:
             if av.attribute is not None:
                 result[av.attribute.name] = av.raw_value
         return result
 
-    def get_score(self) -> Optional[float]:
+    def get_score(self) -> float | None:
         """Возвращает последний скор производительности процессора."""
         return get_last_score(self.db, self.model_id)
 
@@ -63,7 +68,7 @@ class CPUComponent(BaseComponent):
         raw = self._attrs.get(ATTR_CPU_PCIE, "")
         if not raw:
             return 0.0
-        match = re.search(r'(\d+\.?\d*)', raw)
+        match = re.search(r"(\d+\.?\d*)", raw)
         return float(match.group(1)) if match else 0.0
 
     def get_tdp(self) -> int:
@@ -71,7 +76,7 @@ class CPUComponent(BaseComponent):
         raw = self._attrs.get(ATTR_CPU_TDP, "")
         if not raw:
             return 0
-        match = re.search(r'\d+', raw)
+        match = re.search(r"\d+", raw)
         return int(match.group()) if match else 0
 
     def get_memory_type(self) -> str:
