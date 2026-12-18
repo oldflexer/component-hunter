@@ -253,9 +253,9 @@ class DNSParser:
                         # Валидация URL: должен иметь схему и домен
                         if image_url:
                             parsed = urlparse(image_url)
-                        if not parsed.scheme or not parsed.netloc:
-                            self.logger.warning(f"Некорректный URL изображения для {name}: {image_url}")
-                            image_url = None
+                            if not parsed.scheme or not parsed.netloc:
+                                self.logger.warning(f"Некорректный URL изображения для {name}: {image_url}")
+                                image_url = None
 
                 products.append({
                     'name': name,

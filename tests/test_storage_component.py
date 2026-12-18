@@ -92,6 +92,13 @@ class TestStorageComponent:
         capacity = component.get_capacity()
         assert capacity == 0
 
+    def test_get_capacity_no_match(self):
+        """get_capacity возвращает 0 если нет совпадения regex."""
+        component = StorageComponent(self.db, self.model_id, self.name)
+        component._attrs = {"Ёмкость": "invalid"}
+        capacity = component.get_capacity()
+        assert capacity == 0
+
     def test_get_interface(self):
         """Возвращает интерфейс накопителя."""
         component = StorageComponent(self.db, self.model_id, self.name)
@@ -113,12 +120,54 @@ class TestStorageComponent:
         speed = component.get_read_speed()
         assert speed == 3500
 
+    def test_get_read_speed_empty(self):
+        """get_read_speed возвращает 0 если raw пустой."""
+        component = StorageComponent(self.db, self.model_id, self.name)
+        component._attrs = {"Максимальная скорость последовательного чтения": ""}
+        speed = component.get_read_speed()
+        assert speed == 0
+
+    def test_get_read_speed_no_match(self):
+        """get_read_speed возвращает 0 если нет совпадения regex."""
+        component = StorageComponent(self.db, self.model_id, self.name)
+        component._attrs = {"Максимальная скорость последовательного чтения": "invalid"}
+        speed = component.get_read_speed()
+        assert speed == 0
+
+    def test_get_read_speed_gb_unit(self):
+        """get_read_speed конвертирует ГБ в МБ."""
+        component = StorageComponent(self.db, self.model_id, self.name)
+        component._attrs = {"Максимальная скорость последовательного чтения": "2 ГБ/с"}
+        speed = component.get_read_speed()
+        assert speed == 2000  # 2 * 1000
+
     def test_get_write_speed(self):
         """Возвращает скорость записи в МБ/с."""
         component = StorageComponent(self.db, self.model_id, self.name)
         component._attrs = {"Максимальная скорость последовательной записи": "3000 МБ/с"}
         speed = component.get_write_speed()
         assert speed == 3000
+
+    def test_get_write_speed_empty(self):
+        """get_write_speed возвращает 0 если raw пустой."""
+        component = StorageComponent(self.db, self.model_id, self.name)
+        component._attrs = {"Максимальная скорость последовательной записи": ""}
+        speed = component.get_write_speed()
+        assert speed == 0
+
+    def test_get_write_speed_no_match(self):
+        """get_write_speed возвращает 0 если нет совпадения regex."""
+        component = StorageComponent(self.db, self.model_id, self.name)
+        component._attrs = {"Максимальная скорость последовательной записи": "invalid"}
+        speed = component.get_write_speed()
+        assert speed == 0
+
+    def test_get_write_speed_gb_unit(self):
+        """get_write_speed конвертирует ГБ в МБ."""
+        component = StorageComponent(self.db, self.model_id, self.name)
+        component._attrs = {"Максимальная скорость последовательной записи": "3 ГБ/с"}
+        speed = component.get_write_speed()
+        assert speed == 3000  # 3 * 1000
 
     def test_get_tbw(self):
         """Возвращает ресурс записи в ТБ."""
@@ -127,11 +176,39 @@ class TestStorageComponent:
         tbw = component.get_tbw()
         assert tbw == 600
 
+    def test_get_tbw_empty(self):
+        """get_tbw возвращает 0 если raw пустой."""
+        component = StorageComponent(self.db, self.model_id, self.name)
+        component._attrs = {"Максимальный ресурс записи (TBW)": ""}
+        tbw = component.get_tbw()
+        assert tbw == 0
+
+    def test_get_tbw_no_match(self):
+        """get_tbw возвращает 0 если нет совпадения regex."""
+        component = StorageComponent(self.db, self.model_id, self.name)
+        component._attrs = {"Максимальный ресурс записи (TBW)": "invalid"}
+        tbw = component.get_tbw()
+        assert tbw == 0
+
+    def test_get_tbw_pb_unit(self):
+        """get_tbw конвертирует PB в ТБ."""
+        component = StorageComponent(self.db, self.model_id, self.name)
+        component._attrs = {"Максимальный ресурс записи (TBW)": "2 PB"}
+        tbw = component.get_tbw()
+        assert tbw == 2000  # 2 * 1000
+
     def test_get_dwpd(self):
         """Возвращает DWPD."""
         component = StorageComponent(self.db, self.model_id, self.name, attrs={"DWPD": "1.5"})
         dwpd = component.get_dwpd()
         assert dwpd == 1.5
+
+    def test_get_dwpd_empty(self):
+        """get_dwpd возвращает 0.0 если raw пустой."""
+        component = StorageComponent(self.db, self.model_id, self.name)
+        component._attrs = {"DWPD": ""}
+        dwpd = component.get_dwpd()
+        assert dwpd == 0.0
 
     def test_get_warranty(self):
         """Возвращает гарантию."""
@@ -144,3 +221,21 @@ class TestStorageComponent:
         component = StorageComponent(self.db, self.model_id, self.name, attrs={"Гарантия": ""})
         warranty = component.get_warranty()
         assert warranty == ""
+
+    def test_load_attrs_no_product(self):
+        """_load_attrs возвращает пустой dict если нет продукта."""
+        component = StorageComponent(self.db, self.model_id, self.name)
+        component._product = None
+        attrs = component._load_attrs()
+        assert attrs == {}
+
+    def test_load_attrs_skips_none_attribute(self):
+        """_load_attrs пропускает атрибуты с None attribute."""
+        component = StorageComponent(self.db, self.model_id, self.name)
+        component._product = self.mock_product
+        mock_av = MagicMock()
+        mock_av.attribute = None
+        mock_av.raw_value = "test"
+        self.db.query.return_value.filter_by.return_value.all.return_value = [mock_av]
+        attrs = component._load_attrs()
+        assert attrs == {}
