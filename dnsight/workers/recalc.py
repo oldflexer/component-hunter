@@ -1,17 +1,22 @@
-from ..core.database import get_db
-from ..core.models import ProductType, Product, Model, ModelScore, AttributeValue
-from ..core.logging import get_logger
-from ..workers.saver import (
-    calculate_motherboard_score, calculate_ram_score,
-    calculate_psu_score, calculate_storage_score,
-    calculate_case_score, calculate_cooler_score
-)
+import time
+from datetime import UTC, datetime, timedelta
+
 from ..calculators.benefit import update_benefit_for_product
 from ..config.settings import PSU_POWER_DEFAULT_TARGET
-from datetime import datetime, timezone, timedelta
-import time
+from ..core.database import get_db
+from ..core.logging import get_logger
+from ..core.models import AttributeValue, Model, ModelScore, Product, ProductType
+from ..workers.saver import (
+    calculate_case_score,
+    calculate_cooler_score,
+    calculate_motherboard_score,
+    calculate_psu_score,
+    calculate_ram_score,
+    calculate_storage_score,
+)
 
-logger = get_logger("recalc", "logs/recalc.log", mode='a')
+logger = get_logger("recalc", "logs/recalc.log", mode="a")
+
 
 def recalculate_scores(db, status=None, progress_bar=None, text_callback=None):
     """Пересчитать скоры для всех моделей компонентов.
@@ -76,52 +81,65 @@ def recalculate_scores(db, status=None, progress_bar=None, text_callback=None):
                 # Получаем характеристики продукта
                 attrs = db.query(AttributeValue).filter_by(product_id=product.id).all()
                 specs = {av.attribute.name: av.raw_value for av in attrs}
-                
+
                 # Для PSU вычисляем target_watt на основе TDP CPU и GPU
                 if type_name == "PSU":
-                    # Получаем TDP CPU и GPU из БД для расчёта target_watt
-                    cpu_tdp = 0
-                    gpu_tdp = 0
                     # Можно добавить логику получения TDP из БД, пока используем дефолт
                     target_watt = PSU_POWER_DEFAULT_TARGET  # дефолт, можно улучшить
                     score = calc_func(specs, target_watt=target_watt)
                 else:
                     score = calc_func(specs)
-                
+
                 if score is None:
                     continue
 
                 # Удаляем старые скоры этого источника
                 source = f"dns_{type_name.lower()}_formula"
-                db.query(ModelScore).filter_by(model_id=model.id, source=source).delete()
+                db.query(ModelScore).filter_by(
+                    model_id=model.id, source=source
+                ).delete()
                 # Добавляем новый скор
                 new_score = ModelScore(
                     model_id=model.id,
                     score=score,
                     source=source,
-                    updated_at=datetime.now(timezone.utc)
+                    updated_at=datetime.now(UTC),
                 )
                 db.add(new_score)
                 updated += 1
 
                 # Пересчитываем Benefit для всех продуктов этой модели
-                products_for_model = db.query(Product).filter_by(model_id=model.id).all()
+                products_for_model = (
+                    db.query(Product).filter_by(model_id=model.id).all()
+                )
                 for prod_model in products_for_model:
                     update_benefit_for_product(prod_model, db)
 
                 # Обновление прогресса (каждые 5 моделей или последняя)
                 total_models_processed += 1
                 if progress_bar and (idx_model % 5 == 0 or idx_model == len(models)):
-                    progress = total_models_processed / total_models if total_models > 0 else 0
+                    progress = (
+                        total_models_processed / total_models if total_models > 0 else 0
+                    )
                     progress = min(progress, 1.0)
                     elapsed = time.time() - start_time
-                    avg_time = elapsed / total_models_processed if total_models_processed > 0 else 0
+                    avg_time = (
+                        elapsed / total_models_processed
+                        if total_models_processed > 0
+                        else 0
+                    )
                     remaining = total_models - total_models_processed
                     eta_seconds = avg_time * remaining
-                    eta_str = str(timedelta(seconds=int(eta_seconds))) if eta_seconds > 0 else "< 1 сек"
+                    eta_str = (
+                        str(timedelta(seconds=int(eta_seconds)))
+                        if eta_seconds > 0
+                        else "< 1 сек"
+                    )
                     progress_bar.progress(progress)
                     if text_callback:
-                        text_callback(f"{type_name}: {total_models_processed}/{total_models}, ETA: {eta_str}")
+                        text_callback(
+                            f"{type_name}: {total_models_processed}/{total_models}, ETA: {eta_str}"
+                        )
 
             db.commit()
             logger.info(f"Обновлено {updated} скоров для {type_name}")
@@ -139,6 +157,7 @@ def recalculate_scores(db, status=None, progress_bar=None, text_callback=None):
             status.update(label=f"❌ Ошибка: {e}", state="error")
         db.rollback()
         raise
+
 
 if __name__ == "__main__":
     recalculate_scores(db=get_db())

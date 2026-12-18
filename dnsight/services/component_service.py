@@ -1,19 +1,29 @@
 # component_service.py
-from typing import List, Optional, Dict
-from sqlalchemy.orm import Session
 from datetime import datetime, timedelta
-from dnsight.core.models import ProductType, Model, Product, Attribute, AttributeValue, ModelScore
+
+from sqlalchemy.orm import Session
+
+from dashboard.utils import (
+    get_last_price,
+    get_last_score,
+)
+from dnsight.components.case import CaseComponent
+from dnsight.components.cooler import CoolerComponent
 from dnsight.components.cpu import CPUComponent
 from dnsight.components.gpu import GPUComponent
 from dnsight.components.motherboard import MotherboardComponent
-from dnsight.components.case import CaseComponent
-from dnsight.components.cooler import CoolerComponent
-from dnsight.components.ram import RAMComponent
 from dnsight.components.psu import PSUComponent
+from dnsight.components.ram import RAMComponent
 from dnsight.components.storage import StorageComponent
-from dnsight.config.settings import ComponentType, COMPONENT_PRICE_MAX_AGE_DAYS
 from dnsight.config.attributes import ATTR_MODEL
-from dashboard.utils import get_last_score, get_last_benefit, get_delta_ratio, get_last_price
+from dnsight.config.settings import COMPONENT_PRICE_MAX_AGE_DAYS, ComponentType
+from dnsight.core.models import (
+    AttributeValue,
+    Model,
+    ModelScore,
+    Product,
+    ProductType,
+)
 
 
 class ComponentService:
@@ -27,7 +37,7 @@ class ComponentService:
         """
         self.db = db
 
-    def get_type_id(self, type_name: ComponentType) -> Optional[int]:
+    def get_type_id(self, type_name: ComponentType) -> int | None:
         """Получить ID типа продукта по имени типа.
 
         Args:
@@ -39,7 +49,7 @@ class ComponentService:
         pt = self.db.query(ProductType).filter_by(name=type_name.value).first()
         return pt.id if pt else None
 
-    def get_models_by_type(self, type_name: ComponentType) -> List[Model]:
+    def get_models_by_type(self, type_name: ComponentType) -> list[Model]:
         """Получить все модели заданного типа компонента.
 
         Args:
@@ -53,7 +63,7 @@ class ComponentService:
             return []
         return self.db.query(Model).filter_by(type_id=type_id).all()
 
-    def get_products_by_type(self, type_name: ComponentType) -> List[Product]:
+    def get_products_by_type(self, type_name: ComponentType) -> list[Product]:
         """Получить все продукты заданного типа компонента.
 
         Args:
@@ -67,7 +77,7 @@ class ComponentService:
             return []
         return self.db.query(Product).filter_by(type_id=type_id).all()
 
-    def _get_latest_scores_for_models(self, model_ids: List[int]) -> Dict[int, float]:
+    def _get_latest_scores_for_models(self, model_ids: list[int]) -> dict[int, float]:
         """Получить последний скор для каждой модели одним запросом.
 
         Args:
@@ -78,7 +88,9 @@ class ComponentService:
         """
         if not model_ids:
             return {}
-        scores_query = self.db.query(ModelScore).filter(ModelScore.model_id.in_(model_ids)).all()
+        scores_query = (
+            self.db.query(ModelScore).filter(ModelScore.model_id.in_(model_ids)).all()
+        )
         scores_by_model = {}
         for ms in scores_query:
             if ms.model_id not in scores_by_model:
@@ -90,7 +102,9 @@ class ComponentService:
         # Возвращаем только значения скоров
         return {mid: ms.score for mid, ms in scores_by_model.items()}
 
-    def _get_attributes_for_products(self, product_ids: List[int]) -> Dict[int, Dict[str, str]]:
+    def _get_attributes_for_products(
+        self, product_ids: list[int]
+    ) -> dict[int, dict[str, str]]:
         """Получить все атрибуты для списка продуктов одним запросом.
 
         Args:
@@ -101,7 +115,11 @@ class ComponentService:
         """
         if not product_ids:
             return {}
-        attrs_query = self.db.query(AttributeValue).filter(AttributeValue.product_id.in_(product_ids)).all()
+        attrs_query = (
+            self.db.query(AttributeValue)
+            .filter(AttributeValue.product_id.in_(product_ids))
+            .all()
+        )
         attrs_by_product = {}
         for av in attrs_query:
             if av.attribute is not None:
@@ -110,7 +128,7 @@ class ComponentService:
                 attrs_by_product[av.product_id][av.attribute.name] = av.raw_value
         return attrs_by_product
 
-    def _get_models_by_ids(self, model_ids: List[int]) -> Dict[int, Model]:
+    def _get_models_by_ids(self, model_ids: list[int]) -> dict[int, Model]:
         """Получить модели по их ID одним запросом.
 
         Args:
@@ -124,7 +142,7 @@ class ComponentService:
         models = self.db.query(Model).filter(Model.id.in_(model_ids)).all()
         return {m.id: m for m in models}
 
-    def get_cpu_components(self) -> List[CPUComponent]:
+    def get_cpu_components(self) -> list[CPUComponent]:
         """Получить все компоненты процессоров с доступными скорами.
 
         Returns:
@@ -142,7 +160,7 @@ class ComponentService:
                 components.append(CPUComponent(self.db, model.id, model.name))
         return components
 
-    def get_gpu_components(self) -> List[GPUComponent]:
+    def get_gpu_components(self) -> list[GPUComponent]:
         """Получить все компоненты видеокарт с доступными скорами.
 
         Returns:
@@ -160,7 +178,7 @@ class ComponentService:
                 components.append(GPUComponent(self.db, model.id, model.name))
         return components
 
-    def get_mb_components(self) -> List[MotherboardComponent]:
+    def get_mb_components(self) -> list[MotherboardComponent]:
         """Получить все компоненты материнских плат с доступными скорами.
 
         Returns:
@@ -182,10 +200,19 @@ class ComponentService:
                 name = models_by_id[prod.model_id].name
             if not name:
                 name = attrs.get(ATTR_MODEL, prod.name)
-            components.append(MotherboardComponent(self.db, prod.model_id, name, product_id=prod.id, product=prod, attrs=attrs))
+            components.append(
+                MotherboardComponent(
+                    self.db,
+                    prod.model_id,
+                    name,
+                    product_id=prod.id,
+                    product=prod,
+                    attrs=attrs,
+                )
+            )
         return components
 
-    def get_case_components(self) -> List[CaseComponent]:
+    def get_case_components(self) -> list[CaseComponent]:
         """Получить все компоненты корпусов с доступными скорами.
 
         Returns:
@@ -210,10 +237,19 @@ class ComponentService:
                     name = models_by_id[prod.model_id].name
                 if not name:
                     name = attrs.get(ATTR_MODEL, prod.name)
-                components.append(CaseComponent(self.db, prod.model_id, name, product_id=prod.id, product=prod, attrs=attrs))
+                components.append(
+                    CaseComponent(
+                        self.db,
+                        prod.model_id,
+                        name,
+                        product_id=prod.id,
+                        product=prod,
+                        attrs=attrs,
+                    )
+                )
         return components
 
-    def get_ram_components(self) -> List[RAMComponent]:
+    def get_ram_components(self) -> list[RAMComponent]:
         """Получить все компоненты оперативной памяти с доступными скорами.
 
         Returns:
@@ -231,7 +267,7 @@ class ComponentService:
                 components.append(RAMComponent(self.db, model.id, model.name))
         return components
 
-    def get_psu_components(self) -> List[PSUComponent]:
+    def get_psu_components(self) -> list[PSUComponent]:
         """Получить все компоненты блоков питания с доступными скорами.
 
         Returns:
@@ -249,7 +285,7 @@ class ComponentService:
                 components.append(PSUComponent(self.db, model.id, model.name))
         return components
 
-    def get_storage_components(self) -> List[StorageComponent]:
+    def get_storage_components(self) -> list[StorageComponent]:
         """Получить все компоненты накопителей с доступными скорами.
 
         Returns:
@@ -267,7 +303,7 @@ class ComponentService:
                 components.append(StorageComponent(self.db, model.id, model.name))
         return components
 
-    def get_cooler_components(self) -> List[CoolerComponent]:
+    def get_cooler_components(self) -> list[CoolerComponent]:
         """Получить все компоненты кулеров с доступными скорами.
 
         Returns:
@@ -292,7 +328,16 @@ class ComponentService:
                     name = models_by_id[prod.model_id].name
                 if not name:
                     name = attrs.get(ATTR_MODEL, prod.name)
-                components.append(CoolerComponent(self.db, prod.model_id, name, product_id=prod.id, product=prod, attrs=attrs))
+                components.append(
+                    CoolerComponent(
+                        self.db,
+                        prod.model_id,
+                        name,
+                        product_id=prod.id,
+                        product=prod,
+                        attrs=attrs,
+                    )
+                )
         return components
 
     def get_product_component(self, product: Product):
@@ -307,16 +352,21 @@ class ComponentService:
         type_id = product.type_id
         if not type_id:
             return None
-        
+
         type_obj = self.db.query(ProductType).filter_by(id=type_id).first()
         if not type_obj:
             return None
-        
+
         type_name = type_obj.name
-        
+
         # Для типов с model_id - получаем модель напрямую
-        if type_name in [ComponentType.CPU, ComponentType.GPU, ComponentType.RAM, 
-                          ComponentType.PSU, ComponentType.STORAGE]:
+        if type_name in [
+            ComponentType.CPU,
+            ComponentType.GPU,
+            ComponentType.RAM,
+            ComponentType.PSU,
+            ComponentType.STORAGE,
+        ]:
             if not product.model_id:
                 return None
             model = self.db.query(Model).filter_by(id=product.model_id).first()
@@ -325,7 +375,7 @@ class ComponentService:
             score = get_last_score(self.db, model.id)
             if score is None:
                 return None
-            
+
             if type_name == ComponentType.CPU:
                 return CPUComponent(self.db, model.id, model.name)
             elif type_name == ComponentType.GPU:
@@ -336,10 +386,20 @@ class ComponentService:
                 return PSUComponent(self.db, model.id, model.name)
             elif type_name == ComponentType.STORAGE:
                 return StorageComponent(self.db, model.id, model.name)
-        
+
         # Для типов с product_id (атрибуты в AttributeValue)
-        elif type_name in [ComponentType.MOTHERBOARD, ComponentType.CASE, ComponentType.COOLER]:
-            attrs = {av.attribute.name: av.raw_value for av in self.db.query(AttributeValue).filter_by(product_id=product.id).all() if av.attribute is not None}
+        elif type_name in [
+            ComponentType.MOTHERBOARD,
+            ComponentType.CASE,
+            ComponentType.COOLER,
+        ]:
+            attrs = {
+                av.attribute.name: av.raw_value
+                for av in self.db.query(AttributeValue)
+                .filter_by(product_id=product.id)
+                .all()
+                if av.attribute is not None
+            }
             name = None
             if product.model_id:
                 model = self.db.query(Model).filter_by(id=product.model_id).first()
@@ -347,16 +407,37 @@ class ComponentService:
                     name = model.name
             if not name:
                 name = attrs.get(ATTR_MODEL, product.name)
-            
+
             if type_name == ComponentType.MOTHERBOARD:
-                return MotherboardComponent(self.db, product.model_id, name, product_id=product.id, product=product, attrs=attrs)
+                return MotherboardComponent(
+                    self.db,
+                    product.model_id,
+                    name,
+                    product_id=product.id,
+                    product=product,
+                    attrs=attrs,
+                )
             elif type_name == ComponentType.CASE:
-                return CaseComponent(self.db, product.model_id, name, product_id=product.id, product=product, attrs=attrs)
+                return CaseComponent(
+                    self.db,
+                    product.model_id,
+                    name,
+                    product_id=product.id,
+                    product=product,
+                    attrs=attrs,
+                )
             elif type_name == ComponentType.COOLER:
-                return CoolerComponent(self.db, product.model_id, name, product_id=product.id, product=product, attrs=attrs)
-        
+                return CoolerComponent(
+                    self.db,
+                    product.model_id,
+                    name,
+                    product_id=product.id,
+                    product=product,
+                    attrs=attrs,
+                )
+
         return None
-    
+
     def get_last_price(self, product_id: int):
         """Получить последнюю цену продукта.
 
@@ -366,9 +447,8 @@ class ComponentService:
         Returns:
             Значение последней цены или None.
         """
-        from dashboard.utils import get_last_price
         return get_last_price(self.db, product_id)
-    
+
     def _has_recent_price(self, product_id: int) -> bool:
         """Проверить, есть ли у продукта цена, обновлённая не позднее COMPONENT_PRICE_MAX_AGE_DAYS дней назад.
 
@@ -378,18 +458,21 @@ class ComponentService:
         Returns:
             True, если есть недавняя цена, иначе False.
         """
-        from dashboard.utils import get_last_price
         from dnsight.core.models import PriceHistory
-        from datetime import datetime, timedelta
-        
+
         cutoff_date = datetime.now() - timedelta(days=COMPONENT_PRICE_MAX_AGE_DAYS)
-        latest_price = self.db.query(PriceHistory).filter(
-            PriceHistory.product_id == product_id,
-            PriceHistory.timestamp >= cutoff_date
-        ).order_by(PriceHistory.timestamp.desc()).first()
-        
+        latest_price = (
+            self.db.query(PriceHistory)
+            .filter(
+                PriceHistory.product_id == product_id,
+                PriceHistory.timestamp >= cutoff_date,
+            )
+            .order_by(PriceHistory.timestamp.desc())
+            .first()
+        )
+
         return latest_price is not None
-    
+
     def get_product_by_id(self, product_id: int):
         """Получить продукт по ID.
 
@@ -400,7 +483,7 @@ class ComponentService:
             Объект Product или None, если продукт не найден.
         """
         return self.db.query(Product).filter_by(id=product_id).first()
-    
+
     def get_all_components_with_products(self, component_type: ComponentType):
         """Получить список кортежей (product, component) для типа компонента.
 
@@ -414,126 +497,184 @@ class ComponentService:
             Список кортежей (Product, компонент).
         """
         # Для типов с model_id (CPU, GPU, RAM, PSU, STORAGE) - используем модели
-        if component_type in [ComponentType.CPU, ComponentType.GPU, ComponentType.RAM, 
-                              ComponentType.PSU, ComponentType.STORAGE]:
+        if component_type in [
+            ComponentType.CPU,
+            ComponentType.GPU,
+            ComponentType.RAM,
+            ComponentType.PSU,
+            ComponentType.STORAGE,
+        ]:
             models = self.get_models_by_type(component_type)
             if not models:
                 return []
-            
+
             model_ids = [m.id for m in models]
-            
+
             # Получить все продукты для этих моделей одним запросом
-            products = self.db.query(Product).filter(Product.model_id.in_(model_ids)).all()
+            products = (
+                self.db.query(Product).filter(Product.model_id.in_(model_ids)).all()
+            )
             product_by_model = {p.model_id: p for p in products}
-            
+
             # Получить все атрибуты для этих продуктов одним запросом
             product_ids = [p.id for p in products]
             if not product_ids:
                 return []
-            
-            attrs_query = self.db.query(AttributeValue).filter(AttributeValue.product_id.in_(product_ids)).all()
+
+            attrs_query = (
+                self.db.query(AttributeValue)
+                .filter(AttributeValue.product_id.in_(product_ids))
+                .all()
+            )
             attrs_by_product = {}
             for av in attrs_query:
                 if av.attribute is not None:
                     if av.product_id not in attrs_by_product:
                         attrs_by_product[av.product_id] = {}
                     attrs_by_product[av.product_id][av.attribute.name] = av.raw_value
-            
+
             # Получить все скоры для моделей одним запросом
             from dnsight.core.models import ModelScore
-            scores_query = self.db.query(ModelScore).filter(ModelScore.model_id.in_(model_ids)).all()
+
+            scores_query = (
+                self.db.query(ModelScore)
+                .filter(ModelScore.model_id.in_(model_ids))
+                .all()
+            )
             scores_by_model = {}
             for ms in scores_query:
-                if ms.model_id not in scores_by_model or ms.updated_at > scores_by_model[ms.model_id].updated_at:
+                if (
+                    ms.model_id not in scores_by_model
+                    or ms.updated_at > scores_by_model[ms.model_id].updated_at
+                ):
                     scores_by_model[ms.model_id] = ms
-            
+
             # Создать компоненты с предзагруженными атрибутами
             result = []
             for model in models:
                 product = product_by_model.get(model.id)
                 if not product:
                     continue
-                
+
                 score_obj = scores_by_model.get(model.id)
                 if not score_obj:
                     continue
-                
+
                 # Проверить, есть ли у продукта недавняя цена
                 if not self._has_recent_price(product.id):
                     continue
-                
+
                 # Проверить, что продукт активен
                 if not product.is_active:
                     continue
-                
+
                 attrs = attrs_by_product.get(product.id, {})
-                
+
                 if component_type == ComponentType.CPU:
-                    comp = CPUComponent(self.db, model.id, model.name, product=product, attrs=attrs)
+                    comp = CPUComponent(
+                        self.db, model.id, model.name, product=product, attrs=attrs
+                    )
                     result.append((product, comp))
                 elif component_type == ComponentType.GPU:
-                    comp = GPUComponent(self.db, model.id, model.name, product=product, attrs=attrs)
+                    comp = GPUComponent(
+                        self.db, model.id, model.name, product=product, attrs=attrs
+                    )
                     result.append((product, comp))
                 elif component_type == ComponentType.RAM:
-                    comp = RAMComponent(self.db, model.id, model.name, product=product, attrs=attrs)
+                    comp = RAMComponent(
+                        self.db, model.id, model.name, product=product, attrs=attrs
+                    )
                     result.append((product, comp))
                 elif component_type == ComponentType.PSU:
-                    comp = PSUComponent(self.db, model.id, model.name, product=product, attrs=attrs)
+                    comp = PSUComponent(
+                        self.db, model.id, model.name, product=product, attrs=attrs
+                    )
                     result.append((product, comp))
                 elif component_type == ComponentType.STORAGE:
-                    comp = StorageComponent(self.db, model.id, model.name, product=product, attrs=attrs)
+                    comp = StorageComponent(
+                        self.db, model.id, model.name, product=product, attrs=attrs
+                    )
                     result.append((product, comp))
-            
+
             return result
-        
+
         # Для типов с product_id (MOTHERBOARD, CASE, COOLER) - используем продукты
-        elif component_type in [ComponentType.MOTHERBOARD, ComponentType.CASE, ComponentType.COOLER]:
+        elif component_type in [
+            ComponentType.MOTHERBOARD,
+            ComponentType.CASE,
+            ComponentType.COOLER,
+        ]:
             products = self.get_products_by_type(component_type)
             if not products:
                 return []
-            
+
             product_ids = [p.id for p in products]
-            
+
             # Получить все атрибуты для этих продуктов одним запросом
-            attrs_query = self.db.query(AttributeValue).filter(AttributeValue.product_id.in_(product_ids)).all()
+            attrs_query = (
+                self.db.query(AttributeValue)
+                .filter(AttributeValue.product_id.in_(product_ids))
+                .all()
+            )
             attrs_by_product = {}
             for av in attrs_query:
                 if av.attribute is not None:
                     if av.product_id not in attrs_by_product:
                         attrs_by_product[av.product_id] = {}
                     attrs_by_product[av.product_id][av.attribute.name] = av.raw_value
-            
+
             # Получить модели для продуктов, у которых есть model_id
             model_ids = [p.model_id for p in products if p.model_id]
             models = {}
             if model_ids:
                 model_objs = self.db.query(Model).filter(Model.id.in_(model_ids)).all()
                 models = {m.id: m for m in model_objs}
-            
+
             result = []
             for product in products:
                 # Проверить, есть ли у продукта недавняя цена
                 if not self._has_recent_price(product.id):
                     continue
-                
+
                 # Проверить, что продукт активен
                 if not product.is_active:
                     continue
-                
+
                 attrs = attrs_by_product.get(product.id, {})
                 model = models.get(product.model_id) if product.model_id else None
                 name = model.name if model else attrs.get(ATTR_MODEL, product.name)
-                
+
                 if component_type == ComponentType.MOTHERBOARD:
-                    comp = MotherboardComponent(self.db, product.model_id, name, product_id=product.id, product=product, attrs=attrs)
+                    comp = MotherboardComponent(
+                        self.db,
+                        product.model_id,
+                        name,
+                        product_id=product.id,
+                        product=product,
+                        attrs=attrs,
+                    )
                     result.append((product, comp))
                 elif component_type == ComponentType.CASE:
-                    comp = CaseComponent(self.db, product.model_id, name, product_id=product.id, product=product, attrs=attrs)
+                    comp = CaseComponent(
+                        self.db,
+                        product.model_id,
+                        name,
+                        product_id=product.id,
+                        product=product,
+                        attrs=attrs,
+                    )
                     result.append((product, comp))
                 elif component_type == ComponentType.COOLER:
-                    comp = CoolerComponent(self.db, product.model_id, name, product_id=product.id, product=product, attrs=attrs)
+                    comp = CoolerComponent(
+                        self.db,
+                        product.model_id,
+                        name,
+                        product_id=product.id,
+                        product=product,
+                        attrs=attrs,
+                    )
                     result.append((product, comp))
-            
+
             return result
-        
+
         return []

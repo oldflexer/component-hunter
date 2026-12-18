@@ -1,6 +1,7 @@
 """
 Тесты для dashboard/pages/build_assistant.py
 """
+
 import sys
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -10,14 +11,14 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from dashboard.pages.build_assistant import (
     format_price,
     format_tdp,
+    render,
+    render_build_summary,
+    render_current_step_options,
+    render_selected_components,
+    render_start_screen,
     render_step_indicator,
     render_totals_bar,
-    render_selected_components,
-    render_current_step_options,
     render_violations,
-    render_build_summary,
-    render,
-    render_start_screen,
 )
 
 
@@ -52,7 +53,9 @@ class TestRenderStepIndicator:
             mock_st.columns.return_value = mock_cols
             mock_st.button.return_value = False
             render_step_indicator(mock_assistant)
-            mock_st.subheader.assert_called_with("\u042d\u0442\u0430\u043f\u044b \u0441\u0431\u043e\u0440\u043a\u0438")
+            mock_st.subheader.assert_called_with(
+                "\u042d\u0442\u0430\u043f\u044b \u0441\u0431\u043e\u0440\u043a\u0438"
+            )
         assert format_price(1000) == "1 000 \u20bd"
 
 
@@ -75,9 +78,18 @@ class TestRenderTotalsBar:
             render_totals_bar(mock_assistant, mock_service)
             assert mock_st.metric.call_count == 3
             calls = mock_st.metric.call_args_list
-            assert calls[0] == (("\u041e\u0431\u0449\u0430\u044f \u0441\u0442\u043e\u0438\u043c\u043e\u0441\u0442\u044c", "50 000 \u20bd"), {})
+            assert calls[0] == (
+                (
+                    "\u041e\u0431\u0449\u0430\u044f \u0441\u0442\u043e\u0438\u043c\u043e\u0441\u0442\u044c",
+                    "50 000 \u20bd",
+                ),
+                {},
+            )
             assert calls[1] == (("TDP системы", "450 W"), {})
-            assert calls[2] == (("\u0420\u0435\u043a\u043e\u043c. \u0411\u041f", "600 W"), {})
+            assert calls[2] == (
+                ("\u0420\u0435\u043a\u043e\u043c. \u0411\u041f", "600 W"),
+                {},
+            )
         assert format_price(1234567) == "1 234 567 \u20bd"
         assert format_price(999.4) == "999 \u20bd"
 
@@ -170,6 +182,7 @@ class TestRenderCurrentStepOptions:
     def test_render_current_step_options_no_options(self):
         """Нет доступных вариантов - показывает warning."""
         from dashboard.pages.build_assistant import BuildStep
+
         mock_assistant = MagicMock()
         mock_state = MagicMock()
         mock_state.current_step = BuildStep.CPU
@@ -204,7 +217,9 @@ class TestRenderSelectedComponentsWithData:
             mock_st.button.return_value = False
             with patch("dashboard.pages.build_assistant.RECOMMENDED_STEPS", []):
                 render_selected_components(mock_assistant, mock_service)
-                mock_st.subheader.assert_called_with("\u0412\u044b\u0431\u0440\u0430\u043d\u043d\u044b\u0435 \u043a\u043e\u043c\u043f\u043e\u043d\u0435\u043d\u0442\u044b")
+                mock_st.subheader.assert_called_with(
+                    "\u0412\u044b\u0431\u0440\u0430\u043d\u043d\u044b\u0435 \u043a\u043e\u043c\u043f\u043e\u043d\u0435\u043d\u0442\u044b"
+                )
 
     def test_format_tdp_none(self):
         """None возвращает тире."""
@@ -254,15 +269,27 @@ class TestRender:
 
         mock_session_state = MagicMock()
         mock_session_state.get.return_value = False
-        with patch("dashboard.pages.build_assistant.ComponentService", return_value=mock_service), \
-             patch("dashboard.pages.build_assistant.BuildAssistant", return_value=mock_assistant), \
-             patch("dashboard.pages.build_assistant.st") as mock_st, \
-             patch("dashboard.pages.build_assistant.render_start_screen") as mock_render_start:
+        with (
+            patch(
+                "dashboard.pages.build_assistant.ComponentService",
+                return_value=mock_service,
+            ),
+            patch(
+                "dashboard.pages.build_assistant.BuildAssistant",
+                return_value=mock_assistant,
+            ),
+            patch("dashboard.pages.build_assistant.st") as mock_st,
+            patch(
+                "dashboard.pages.build_assistant.render_start_screen"
+            ) as mock_render_start,
+        ):
             mock_st.session_state = mock_session_state
             mock_st.button.return_value = False
             mock_st.selectbox.return_value = "\u0422\u0435\u0441\u0442 (0 \u0432\u0430\u0440\u0438\u0430\u043d\u0442\u043e\u0432)"
             render(mock_db)
-            mock_st.title.assert_called_with("\u0410\u0441\u0441\u0438\u0441\u0442\u0435\u043d\u0442 \u043f\u043e\u0434\u0431\u043e\u0440\u0430 \u041f\u041a")
+            mock_st.title.assert_called_with(
+                "\u0410\u0441\u0441\u0438\u0441\u0442\u0435\u043d\u0442 \u043f\u043e\u0434\u0431\u043e\u0440\u0430 \u041f\u041a"
+            )
             mock_render_start.assert_called_once()
         assert format_tdp(None) == "\u2014"
 
@@ -290,14 +317,20 @@ class TestRenderSelectedComponentsWithSpecs:
         mock_component.get_benefit.return_value = 0.5
         mock_service.get_product_component.return_value = mock_component
 
-        with patch("dashboard.pages.build_assistant.st") as mock_st, \
-             patch("dashboard.pages.build_assistant.get_last_price", return_value=50000.0), \
-             patch("dashboard.pages.build_assistant.safe_image"), \
-             patch("dashboard.pages.build_assistant.RECOMMENDED_STEPS", []):
+        with (
+            patch("dashboard.pages.build_assistant.st") as mock_st,
+            patch(
+                "dashboard.pages.build_assistant.get_last_price", return_value=50000.0
+            ),
+            patch("dashboard.pages.build_assistant.safe_image"),
+            patch("dashboard.pages.build_assistant.RECOMMENDED_STEPS", []),
+        ):
             mock_st.columns.return_value = [MagicMock(), MagicMock()]
             mock_st.button.return_value = False
             render_selected_components(mock_assistant, mock_service)
-            mock_st.subheader.assert_called_with("\u0412\u044b\u0431\u0440\u0430\u043d\u043d\u044b\u0435 \u043a\u043e\u043c\u043f\u043e\u043d\u0435\u043d\u0442\u044b")
+            mock_st.subheader.assert_called_with(
+                "\u0412\u044b\u0431\u0440\u0430\u043d\u043d\u044b\u0435 \u043a\u043e\u043c\u043f\u043e\u043d\u0435\u043d\u0442\u044b"
+            )
 
 
 class TestRenderCurrentStepOptionsWithData:
@@ -306,6 +339,7 @@ class TestRenderCurrentStepOptionsWithData:
     def test_render_current_step_options_with_options(self):
         """Отображает варианты компонентов для текущего шага."""
         from dashboard.pages.build_assistant import BuildStep
+
         mock_assistant = MagicMock()
         mock_state = MagicMock()
         mock_state.current_step = BuildStep.CPU
@@ -332,13 +366,19 @@ class TestRenderCurrentStepOptionsWithData:
         mock_service = MagicMock()
         mock_service.get_product_component.return_value = None
 
-        with patch("dashboard.pages.build_assistant.st") as mock_st, \
-             patch("dashboard.pages.build_assistant.get_last_price", return_value=50000.0):
+        with (
+            patch("dashboard.pages.build_assistant.st") as mock_st,
+            patch(
+                "dashboard.pages.build_assistant.get_last_price", return_value=50000.0
+            ),
+        ):
             mock_st.columns.return_value = [MagicMock() for _ in range(4)]
             mock_st.button.return_value = False
             mock_st.warning.return_value = None
             render_current_step_options(mock_assistant, mock_service)
-            mock_st.subheader.assert_called_with("\u0428\u0430\u0433: \u041f\u0440\u043e\u0446\u0435\u0441\u0441\u043e\u0440")
+            mock_st.subheader.assert_called_with(
+                "\u0428\u0430\u0433: \u041f\u0440\u043e\u0446\u0435\u0441\u0441\u043e\u0440"
+            )
 
 
 class TestRenderViolationsWithWarnings:
@@ -406,8 +446,10 @@ class TestRenderBuildSummaryWithDataFrame:
         }
         mock_service = MagicMock()
 
-        with patch("dashboard.pages.build_assistant.st") as mock_st, \
-             patch("dashboard.pages.build_assistant.pd") as mock_pd:
+        with (
+            patch("dashboard.pages.build_assistant.st") as mock_st,
+            patch("dashboard.pages.build_assistant.pd") as mock_pd,
+        ):
             mock_df = MagicMock()
             mock_pd.DataFrame.return_value = mock_df
 
@@ -434,6 +476,7 @@ class TestRenderFullFlow:
     def test_render_with_build_started(self):
         """Render показывает основной интерфейс когда сборка начата."""
         from dashboard.pages.build_assistant import BuildStep
+
         mock_db = MagicMock()
         mock_service = MagicMock()
         mock_assistant = MagicMock()
@@ -457,13 +500,25 @@ class TestRenderFullFlow:
         mock_session_state.__getitem__ = lambda self, key: MagicMock()
         mock_session_state.__setitem__ = lambda self, key, val: None
 
-        with patch("dashboard.pages.build_assistant.ComponentService", return_value=mock_service), \
-             patch("dashboard.pages.build_assistant.BuildAssistant", return_value=mock_assistant), \
-             patch("dashboard.pages.build_assistant.st") as mock_st, \
-             patch("dashboard.pages.build_assistant.render_start_screen"):
+        with (
+            patch(
+                "dashboard.pages.build_assistant.ComponentService",
+                return_value=mock_service,
+            ),
+            patch(
+                "dashboard.pages.build_assistant.BuildAssistant",
+                return_value=mock_assistant,
+            ),
+            patch("dashboard.pages.build_assistant.st") as mock_st,
+            patch("dashboard.pages.build_assistant.render_start_screen"),
+        ):
             mock_st.session_state = mock_session_state
             mock_st.button.return_value = False
-            mock_st.columns.side_effect = lambda n: [MagicMock() for _ in range(n if isinstance(n, int) else len(n))]
+            mock_st.columns.side_effect = lambda n: [
+                MagicMock() for _ in range(n if isinstance(n, int) else len(n))
+            ]
             mock_st.selectbox.return_value = "\u0422\u0435\u0441\u0442 (0 \u0432\u0430\u0440\u0438\u0430\u043d\u0442\u043e\u0432)"
             render(mock_db)
-            mock_st.title.assert_called_with("\u0410\u0441\u0441\u0438\u0441\u0442\u0435\u043d\u0442 \u043f\u043e\u0434\u0431\u043e\u0440\u0430 \u041f\u041a")
+            mock_st.title.assert_called_with(
+                "\u0410\u0441\u0441\u0438\u0441\u0442\u0435\u043d\u0442 \u043f\u043e\u0434\u0431\u043e\u0440\u0430 \u041f\u041a"
+            )

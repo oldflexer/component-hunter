@@ -1,8 +1,8 @@
 """Тесты для парсеров: ленивая инициализация ChromeDriver и устойчивость к отсутствию Chrome."""
 
-import sys
 import os
-from unittest.mock import patch, MagicMock
+import sys
+from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -29,10 +29,14 @@ class TestDNSParserDriver:
         """Если Chrome доступен, ensure_driver() создаёт и кэширует драйвер."""
         parser = DNSParser()
         fake_driver = MagicMock()
-        with patch("dnsight.parsers.dns.is_chrome_installed", return_value=True), \
-             patch("dnsight.parsers.dns.detect_chrome_version", return_value=120), \
-             patch("dnsight.parsers.dns.uc.Chrome", return_value=fake_driver) as mock_chrome, \
-             patch("dnsight.parsers.dns.WebDriverWait") as mock_wait:
+        with (
+            patch("dnsight.parsers.dns.is_chrome_installed", return_value=True),
+            patch("dnsight.parsers.dns.detect_chrome_version", return_value=120),
+            patch(
+                "dnsight.parsers.dns.uc.Chrome", return_value=fake_driver
+            ) as mock_chrome,
+            patch("dnsight.parsers.dns.WebDriverWait") as mock_wait,
+        ):
             mock_wait.return_value.until.return_value = True
             driver = parser.ensure_driver()
             assert driver is fake_driver
@@ -45,9 +49,11 @@ class TestDNSParserDriver:
     def test_ensure_driver_returns_none_on_init_failure(self):
         """Если ChromeDriver не удалось создать, ensure_driver() возвращает None."""
         parser = DNSParser()
-        with patch("dnsight.parsers.dns.is_chrome_installed", return_value=True), \
-             patch("dnsight.parsers.dns.detect_chrome_version", return_value=120), \
-             patch("dnsight.parsers.dns.uc.Chrome", side_effect=Exception("boom")):
+        with (
+            patch("dnsight.parsers.dns.is_chrome_installed", return_value=True),
+            patch("dnsight.parsers.dns.detect_chrome_version", return_value=120),
+            patch("dnsight.parsers.dns.uc.Chrome", side_effect=Exception("boom")),
+        ):
             assert parser.ensure_driver() is None
         assert parser.driver is None
 
@@ -68,10 +74,14 @@ class TestPassMarkParserDriver:
     def test_ensure_driver_creates_driver_when_chrome_available(self):
         parser = PassMarkParser()
         fake_driver = MagicMock()
-        with patch("dnsight.parsers.passmark.is_chrome_installed", return_value=True), \
-             patch("dnsight.parsers.passmark.detect_chrome_version", return_value=120), \
-             patch("dnsight.parsers.passmark.uc.Chrome", return_value=fake_driver) as mock_chrome, \
-             patch("dnsight.parsers.passmark.WebDriverWait") as mock_wait:
+        with (
+            patch("dnsight.parsers.passmark.is_chrome_installed", return_value=True),
+            patch("dnsight.parsers.passmark.detect_chrome_version", return_value=120),
+            patch(
+                "dnsight.parsers.passmark.uc.Chrome", return_value=fake_driver
+            ) as mock_chrome,
+            patch("dnsight.parsers.passmark.WebDriverWait") as mock_wait,
+        ):
             mock_wait.return_value.until.return_value = True
             driver = parser.ensure_driver()
             assert driver is fake_driver
@@ -82,9 +92,11 @@ class TestPassMarkParserDriver:
 
     def test_ensure_driver_returns_none_on_init_failure(self):
         parser = PassMarkParser()
-        with patch("dnsight.parsers.passmark.is_chrome_installed", return_value=True), \
-             patch("dnsight.parsers.passmark.detect_chrome_version", return_value=120), \
-             patch("dnsight.parsers.passmark.uc.Chrome", side_effect=Exception("boom")):
+        with (
+            patch("dnsight.parsers.passmark.is_chrome_installed", return_value=True),
+            patch("dnsight.parsers.passmark.detect_chrome_version", return_value=120),
+            patch("dnsight.parsers.passmark.uc.Chrome", side_effect=Exception("boom")),
+        ):
             assert parser.ensure_driver() is None
         assert parser.driver is None
 
@@ -94,12 +106,14 @@ class TestSQLiteBusyTimeout:
 
     def test_busy_timeout_pragma_is_set(self):
         from dnsight.core.database import engine
+
         with engine.connect() as conn:
             result = conn.exec_driver_sql("PRAGMA busy_timeout").scalar()
             assert result == 30000
 
     def test_foreign_keys_pragma_is_set(self):
         from dnsight.core.database import engine
+
         with engine.connect() as conn:
             result = conn.exec_driver_sql("PRAGMA foreign_keys").scalar()
             assert result == 1
@@ -110,22 +124,27 @@ class TestParseIdInput:
 
     def test_single_ids(self):
         from dashboard.pages.tables import parse_id_input
+
         assert parse_id_input("1,3,5") == [1, 3, 5]
 
     def test_range(self):
         from dashboard.pages.tables import parse_id_input
+
         assert parse_id_input("1-5") == [1, 2, 3, 4, 5]
 
     def test_mixed(self):
         from dashboard.pages.tables import parse_id_input
+
         assert parse_id_input("1,3-5,7") == [1, 3, 4, 5, 7]
 
     def test_spaces_and_duplicates(self):
         from dashboard.pages.tables import parse_id_input
+
         assert parse_id_input(" 1 , 3 - 5 , 3 ") == [1, 3, 4, 5]
 
     def test_invalid_input(self):
         from dashboard.pages.tables import parse_id_input
+
         assert parse_id_input("abc") == []
         assert parse_id_input("") == []
 
@@ -136,25 +155,27 @@ class TestSafeGet:
     def test_safe_get_success(self):
         parser = DNSParser()
         parser.driver = MagicMock()
-        assert parser.safe_get('http://example.com') is True
-        parser.driver.get.assert_called_once_with('http://example.com')
+        assert parser.safe_get("http://example.com") is True
+        parser.driver.get.assert_called_once_with("http://example.com")
 
     def test_safe_get_retries_then_fails(self):
         from selenium.common.exceptions import TimeoutException
+
         parser = DNSParser()
         parser.driver = MagicMock()
-        parser.driver.get.side_effect = TimeoutException('timeout')
-        with patch('dnsight.parsers.dns.time.sleep'):
-            assert parser.safe_get('http://example.com', max_attempts=3) is False
+        parser.driver.get.side_effect = TimeoutException("timeout")
+        with patch("dnsight.parsers.dns.time.sleep"):
+            assert parser.safe_get("http://example.com", max_attempts=3) is False
         assert parser.driver.get.call_count == 3
 
     def test_safe_get_retries_then_succeeds(self):
         from selenium.common.exceptions import TimeoutException
+
         parser = DNSParser()
         parser.driver = MagicMock()
-        parser.driver.get.side_effect = [TimeoutException('t'), None]
-        with patch('dnsight.parsers.dns.time.sleep'):
-            assert parser.safe_get('http://example.com', max_attempts=3) is True
+        parser.driver.get.side_effect = [TimeoutException("t"), None]
+        with patch("dnsight.parsers.dns.time.sleep"):
+            assert parser.safe_get("http://example.com", max_attempts=3) is True
         assert parser.driver.get.call_count == 2
 
 
@@ -163,15 +184,18 @@ class TestParseCategory:
 
     def test_unknown_category_raises(self):
         import pytest
+
         parser = DNSParser()
         with pytest.raises(ValueError):
-            parser.parse_category('no_such_category')
+            parser.parse_category("no_such_category")
 
     def test_returns_empty_when_driver_unavailable(self):
         parser = DNSParser()
-        with patch.object(parser, '_get_driver', return_value=None), \
-             patch('dnsight.parsers.dns.time.sleep'):
-            assert parser.parse_category('cpu') == []
+        with (
+            patch.object(parser, "_get_driver", return_value=None),
+            patch("dnsight.parsers.dns.time.sleep"),
+        ):
+            assert parser.parse_category("cpu") == []
 
     def test_parses_products_from_page(self):
         parser = DNSParser()
@@ -180,28 +204,30 @@ class TestParseCategory:
             '<div class="catalog-product">'
             '<a class="catalog-product__name" href="/product/123/">Test CPU 1</a>'
             '<div class="product-buy__price_active">12 345 ₽</div>'
-            '</div>'
+            "</div>"
             '<div class="catalog-product">'
             '<a class="catalog-product__name" href="/product/456/">Test CPU 2</a>'
             '<div class="product-buy__price">67 890 ₽</div>'
-            '</div>'
+            "</div>"
         )
         fake_driver.execute_script.return_value = 1000
-        with patch.object(parser, '_get_driver', return_value=fake_driver), \
-             patch.object(parser, 'safe_get', return_value=True), \
-             patch.object(parser, '_handle_error_page', return_value=False), \
-             patch('dnsight.parsers.dns.WebDriverWait') as mock_wait, \
-             patch('dnsight.parsers.dns.time.sleep'), \
-             patch('dnsight.parsers.dns.random.uniform', return_value=0):
+        with (
+            patch.object(parser, "_get_driver", return_value=fake_driver),
+            patch.object(parser, "safe_get", return_value=True),
+            patch.object(parser, "_handle_error_page", return_value=False),
+            patch("dnsight.parsers.dns.WebDriverWait") as mock_wait,
+            patch("dnsight.parsers.dns.time.sleep"),
+            patch("dnsight.parsers.dns.random.uniform", return_value=0),
+        ):
             mock_wait.return_value.until.return_value = MagicMock()
-            products = parser.parse_category('cpu', max_items=10)
+            products = parser.parse_category("cpu", max_items=10)
         assert len(products) == 2
-        assert products[0]['name'] == 'Test CPU 1'
-        assert products[0]['price'] == 12345.0
-        assert products[0]['url'] == 'https://www.dns-shop.ru/product/123/'
-        assert products[0]['image_url'] is None
-        assert products[1]['price'] == 67890.0
-        assert products[1]['image_url'] is None
+        assert products[0]["name"] == "Test CPU 1"
+        assert products[0]["price"] == 12345.0
+        assert products[0]["url"] == "https://www.dns-shop.ru/product/123/"
+        assert products[0]["image_url"] is None
+        assert products[1]["price"] == 67890.0
+        assert products[1]["image_url"] is None
 
 
 class TestParseProductImage:
@@ -217,20 +243,25 @@ class TestParseProductImage:
             '<div class="catalog-product__image">'
             '<a class="catalog-product__image-link" href="/product/123/">'
             '<picture><img data-src="https://c.dns-shop.ru/thumb/st4/fit/200/200/abc123.jpg"></picture>'
-            '</a></div>'
-            '</div>'
+            "</a></div>"
+            "</div>"
         )
         fake_driver.execute_script.return_value = 1000
-        with patch.object(parser, '_get_driver', return_value=fake_driver), \
-             patch.object(parser, 'safe_get', return_value=True), \
-             patch.object(parser, '_handle_error_page', return_value=False), \
-             patch('dnsight.parsers.dns.WebDriverWait') as mock_wait, \
-             patch('dnsight.parsers.dns.time.sleep'), \
-             patch('dnsight.parsers.dns.random.uniform', return_value=0):
+        with (
+            patch.object(parser, "_get_driver", return_value=fake_driver),
+            patch.object(parser, "safe_get", return_value=True),
+            patch.object(parser, "_handle_error_page", return_value=False),
+            patch("dnsight.parsers.dns.WebDriverWait") as mock_wait,
+            patch("dnsight.parsers.dns.time.sleep"),
+            patch("dnsight.parsers.dns.random.uniform", return_value=0),
+        ):
             mock_wait.return_value.until.return_value = MagicMock()
-            products = parser.parse_category('cpu', max_items=10)
+            products = parser.parse_category("cpu", max_items=10)
         assert len(products) == 1
-        assert products[0]['image_url'] == 'https://c.dns-shop.ru/thumb/st4/fit/200/200/abc123.jpg'
+        assert (
+            products[0]["image_url"]
+            == "https://c.dns-shop.ru/thumb/st4/fit/200/200/abc123.jpg"
+        )
 
     def test_extracts_image_url_from_src(self):
         parser = DNSParser()
@@ -242,20 +273,25 @@ class TestParseProductImage:
             '<div class="catalog-product__image">'
             '<a class="catalog-product__image-link" href="/product/456/">'
             '<picture><img src="https://c.dns-shop.ru/thumb/st4/fit/200/200/def456.jpg"></picture>'
-            '</a></div>'
-            '</div>'
+            "</a></div>"
+            "</div>"
         )
         fake_driver.execute_script.return_value = 1000
-        with patch.object(parser, '_get_driver', return_value=fake_driver), \
-             patch.object(parser, 'safe_get', return_value=True), \
-             patch.object(parser, '_handle_error_page', return_value=False), \
-             patch('dnsight.parsers.dns.WebDriverWait') as mock_wait, \
-             patch('dnsight.parsers.dns.time.sleep'), \
-             patch('dnsight.parsers.dns.random.uniform', return_value=0):
+        with (
+            patch.object(parser, "_get_driver", return_value=fake_driver),
+            patch.object(parser, "safe_get", return_value=True),
+            patch.object(parser, "_handle_error_page", return_value=False),
+            patch("dnsight.parsers.dns.WebDriverWait") as mock_wait,
+            patch("dnsight.parsers.dns.time.sleep"),
+            patch("dnsight.parsers.dns.random.uniform", return_value=0),
+        ):
             mock_wait.return_value.until.return_value = MagicMock()
-            products = parser.parse_category('cpu', max_items=10)
+            products = parser.parse_category("cpu", max_items=10)
         assert len(products) == 1
-        assert products[0]['image_url'] == 'https://c.dns-shop.ru/thumb/st4/fit/200/200/def456.jpg'
+        assert (
+            products[0]["image_url"]
+            == "https://c.dns-shop.ru/thumb/st4/fit/200/200/def456.jpg"
+        )
 
     def test_returns_none_when_no_image(self):
         parser = DNSParser()
@@ -264,19 +300,21 @@ class TestParseProductImage:
             '<div class="catalog-product">'
             '<a class="catalog-product__name" href="/product/789/">Test CPU No Image</a>'
             '<div class="product-buy__price_active">5000 ₽</div>'
-            '</div>'
+            "</div>"
         )
         fake_driver.execute_script.return_value = 1000
-        with patch.object(parser, '_get_driver', return_value=fake_driver), \
-             patch.object(parser, 'safe_get', return_value=True), \
-             patch.object(parser, '_handle_error_page', return_value=False), \
-             patch('dnsight.parsers.dns.WebDriverWait') as mock_wait, \
-             patch('dnsight.parsers.dns.time.sleep'), \
-             patch('dnsight.parsers.dns.random.uniform', return_value=0):
+        with (
+            patch.object(parser, "_get_driver", return_value=fake_driver),
+            patch.object(parser, "safe_get", return_value=True),
+            patch.object(parser, "_handle_error_page", return_value=False),
+            patch("dnsight.parsers.dns.WebDriverWait") as mock_wait,
+            patch("dnsight.parsers.dns.time.sleep"),
+            patch("dnsight.parsers.dns.random.uniform", return_value=0),
+        ):
             mock_wait.return_value.until.return_value = MagicMock()
-            products = parser.parse_category('cpu', max_items=10)
+            products = parser.parse_category("cpu", max_items=10)
         assert len(products) == 1
-        assert products[0]['image_url'] is None
+        assert products[0]["image_url"] is None
 
 
 class TestParseProductDetails:
@@ -284,5 +322,8 @@ class TestParseProductDetails:
 
     def test_returns_empty_when_driver_unavailable(self):
         parser = DNSParser()
-        with patch.object(parser, '_get_driver', return_value=None):
-            assert parser.parse_product_details('https://www.dns-shop.ru/product/123/') == {}
+        with patch.object(parser, "_get_driver", return_value=None):
+            assert (
+                parser.parse_product_details("https://www.dns-shop.ru/product/123/")
+                == {}
+            )

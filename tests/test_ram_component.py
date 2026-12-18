@@ -1,6 +1,7 @@
 """
 Тесты для dnsight/components/ram.py
 """
+
 import sys
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -27,7 +28,9 @@ class TestRAMComponent:
     def test_ram_component_init(self):
         """Инициализация RAMComponent."""
         with patch("dnsight.components.ram.Product") as mock_product_class:
-            mock_product_class.query.filter_by.return_value.first.return_value = self.mock_product
+            mock_product_class.query.filter_by.return_value.first.return_value = (
+                self.mock_product
+            )
             with patch("dnsight.components.ram.AttributeValue") as mock_attr_value:
                 mock_attr_value.query.filter_by.return_value.all.return_value = []
                 component = RAMComponent(self.db, self.model_id, self.name)
@@ -118,20 +121,26 @@ class TestRAMComponent:
 
     def test_get_memory_type(self):
         """Возвращает тип памяти."""
-        component = RAMComponent(self.db, self.model_id, self.name, attrs={"Тип памяти": "DDR4"})
+        component = RAMComponent(
+            self.db, self.model_id, self.name, attrs={"Тип памяти": "DDR4"}
+        )
         mem_type = component.get_memory_type()
         assert mem_type == "DDR4"
 
     def test_get_form_factor_from_attr(self):
         """Возвращает форм-фактор из атрибута."""
-        component = RAMComponent(self.db, self.model_id, self.name, attrs={"Форм-фактор": "DIMM"})
+        component = RAMComponent(
+            self.db, self.model_id, self.name, attrs={"Форм-фактор": "DIMM"}
+        )
         ff = component.get_form_factor()
         assert ff == "DIMM"
 
     def test_get_form_factor_from_product_name(self):
         """Возвращает форм-фактор из имени продукта."""
         self.mock_product.name = "Test RAM DIMM"
-        component = RAMComponent(self.db, self.model_id, self.name, product=self.mock_product)
+        component = RAMComponent(
+            self.db, self.model_id, self.name, product=self.mock_product
+        )
         ff = component.get_form_factor()
         assert ff == "DIMM"
 

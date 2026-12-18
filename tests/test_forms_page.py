@@ -1,6 +1,7 @@
 """
 Тесты для dashboard/pages/forms.py
 """
+
 import sys
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -51,15 +52,17 @@ class TestEditAttributes:
 
         mock_cols = [MagicMock(), MagicMock()]
 
-        with patch("streamlit.selectbox", return_value="Test CPU"), \
-             patch("dashboard.pages.forms.safe_image"), \
-             patch("streamlit.text_input", return_value="https://example.com/image.jpg"), \
-             patch("streamlit.button", return_value=True), \
-             patch("streamlit.error"), \
-             patch("streamlit.success") as mock_success, \
-             patch("streamlit.columns", return_value=mock_cols), \
-             patch("streamlit.metric"), \
-             patch("dashboard.pages.forms.get_last_price", return_value=None):
+        with (
+            patch("streamlit.selectbox", return_value="Test CPU"),
+            patch("dashboard.pages.forms.safe_image"),
+            patch("streamlit.text_input", return_value="https://example.com/image.jpg"),
+            patch("streamlit.button", return_value=True),
+            patch("streamlit.error"),
+            patch("streamlit.success") as mock_success,
+            patch("streamlit.columns", return_value=mock_cols),
+            patch("streamlit.metric"),
+            patch("dashboard.pages.forms.get_last_price", return_value=None),
+        ):
             edit_attributes(db, "CPU")
             assert mock_product.image_url == "https://example.com/image.jpg"
             mock_success.assert_called_with("URL изображения обновлён!")
@@ -81,16 +84,20 @@ class TestEditAttributes:
 
         mock_cols = [MagicMock(), MagicMock()]
 
-        with patch("streamlit.selectbox", return_value="Test CPU"), \
-             patch("dashboard.pages.forms.safe_image"), \
-             patch("streamlit.text_input", return_value="invalid-url"), \
-             patch("streamlit.button", return_value=True), \
-             patch("streamlit.error") as mock_error, \
-             patch("streamlit.columns", return_value=mock_cols), \
-             patch("streamlit.metric"), \
-             patch("dashboard.pages.forms.get_last_price", return_value=None):
+        with (
+            patch("streamlit.selectbox", return_value="Test CPU"),
+            patch("dashboard.pages.forms.safe_image"),
+            patch("streamlit.text_input", return_value="invalid-url"),
+            patch("streamlit.button", return_value=True),
+            patch("streamlit.error") as mock_error,
+            patch("streamlit.columns", return_value=mock_cols),
+            patch("streamlit.metric"),
+            patch("dashboard.pages.forms.get_last_price", return_value=None),
+        ):
             edit_attributes(db, "CPU")
-            mock_error.assert_called_with("URL изображения должен начинаться с http:// или https://")
+            mock_error.assert_called_with(
+                "URL изображения должен начинаться с http:// или https://"
+            )
 
     def test_updates_price(self):
         """Обновляет цену продукта."""
@@ -109,14 +116,16 @@ class TestEditAttributes:
 
         mock_cols = [MagicMock(), MagicMock()]
 
-        with patch("streamlit.selectbox", return_value="Test CPU"), \
-             patch("dashboard.pages.forms.safe_image"), \
-             patch("dashboard.pages.forms.get_last_price", return_value=None), \
-             patch("streamlit.metric"), \
-             patch("streamlit.columns", return_value=mock_cols), \
-             patch("streamlit.number_input", return_value=5000.0), \
-             patch("streamlit.checkbox", return_value=True), \
-             patch("streamlit.success") as mock_success:
+        with (
+            patch("streamlit.selectbox", return_value="Test CPU"),
+            patch("dashboard.pages.forms.safe_image"),
+            patch("dashboard.pages.forms.get_last_price", return_value=None),
+            patch("streamlit.metric"),
+            patch("streamlit.columns", return_value=mock_cols),
+            patch("streamlit.number_input", return_value=5000.0),
+            patch("streamlit.checkbox", return_value=True),
+            patch("streamlit.success") as mock_success,
+        ):
             edit_attributes(db, "CPU")
             mock_success.assert_called()
 
@@ -137,15 +146,19 @@ class TestEditAttributes:
 
         mock_cols = [MagicMock(), MagicMock()]
 
-        with patch("streamlit.selectbox", return_value="Test CPU"), \
-             patch("dashboard.pages.forms.safe_image"), \
-             patch("dashboard.pages.forms.get_last_price", return_value=5000.0), \
-             patch("streamlit.metric"), \
-             patch("streamlit.columns", return_value=mock_cols), \
-             patch("streamlit.number_input", return_value=5000.0), \
-             patch("streamlit.info") as mock_info:
+        with (
+            patch("streamlit.selectbox", return_value="Test CPU"),
+            patch("dashboard.pages.forms.safe_image"),
+            patch("dashboard.pages.forms.get_last_price", return_value=5000.0),
+            patch("streamlit.metric"),
+            patch("streamlit.columns", return_value=mock_cols),
+            patch("streamlit.number_input", return_value=5000.0),
+            patch("streamlit.info") as mock_info,
+        ):
             edit_attributes(db, "CPU")
-            mock_info.assert_called_with("Новая цена совпадает с текущей, изменений не требуется.")
+            mock_info.assert_called_with(
+                "Новая цена совпадает с текущей, изменений не требуется."
+            )
 
     def test_updates_score(self):
         """Обновляет скор продукта."""
@@ -164,16 +177,18 @@ class TestEditAttributes:
 
         mock_cols = [MagicMock(), MagicMock()]
 
-        with patch("streamlit.selectbox", return_value="Test CPU"), \
-             patch("dashboard.pages.forms.safe_image"), \
-             patch("dashboard.pages.forms.get_last_price", return_value=None), \
-             patch("dashboard.pages.forms.get_last_score", return_value=None), \
-             patch("streamlit.metric"), \
-             patch("streamlit.columns", return_value=mock_cols), \
-             patch("streamlit.number_input", return_value=5000.0), \
-             patch("streamlit.checkbox", return_value=True), \
-             patch("streamlit.success") as mock_success, \
-             patch("dashboard.pages.forms.update_benefit_for_product"):
+        with (
+            patch("streamlit.selectbox", return_value="Test CPU"),
+            patch("dashboard.pages.forms.safe_image"),
+            patch("dashboard.pages.forms.get_last_price", return_value=None),
+            patch("dashboard.pages.forms.get_last_score", return_value=None),
+            patch("streamlit.metric"),
+            patch("streamlit.columns", return_value=mock_cols),
+            patch("streamlit.number_input", return_value=5000.0),
+            patch("streamlit.checkbox", return_value=True),
+            patch("streamlit.success") as mock_success,
+            patch("dashboard.pages.forms.update_benefit_for_product"),
+        ):
             edit_attributes(db, "CPU")
             mock_success.assert_called()
 
@@ -184,5 +199,6 @@ class TestEditAttributes:
 
         with patch("streamlit.info") as mock_info:
             from dashboard.pages.forms import render
+
             render(db)
             mock_info.assert_called_with("Нет данных о типах продуктов в БД.")

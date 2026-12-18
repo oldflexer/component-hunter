@@ -11,24 +11,27 @@ StorageComponent предоставляет доступ к данным о на
 - DWPD
 - Гарантии
 """
+
 import re
-from typing import Optional
+
 from sqlalchemy.orm import Session
-from .base import BaseComponent
-from dnsight.core.models import Product, AttributeValue
-from dashboard.utils import get_last_score, get_last_benefit
+
+from dashboard.utils import get_last_benefit, get_last_score
 from dnsight.config.attributes import (
     ATTR_STORAGE_CAPACITY,
+    ATTR_STORAGE_DWPD,
     ATTR_STORAGE_INTERFACE,
     ATTR_STORAGE_READ,
-    ATTR_STORAGE_WRITE,
     ATTR_STORAGE_TBW,
-    ATTR_STORAGE_DWPD,
     ATTR_STORAGE_WARRANTY,
     ATTR_STORAGE_WARRANTY_ALT,
     ATTR_STORAGE_WARRANTY_ALT2,
+    ATTR_STORAGE_WRITE,
 )
 from dnsight.config.settings import TB_TO_GB_MULTIPLIER
+from dnsight.core.models import AttributeValue, Product
+
+from .base import BaseComponent
 
 
 class StorageComponent(BaseComponent):
@@ -69,14 +72,16 @@ class StorageComponent(BaseComponent):
         """Загружает атрибуты продукта из БД."""
         if not self._product:
             return {}
-        attrs = self.db.query(AttributeValue).filter_by(product_id=self._product.id).all()
+        attrs = (
+            self.db.query(AttributeValue).filter_by(product_id=self._product.id).all()
+        )
         result = {}
         for av in attrs:
             if av.attribute is not None:
                 result[av.attribute.name] = av.raw_value
         return result
 
-    def get_score(self) -> Optional[float]:
+    def get_score(self) -> float | None:
         """
         Возвращает скор накопителя.
 
@@ -106,6 +111,7 @@ class StorageComponent(BaseComponent):
     def get_pcie_version(self) -> float:
         """Накопители не имеют PCIe версии (интерфейс хранится отдельно)."""
         return 0.0
+
     def get_capacity(self) -> int:
         """
         Возвращает объём накопителя в ГБ.
@@ -116,12 +122,12 @@ class StorageComponent(BaseComponent):
         raw = self._attrs.get(ATTR_STORAGE_CAPACITY, "")
         if not raw:
             return 0
-        match = re.search(r'(\d+(?:\.\d+)?)', raw.replace(',', '.'))
+        match = re.search(r"(\d+(?:\.\d+)?)", raw.replace(",", "."))
         if not match:
             return 0
         value = float(match.group(1))
         raw_lower = raw.lower()
-        if 'tb' in raw_lower:
+        if "tb" in raw_lower:
             return int(value * TB_TO_GB_MULTIPLIER)
         return int(value)
 
@@ -144,12 +150,12 @@ class StorageComponent(BaseComponent):
         raw = self._attrs.get(ATTR_STORAGE_READ, "")
         if not raw:
             return 0
-        match = re.search(r'(\d+(?:\.\d+)?)', raw.replace(',', '.'))
+        match = re.search(r"(\d+(?:\.\d+)?)", raw.replace(",", "."))
         if not match:
             return 0
         value = float(match.group(1))
         raw_lower = raw.lower()
-        if 'gb' in raw_lower or 'гб' in raw_lower:
+        if "gb" in raw_lower or "гб" in raw_lower:
             return int(value * TB_TO_GB_MULTIPLIER)
         return int(value)
 
@@ -163,12 +169,12 @@ class StorageComponent(BaseComponent):
         raw = self._attrs.get(ATTR_STORAGE_WRITE, "")
         if not raw:
             return 0
-        match = re.search(r'(\d+(?:\.\d+)?)', raw.replace(',', '.'))
+        match = re.search(r"(\d+(?:\.\d+)?)", raw.replace(",", "."))
         if not match:
             return 0
         value = float(match.group(1))
         raw_lower = raw.lower()
-        if 'gb' in raw_lower or 'гб' in raw_lower:
+        if "gb" in raw_lower or "гб" in raw_lower:
             return int(value * TB_TO_GB_MULTIPLIER)
         return int(value)
 
@@ -182,12 +188,12 @@ class StorageComponent(BaseComponent):
         raw = self._attrs.get(ATTR_STORAGE_TBW, "")
         if not raw:
             return 0
-        match = re.search(r'(\d+(?:\.\d+)?)', raw.replace(',', '.'))
+        match = re.search(r"(\d+(?:\.\d+)?)", raw.replace(",", "."))
         if not match:
             return 0
         value = float(match.group(1))
         raw_lower = raw.lower()
-        if 'pb' in raw_lower:
+        if "pb" in raw_lower:
             return int(value * TB_TO_GB_MULTIPLIER)
         return int(value)
 
@@ -201,7 +207,7 @@ class StorageComponent(BaseComponent):
         raw = self._attrs.get(ATTR_STORAGE_DWPD, "")
         if not raw:
             return 0.0
-        match = re.search(r'(\d+(?:\.\d+)?)', raw.replace(',', '.'))
+        match = re.search(r"(\d+(?:\.\d+)?)", raw.replace(",", "."))
         return float(match.group(1)) if match else 0.0
 
     def get_warranty(self) -> str:
@@ -211,7 +217,11 @@ class StorageComponent(BaseComponent):
         Returns:
             Значение атрибута гарантии или пустая строка
         """
-        for attr in [ATTR_STORAGE_WARRANTY, ATTR_STORAGE_WARRANTY_ALT, ATTR_STORAGE_WARRANTY_ALT2]:
+        for attr in [
+            ATTR_STORAGE_WARRANTY,
+            ATTR_STORAGE_WARRANTY_ALT,
+            ATTR_STORAGE_WARRANTY_ALT2,
+        ]:
             val = self._attrs.get(attr, "").strip()
             if val:
                 return val

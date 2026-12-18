@@ -1,6 +1,7 @@
 """
 Тесты для dnsight/parsers/passmark.py (части, не требующие браузера).
 """
+
 import sys
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -84,18 +85,21 @@ class TestScoreParsing:
     def test_parse_score_from_text(self):
         """Извлечение числа из текста с символами валюты."""
         import re
+
         score_text = re.sub(r"[^\d.]", "", "2,543 pts")
         assert float(score_text) == 2543.0
 
     def test_parse_score_from_text_with_decimal(self):
         """Извлечение числа с десятичной точкой."""
         import re
+
         score_text = re.sub(r"[^\d.]", "", "1,234.56 pts")
         assert float(score_text) == 1234.56
 
     def test_parse_score_from_text_no_digits(self):
         """Извлечение из текста без цифр."""
         import re
+
         score_text = re.sub(r"[^\d.]", "", "N/A")
         assert score_text == ""
         try:
@@ -116,14 +120,17 @@ class TestEnsureDriverNoChrome:
             assert result is None
             assert parser.driver is None
 
+
 class TestGetDriverErrorHandling:
     """Тесты для обработки ошибок в _get_driver."""
 
     def test_get_driver_chrome_not_installed_logs_error(self):
         """_get_driver логирует ошибку если Chrome не установлен."""
         parser = PassMarkParser()
-        with patch("dnsight.parsers.passmark.is_chrome_installed", return_value=False), \
-             patch("dnsight.parsers.passmark.logger") as mock_logger:
+        with (
+            patch("dnsight.parsers.passmark.is_chrome_installed", return_value=False),
+            patch("dnsight.parsers.passmark.logger") as mock_logger,
+        ):
             result = parser._get_driver()
             assert result is None
             mock_logger.error.assert_called()
@@ -131,9 +138,11 @@ class TestGetDriverErrorHandling:
     def test_get_driver_init_exception(self):
         """_get_driver возвращает None при исключении инициализации."""
         parser = PassMarkParser()
-        with patch("dnsight.parsers.passmark.is_chrome_installed", return_value=True), \
-             patch("dnsight.parsers.passmark.uc") as mock_uc, \
-             patch("dnsight.parsers.passmark.detect_chrome_version", return_value=120):
+        with (
+            patch("dnsight.parsers.passmark.is_chrome_installed", return_value=True),
+            patch("dnsight.parsers.passmark.uc") as mock_uc,
+            patch("dnsight.parsers.passmark.detect_chrome_version", return_value=120),
+        ):
             mock_uc.Chrome.side_effect = Exception("Driver init failed")
             with patch("dnsight.parsers.passmark.logger") as mock_logger:
                 result = parser._get_driver()
@@ -144,20 +153,28 @@ class TestGetDriverErrorHandling:
     def test_search_cpu_driver_none(self):
         """_search_cpu возвращает None если драйвер не инициализирован."""
         parser = PassMarkParser()
-        with patch.object(parser, "_get_driver", return_value=None), \
-             patch("dnsight.parsers.passmark.logger") as mock_logger:
+        with (
+            patch.object(parser, "_get_driver", return_value=None),
+            patch("dnsight.parsers.passmark.logger") as mock_logger,
+        ):
             result = parser._search_cpu("Intel Core i5")
             assert result is None
-            mock_logger.error.assert_called_with("Не удалось инициализировать драйвер. Поиск CPU прерван.")
+            mock_logger.error.assert_called_with(
+                "Не удалось инициализировать драйвер. Поиск CPU прерван."
+            )
 
     def test_search_gpu_driver_none(self):
         """_search_gpu возвращает None если драйвер не инициализирован."""
         parser = PassMarkParser()
-        with patch.object(parser, "_get_driver", return_value=None), \
-             patch("dnsight.parsers.passmark.logger") as mock_logger:
+        with (
+            patch.object(parser, "_get_driver", return_value=None),
+            patch("dnsight.parsers.passmark.logger") as mock_logger,
+        ):
             result = parser._search_gpu("NVIDIA RTX 3060")
             assert result is None
-            mock_logger.error.assert_called_with("Не удалось инициализировать драйвер. Поиск GPU прерван.")
+            mock_logger.error.assert_called_with(
+                "Не удалось инициализировать драйвер. Поиск GPU прерван."
+            )
 
     def test_close_driver(self):
         """close закрывает драйвер."""

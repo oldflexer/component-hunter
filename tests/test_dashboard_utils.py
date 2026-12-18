@@ -1,19 +1,31 @@
 """
 Тесты для dashboard/utils.py
 """
+
 import sys
-from pathlib import Path
 from datetime import datetime, timedelta
+from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
-from dnsight.core.database import Base
-from dnsight.core.models import PriceHistory, ModelScore, BenefitHistory, Product, Model, ProductType
+
 from dashboard.utils import (
-    get_last_price, get_last_score, get_last_benefit,
-    get_delta_ratio, normalize_matrix
+    get_delta_ratio,
+    get_last_benefit,
+    get_last_price,
+    get_last_score,
+    normalize_matrix,
+)
+from dnsight.core.database import Base
+from dnsight.core.models import (
+    BenefitHistory,
+    Model,
+    ModelScore,
+    PriceHistory,
+    Product,
+    ProductType,
 )
 
 
@@ -21,7 +33,9 @@ class TestGetLastPrice:
     """Тесты для get_last_price."""
 
     def setup_method(self):
-        self.engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        self.engine = create_engine(
+            "sqlite:///:memory:", connect_args={"check_same_thread": False}
+        )
         Base.metadata.create_all(bind=self.engine)
         SessionFactory = sessionmaker(bind=self.engine)
         self.db = SessionFactory()
@@ -35,9 +49,15 @@ class TestGetLastPrice:
         self.db.add(p)
         self.db.flush()
 
-        ph1 = PriceHistory(product_id=p.id, price=1000.0, timestamp=datetime(2026, 1, 1, 10, 0, 0))
-        ph2 = PriceHistory(product_id=p.id, price=2000.0, timestamp=datetime(2026, 1, 2, 10, 0, 0))
-        ph3 = PriceHistory(product_id=p.id, price=1500.0, timestamp=datetime(2026, 1, 3, 10, 0, 0))
+        ph1 = PriceHistory(
+            product_id=p.id, price=1000.0, timestamp=datetime(2026, 1, 1, 10, 0, 0)
+        )
+        ph2 = PriceHistory(
+            product_id=p.id, price=2000.0, timestamp=datetime(2026, 1, 2, 10, 0, 0)
+        )
+        ph3 = PriceHistory(
+            product_id=p.id, price=1500.0, timestamp=datetime(2026, 1, 3, 10, 0, 0)
+        )
         self.db.add_all([ph1, ph2, ph3])
         self.db.commit()
 
@@ -60,7 +80,9 @@ class TestGetLastScore:
     """Тесты для get_last_score."""
 
     def setup_method(self):
-        self.engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        self.engine = create_engine(
+            "sqlite:///:memory:", connect_args={"check_same_thread": False}
+        )
         Base.metadata.create_all(bind=self.engine)
         SessionFactory = sessionmaker(bind=self.engine)
         self.db = SessionFactory()
@@ -74,8 +96,12 @@ class TestGetLastScore:
         self.db.add(m)
         self.db.flush()
 
-        ms1 = ModelScore(model_id=m.id, score=1000.0, updated_at=datetime(2026, 1, 1, 10, 0, 0))
-        ms2 = ModelScore(model_id=m.id, score=2000.0, updated_at=datetime(2026, 1, 2, 10, 0, 0))
+        ms1 = ModelScore(
+            model_id=m.id, score=1000.0, updated_at=datetime(2026, 1, 1, 10, 0, 0)
+        )
+        ms2 = ModelScore(
+            model_id=m.id, score=2000.0, updated_at=datetime(2026, 1, 2, 10, 0, 0)
+        )
         self.db.add_all([ms1, ms2])
         self.db.commit()
 
@@ -98,7 +124,9 @@ class TestGetLastBenefit:
     """Тесты для get_last_benefit."""
 
     def setup_method(self):
-        self.engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        self.engine = create_engine(
+            "sqlite:///:memory:", connect_args={"check_same_thread": False}
+        )
         Base.metadata.create_all(bind=self.engine)
         SessionFactory = sessionmaker(bind=self.engine)
         self.db = SessionFactory()
@@ -112,8 +140,12 @@ class TestGetLastBenefit:
         self.db.add(p)
         self.db.flush()
 
-        bh1 = BenefitHistory(product_id=p.id, benefit=0.5, timestamp=datetime(2026, 1, 1, 10, 0, 0))
-        bh2 = BenefitHistory(product_id=p.id, benefit=0.8, timestamp=datetime(2026, 1, 2, 10, 0, 0))
+        bh1 = BenefitHistory(
+            product_id=p.id, benefit=0.5, timestamp=datetime(2026, 1, 1, 10, 0, 0)
+        )
+        bh2 = BenefitHistory(
+            product_id=p.id, benefit=0.8, timestamp=datetime(2026, 1, 2, 10, 0, 0)
+        )
         self.db.add_all([bh1, bh2])
         self.db.commit()
 
@@ -136,7 +168,9 @@ class TestGetDeltaRatio:
     """Тесты для get_delta_ratio."""
 
     def setup_method(self):
-        self.engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        self.engine = create_engine(
+            "sqlite:///:memory:", connect_args={"check_same_thread": False}
+        )
         Base.metadata.create_all(bind=self.engine)
         SessionFactory = sessionmaker(bind=self.engine)
         self.db = SessionFactory()
@@ -150,8 +184,12 @@ class TestGetDeltaRatio:
         self.db.add(self.p)
         self.db.flush()
 
-        bh_now = BenefitHistory(product_id=self.p.id, benefit=0.5, timestamp=datetime(2026, 1, 15, 10, 0, 0))
-        bh_prev = BenefitHistory(product_id=self.p.id, benefit=0.25, timestamp=datetime(2026, 1, 8, 10, 0, 0))
+        bh_now = BenefitHistory(
+            product_id=self.p.id, benefit=0.5, timestamp=datetime(2026, 1, 15, 10, 0, 0)
+        )
+        bh_prev = BenefitHistory(
+            product_id=self.p.id, benefit=0.25, timestamp=datetime(2026, 1, 8, 10, 0, 0)
+        )
         self.db.add_all([bh_now, bh_prev])
         self.db.commit()
 
@@ -181,7 +219,9 @@ class TestGetDeltaRatio:
         p = Product(type_id=1, name="Zero Benefit", url="https://example.com/zero")
         self.db.add(p)
         self.db.flush()
-        bh = BenefitHistory(product_id=p.id, benefit=0.0, timestamp=datetime(2026, 1, 15, 10, 0, 0))
+        bh = BenefitHistory(
+            product_id=p.id, benefit=0.0, timestamp=datetime(2026, 1, 15, 10, 0, 0)
+        )
         self.db.add(bh)
         self.db.commit()
 
@@ -237,7 +277,7 @@ class TestNormalizeMatrix:
     def test_normalize_matrix_with_inf(self):
         """Матрица с inf значениями."""
         matrix = [
-            [1.0, float('inf'), 3.0],
+            [1.0, float("inf"), 3.0],
         ]
         result = normalize_matrix(matrix)
         assert result[0][0] == 0.0
@@ -246,9 +286,8 @@ class TestNormalizeMatrix:
 
     def test_normalize_matrix_with_nan(self):
         """Матрица с NaN значениями."""
-        import math
         matrix = [
-            [1.0, float('nan'), 3.0],
+            [1.0, float("nan"), 3.0],
         ]
         result = normalize_matrix(matrix)
         assert result[0][0] == 0.0

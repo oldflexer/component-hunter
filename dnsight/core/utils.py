@@ -7,8 +7,10 @@ USER_AGENTS = [
     # добавить ещё
 ]
 
+
 def random_ua():
     return random.choice(USER_AGENTS)
+
 
 def random_sleep(min_sec=0.5, max_sec=2.0):
     time.sleep(random.uniform(min_sec, max_sec))

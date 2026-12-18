@@ -1,25 +1,28 @@
 """
 Тесты для модуля нормализации (dnsight/calculators/normalization.py)
 """
+
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from dnsight.calculators.normalization import (
-    norm_linear,
-    norm_log,
-    norm_categorical,
-    norm_threshold,
-    norm_inverse_linear,
-    norm_power_margin,
+    extract_lan_speed,
     extract_number,
     extract_pcie_version,
-    extract_lan_speed,
-    sum_phases,
     find_key_contains,
     get_spec_value,
+    norm_categorical,
+    norm_inverse_linear,
+    norm_linear,
+    norm_log,
+    norm_power_margin,
+    norm_threshold,
+    sum_phases,
 )
+
+
 class TestNormLinear:
     """Тесты для norm_linear."""
 
@@ -42,6 +45,8 @@ class TestNormLinear:
 
     def test_equal_min_max(self):
         assert norm_linear(5, 10, 10) == 0.0
+
+
 class TestNormLog:
     """Тесты для norm_log."""
 
@@ -77,7 +82,9 @@ class TestNormCategorical:
     def test_partial_match(self):
         mapping = {"gold": 1.0, "silver": 0.5}
         assert norm_categorical("80 plus gold", mapping, substring_match=True) == 1.0
-        assert norm_categorical("silver certified", mapping, substring_match=True) == 0.5
+        assert (
+            norm_categorical("silver certified", mapping, substring_match=True) == 0.5
+        )
 
     def test_no_match_returns_default(self):
         mapping = {"a": 1.0}
@@ -87,6 +94,8 @@ class TestNormCategorical:
     def test_none_value(self):
         mapping = {"a": 1.0}
         assert norm_categorical(None, mapping) == 0.0
+
+
 class TestNormThreshold:
     """Тесты для norm_threshold."""
 
@@ -133,12 +142,16 @@ class TestNormPowerMargin:
         # ratio = 1500/600 = 2.5 > 1.5 -> 1.0
         assert norm_power_margin(1500, 600) == 1.0
         # Test intermediate values
-        assert norm_power_margin(750, 600) == 0.5  # ratio = 1.25, (1.25-1)/(1.5-1) = 0.5
+        assert (
+            norm_power_margin(750, 600) == 0.5
+        )  # ratio = 1.25, (1.25-1)/(1.5-1) = 0.5
 
     def test_edge_cases(self):
         assert norm_power_margin(None, 600) == 0.0
         assert norm_power_margin(600, 0) == 0.0
         assert norm_power_margin(0, 600) == 0.0
+
+
 class TestExtractNumber:
     """Тесты для extract_number."""
 
@@ -236,4 +249,5 @@ class TestGetSpecValue:
 
 if __name__ == "__main__":
     import pytest
+
     pytest.main([__file__, "-v"])

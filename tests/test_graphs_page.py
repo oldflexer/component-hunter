@@ -1,6 +1,7 @@
 """
 Тесты для dashboard/pages/graphs.py
 """
+
 import sys
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -9,9 +10,15 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-from dnsight.core.database import Base
-from dnsight.core.models import ProductType, Product, Model, ModelScore, PriceHistory, BenefitHistory
+
 from dashboard.pages.graphs import plot_product_history
+from dnsight.core.database import Base
+from dnsight.core.models import (
+    Model,
+    PriceHistory,
+    Product,
+    ProductType,
+)
 
 
 class TestPlotProductHistory:
@@ -19,7 +26,9 @@ class TestPlotProductHistory:
 
     def setup_method(self):
         """Создаёт тестовую in-memory БД."""
-        self.engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        self.engine = create_engine(
+            "sqlite:///:memory:", connect_args={"check_same_thread": False}
+        )
         Base.metadata.create_all(bind=self.engine)
         SessionFactory = sessionmaker(bind=self.engine)
         self.db = SessionFactory()
@@ -45,6 +54,7 @@ class TestPlotProductHistory:
 
         # Добавляем цены за последние 30 дней
         from datetime import datetime, timedelta
+
         now = datetime.now()
         for i in range(5):
             p = PriceHistory(
@@ -79,6 +89,7 @@ class TestRenderGraphs:
     def test_render_no_types(self, mock_st):
         """Нет типов с продуктами - показывает info."""
         from dashboard.pages.graphs import render
+
         db = MagicMock()
         db.query.return_value.all.return_value = []
         render(db)
@@ -88,7 +99,7 @@ class TestRenderGraphs:
     def test_render_with_types(self, mock_st):
         """Есть типы - рендерит табы и вызывает plot_product_history."""
         from dashboard.pages.graphs import render
-        from dnsight.core.models import ProductType, Product
+        from dnsight.core.models import Product, ProductType
 
         mock_st.columns.return_value = [MagicMock(), MagicMock(), MagicMock()]
         mock_st.tabs.return_value = [MagicMock()]

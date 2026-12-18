@@ -1,35 +1,66 @@
 from datetime import datetime, timedelta
+
 import pandas as pd
 import streamlit as st
-from sqlalchemy.orm import Session
 from sqlalchemy import text
-from dnsight.core.models import PriceHistory, ModelScore, BenefitHistory
+from sqlalchemy.orm import Session
+
+from dnsight.core.models import BenefitHistory, ModelScore, PriceHistory
+
 
 def get_last_price(db: Session, product_id: int):
-    ph = db.query(PriceHistory).filter_by(product_id=product_id).order_by(PriceHistory.timestamp.desc()).first()
+    ph = (
+        db.query(PriceHistory)
+        .filter_by(product_id=product_id)
+        .order_by(PriceHistory.timestamp.desc())
+        .first()
+    )
     return ph.price if ph else None
 
+
 def get_last_score(db: Session, model_id: int):
-    ms = db.query(ModelScore).filter_by(model_id=model_id).order_by(ModelScore.updated_at.desc()).first()
+    ms = (
+        db.query(ModelScore)
+        .filter_by(model_id=model_id)
+        .order_by(ModelScore.updated_at.desc())
+        .first()
+    )
     return ms.score if ms else None
 
+
 def get_last_benefit(db: Session, product_id: int):
-    bh = db.query(BenefitHistory).filter_by(product_id=product_id).order_by(BenefitHistory.timestamp.desc()).first()
+    bh = (
+        db.query(BenefitHistory)
+        .filter_by(product_id=product_id)
+        .order_by(BenefitHistory.timestamp.desc())
+        .first()
+    )
     return bh.benefit if bh else None
+
 
 def get_delta_ratio(db: Session, product_id: int, days: int = 7) -> float:
     now = datetime.now()
     cutoff = now - timedelta(days=days)
-    last = db.query(BenefitHistory).filter_by(product_id=product_id).order_by(BenefitHistory.timestamp.desc()).first()
+    last = (
+        db.query(BenefitHistory)
+        .filter_by(product_id=product_id)
+        .order_by(BenefitHistory.timestamp.desc())
+        .first()
+    )
     if not last or last.benefit == 0:
         return 1.0
-    prev = db.query(BenefitHistory).filter(
-        BenefitHistory.product_id == product_id,
-        BenefitHistory.timestamp <= cutoff
-    ).order_by(BenefitHistory.timestamp.desc()).first()
+    prev = (
+        db.query(BenefitHistory)
+        .filter(
+            BenefitHistory.product_id == product_id, BenefitHistory.timestamp <= cutoff
+        )
+        .order_by(BenefitHistory.timestamp.desc())
+        .first()
+    )
     if not prev or prev.benefit == 0:
         return 1.0
     return last.benefit / prev.benefit
+
 
 def render_delete_confirmation(
     db: Session,
@@ -59,7 +90,9 @@ def render_delete_confirmation(
         if related_tables:
             for rel_table, rel_condition in related_tables.items():
                 db.execute(
-                    text(f"DELETE FROM {rel_table} WHERE {rel_condition.format(ids=ids_str)}")
+                    text(
+                        f"DELETE FROM {rel_table} WHERE {rel_condition.format(ids=ids_str)}"
+                    )
                 )
         db.execute(text(f"DELETE FROM {table_name} WHERE {id_column} IN ({ids_str})"))
         db.commit()
@@ -88,6 +121,7 @@ def safe_image(image_url: str | None, width: int = 100, caption: str | None = No
             st.caption(f"{caption} — изображение не найдено")
         return
     from urllib.parse import urlparse
+
     try:
         parsed = urlparse(image_url)
         if not parsed.scheme or not parsed.netloc:
@@ -96,12 +130,15 @@ def safe_image(image_url: str | None, width: int = 100, caption: str | None = No
             return
         # Проверяем доступность изображения через HEAD-запрос
         import urllib.request
+
         req = urllib.request.Request(image_url, method="HEAD")
         try:
             with urllib.request.urlopen(req, timeout=3) as resp:
                 if resp.status >= 400:
                     if caption:
-                        st.caption(f"{caption} — изображение недоступно (HTTP {resp.status})")
+                        st.caption(
+                            f"{caption} — изображение недоступно (HTTP {resp.status})"
+                        )
                     return
         except urllib.error.HTTPError as e:
             if caption:
@@ -124,7 +161,7 @@ def normalize_matrix(matrix):
     flat = []
     for row in matrix:
         for val in row:
-            if val is not None and val != float('inf') and not pd.isna(val):
+            if val is not None and val != float("inf") and not pd.isna(val):
                 flat.append(val)
     if not flat:
         return [[0.5] * len(matrix[0]) for _ in range(len(matrix))]
@@ -136,7 +173,7 @@ def normalize_matrix(matrix):
     for row in matrix:
         norm_row = []
         for val in row:
-            if val is None or val == float('inf') or pd.isna(val):
+            if val is None or val == float("inf") or pd.isna(val):
                 norm_row.append(None)
             else:
                 norm_row.append((val - min_val) / (max_val - min_val))

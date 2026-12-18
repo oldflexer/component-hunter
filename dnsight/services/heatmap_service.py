@@ -1,14 +1,16 @@
 # heatmap_service.py
-from typing import List, Callable, Tuple, Optional
+from collections.abc import Callable
+
 from dnsight.components.base import BaseComponent
+
 
 class HeatmapService:
     @staticmethod
     def build_matrix(
-        rows: List[BaseComponent],
-        cols: List[BaseComponent],
-        value_func: Callable[[BaseComponent, BaseComponent], Optional[float]]
-    ) -> Tuple[List[str], List[str], List[List[Optional[float]]]]:
+        rows: list[BaseComponent],
+        cols: list[BaseComponent],
+        value_func: Callable[[BaseComponent, BaseComponent], float | None],
+    ) -> tuple[list[str], list[str], list[list[float | None]]]:
         row_names = [c.name for c in rows]
         col_names = [c.name for c in cols]
         matrix = []

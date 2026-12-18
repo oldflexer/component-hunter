@@ -1,6 +1,7 @@
 """
 Тесты для dashboard/pages/analytics.py
 """
+
 import sys
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -10,9 +11,17 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 import pandas as pd
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
+
+from dashboard.pages.analytics import get_daily_averages, get_type_id
 from dnsight.core.database import Base
-from dnsight.core.models import ProductType, Product, Model, ModelScore, PriceHistory, BenefitHistory
-from dashboard.pages.analytics import get_type_id, get_daily_averages
+from dnsight.core.models import (
+    BenefitHistory,
+    Model,
+    ModelScore,
+    PriceHistory,
+    Product,
+    ProductType,
+)
 
 
 class TestGetTypeId:
@@ -20,7 +29,9 @@ class TestGetTypeId:
 
     def setup_method(self):
         """Создаёт тестовую in-memory БД."""
-        self.engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        self.engine = create_engine(
+            "sqlite:///:memory:", connect_args={"check_same_thread": False}
+        )
         Base.metadata.create_all(bind=self.engine)
         SessionFactory = sessionmaker(bind=self.engine)
         self.db = SessionFactory()
@@ -51,7 +62,9 @@ class TestGetDailyAverages:
 
     def setup_method(self):
         """Создаёт тестовую in-memory БД."""
-        self.engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        self.engine = create_engine(
+            "sqlite:///:memory:", connect_args={"check_same_thread": False}
+        )
         Base.metadata.create_all(bind=self.engine)
         SessionFactory = sessionmaker(bind=self.engine)
         self.db = SessionFactory()
@@ -70,19 +83,20 @@ class TestGetDailyAverages:
             type_id=self.pt.id,
             model_id=self.model.id,
             name="Test CPU",
-            url="https://example.com/cpu"
+            url="https://example.com/cpu",
         )
         self.db.add(self.product)
         self.db.flush()
 
         # Добавляем цены
         from datetime import datetime, timedelta
+
         now = datetime.now()
         for i in range(5):
             p = PriceHistory(
                 product_id=self.product.id,
                 price=1000.0 + i * 100,
-                timestamp=now - timedelta(days=i)
+                timestamp=now - timedelta(days=i),
             )
             self.db.add(p)
 
@@ -134,7 +148,7 @@ class TestGetDailyAverages:
             type_id=self.pt.id,
             model_id=self.model.id,
             name="No Price CPU",
-            url="https://example.com/no-price"
+            url="https://example.com/no-price",
         )
         self.db.add(product_no_price)
         self.db.commit()
@@ -145,6 +159,7 @@ class TestGetDailyAverages:
         assert isinstance(avg_price, pd.DataFrame)
         assert isinstance(avg_score, pd.DataFrame)
         assert isinstance(avg_benefit, pd.DataFrame)
+
     def test_get_daily_averages_products_no_data(self):
         """Продукты есть, но нет цен, скоров и benefit - пустые DataFrame."""
         # Создаём продукт без цен, скоров и benefit
@@ -169,7 +184,9 @@ class TestPlotTrends:
     """Тесты для plot_trends."""
 
     def setup_method(self):
-        self.engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        self.engine = create_engine(
+            "sqlite:///:memory:", connect_args={"check_same_thread": False}
+        )
         Base.metadata.create_all(bind=self.engine)
         SessionFactory = sessionmaker(bind=self.engine)
         self.db = SessionFactory()
@@ -201,6 +218,7 @@ class TestPlotTrends:
         mock_st.columns.return_value = [MagicMock(), MagicMock(), MagicMock()]
 
         from dashboard.pages.analytics import plot_trends
+
         plot_trends(self.db, "NonExistent")
         mock_st.info.assert_called_with("Нет данных для NonExistent")
 
@@ -214,12 +232,14 @@ class TestPlotTrends:
 
         # Добавляем данные
         from datetime import datetime
+
         now = datetime.now()
         ph = PriceHistory(product_id=self.product.id, price=1000.0, timestamp=now)
         self.db.add(ph)
         self.db.commit()
 
         from dashboard.pages.analytics import plot_trends
+
         plot_trends(self.db, "CPU")
         mock_px.line.assert_called()
         mock_st.plotly_chart.assert_called()
@@ -234,6 +254,7 @@ class TestRenderAnalytics:
         mock_st.columns.return_value = [MagicMock(), MagicMock(), MagicMock()]
 
         from dashboard.pages.analytics import render
+
         db = MagicMock()
         db.query.return_value.all.return_value = []
         render(db)

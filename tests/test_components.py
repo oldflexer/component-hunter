@@ -1,6 +1,7 @@
 """
 Тесты для функций расчёта скоров компонентов (dnsight/workers/saver.py)
 """
+
 import sys
 from pathlib import Path
 
@@ -10,8 +11,8 @@ from dnsight.workers.saver import (
     calculate_case_score,
     calculate_cooler_score,
     calculate_motherboard_score,
-    calculate_ram_score,
     calculate_psu_score,
+    calculate_ram_score,
     calculate_storage_score,
 )
 
@@ -165,4 +166,5 @@ class TestCalculateStorageScore:
 
 if __name__ == "__main__":
     import pytest
+
     pytest.main([__file__, "-v"])
