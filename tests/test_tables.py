@@ -233,7 +233,7 @@ class TestRender:
 
         with patch(
             "dashboard.pages.tables.render_table_with_data_editor"
-        ) as mock_render_editor:
+        ) as mock_render_editor:  # noqa: F841
             from dashboard.pages.tables import render
 
             render(self.db)

@@ -105,7 +105,7 @@ class TestRenderSelectedComponents:
         mock_assistant.get_state.return_value = mock_state
         mock_service = MagicMock()
 
-        with patch("dashboard.pages.build_assistant.st") as mock_st:
+        with patch("dashboard.pages.build_assistant.st") as mock_st:  # noqa: F841
             render_selected_components(mock_assistant, mock_service)
         assert format_price(999.5) == "1 000 \u20bd"  # rounding
 
@@ -146,7 +146,7 @@ class TestRenderBuildSummary:
             "total_tdp": 65,
             "recommended_psu_power": 500,
         }
-        mock_service = MagicMock()
+        mock_service = MagicMock()  # noqa: F841
 
 
 class TestRenderStartScreen:
@@ -156,12 +156,12 @@ class TestRenderStartScreen:
         """Начальный экран отображает выбор компонента."""
         mock_assistant = MagicMock()
         mock_assistant.get_available_options.return_value = []
-        mock_service = MagicMock()
+        mock_service = MagicMock()  # noqa: F841
 
         with patch("dashboard.pages.build_assistant.st") as mock_st:
             mock_st.selectbox.return_value = "\u041f\u0440\u043e\u0446\u0435\u0441\u0441\u043e\u0440 (0 \u0432\u0430\u0440\u0438\u0430\u043d\u0442\u043e\u0432)"
 
-        mock_cols = [MagicMock(), MagicMock(), MagicMock()]
+        mock_cols = [MagicMock(), MagicMock(), MagicMock()]  # noqa: F841
 
 
 class TestRenderCurrentStepOptions:
@@ -444,10 +444,10 @@ class TestRenderBuildSummaryWithDataFrame:
             "total_tdp": 65,
             "recommended_psu_power": 500,
         }
-        mock_service = MagicMock()
+        mock_service = MagicMock()  # noqa: F841
 
         with (
-            patch("dashboard.pages.build_assistant.st") as mock_st,
+            patch("dashboard.pages.build_assistant.st") as mock_st,  # noqa: F841
             patch("dashboard.pages.build_assistant.pd") as mock_pd,
         ):
             mock_df = MagicMock()

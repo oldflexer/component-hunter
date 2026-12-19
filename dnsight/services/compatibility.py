@@ -271,18 +271,17 @@ class CompatibilityService:
         ram_ff = ram.get_form_factor().strip().upper()
         mb_supported_ffs = mb.get_supported_ram_form_factors()
 
-        if ram_ff and mb_supported_ffs:
-            if ram_ff not in mb_supported_ffs:
-                violations.append(
-                    CompatibilityViolation(
-                        rule_id="R8",
-                        severity=Severity.CRITICAL,
-                        component_a=f"RAM: {ram.name}",
-                        component_b=f"MB: {mb.name}",
-                        message=f"Форм-фактор памяти не поддерживается материнской платой: RAM={ram_ff}, MB поддерживает={', '.join(mb_supported_ffs)}",
-                        suggestion=f"Выберите память с форм-фактором из: {', '.join(mb_supported_ffs)} или материнскую плату с поддержкой {ram_ff}",
-                    )
+        if ram_ff and mb_supported_ffs and ram_ff not in mb_supported_ffs:
+            violations.append(
+                CompatibilityViolation(
+                    rule_id="R8",
+                    severity=Severity.CRITICAL,
+                    component_a=f"RAM: {ram.name}",
+                    component_b=f"MB: {mb.name}",
+                    message=f"Форм-фактор памяти не поддерживается материнской платой: RAM={ram_ff}, MB поддерживает={', '.join(mb_supported_ffs)}",
+                    suggestion=f"Выберите память с форм-фактором из: {', '.join(mb_supported_ffs)} или материнскую плату с поддержкой {ram_ff}",
                 )
+            )
         # Если MB не указывает поддерживаемые форм-факторы, не флажить нарушение (неизвестно)
 
         return violations
@@ -295,18 +294,17 @@ class CompatibilityService:
         cpu_socket = cpu.get_socket().strip()
         cooler_sockets = cooler.get_sockets()
 
-        if cpu_socket and cooler_sockets:
-            if cpu_socket not in cooler_sockets:
-                violations.append(
-                    CompatibilityViolation(
-                        rule_id="R3",
-                        severity=Severity.CRITICAL,
-                        component_a=f"Cooler: {cooler.name}",
-                        component_b=f"CPU: {cpu.name}",
-                        message=f"Кулер не поддерживает сокет процессора: CPU={cpu_socket}, Cooler поддерживает={', '.join(cooler_sockets)}",
-                        suggestion=f"Выберите кулер с поддержкой сокета {cpu_socket}",
-                    )
+        if cpu_socket and cooler_sockets and cpu_socket not in cooler_sockets:
+            violations.append(
+                CompatibilityViolation(
+                    rule_id="R3",
+                    severity=Severity.CRITICAL,
+                    component_a=f"Cooler: {cooler.name}",
+                    component_b=f"CPU: {cpu.name}",
+                    message=f"Кулер не поддерживает сокет процессора: CPU={cpu_socket}, Cooler поддерживает={', '.join(cooler_sockets)}",
+                    suggestion=f"Выберите кулер с поддержкой сокета {cpu_socket}",
                 )
+            )
 
         # R9: TDP кулера >= TDP процессора (предупреждение)
         cooler_tdp = cooler.get_tdp()
@@ -333,18 +331,17 @@ class CompatibilityService:
         mb_ff = mb.get_form_factor().strip().lower()
         case_ffs = case.get_supported_form_factors()
 
-        if mb_ff and case_ffs:
-            if mb_ff not in case_ffs:
-                violations.append(
-                    CompatibilityViolation(
-                        rule_id="R4",
-                        severity=Severity.CRITICAL,
-                        component_a=f"MB: {mb.name}",
-                        component_b=f"Case: {case.name}",
-                        message=f"Форм-фактор материнской платы не помещается в корпус: MB={mb_ff}, Case поддерживает={', '.join(case_ffs)}",
-                        suggestion=f"Выберите корпус с поддержкой форм-фактора {mb_ff.upper()}",
-                    )
+        if mb_ff and case_ffs and mb_ff not in case_ffs:
+            violations.append(
+                CompatibilityViolation(
+                    rule_id="R4",
+                    severity=Severity.CRITICAL,
+                    component_a=f"MB: {mb.name}",
+                    component_b=f"Case: {case.name}",
+                    message=f"Форм-фактор материнской платы не помещается в корпус: MB={mb_ff}, Case поддерживает={', '.join(case_ffs)}",
+                    suggestion=f"Выберите корпус с поддержкой форм-фактора {mb_ff.upper()}",
                 )
+            )
         return violations
 
     def _check_gpu_case(

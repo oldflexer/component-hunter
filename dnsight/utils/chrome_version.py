@@ -46,7 +46,7 @@ def detect_chrome_version() -> int:
             major_version = int(version.split(".")[0])
             logger.debug(f"Chrome version detected via HKCU registry: {major_version}")
             return major_version
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             logger.debug(f"Failed to detect Chrome version via HKCU registry: {e}")
 
         # Способ 2: Реестр Windows (HKEY_LOCAL_MACHINE) - для системных установок
@@ -59,7 +59,7 @@ def detect_chrome_version() -> int:
             major_version = int(version.split(".")[0])
             logger.debug(f"Chrome version detected via HKLM registry: {major_version}")
             return major_version
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             logger.debug(f"Failed to detect Chrome version via HKLM registry: {e}")
 
     # Способ 3: Fallback через chrome.exe --version (Windows) или google-chrome --version (Linux/macOS)
@@ -76,6 +76,7 @@ def detect_chrome_version() -> int:
                 capture_output=True,
                 text=True,
                 timeout=10,
+                check=False,
                 creationflags=subprocess.CREATE_NO_WINDOW
                 if sys.platform == "win32" and hasattr(subprocess, "CREATE_NO_WINDOW")
                 else 0,
@@ -87,7 +88,7 @@ def detect_chrome_version() -> int:
                     f"Chrome version detected via {cmd} --version: {major_version}"
                 )
                 return major_version
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             logger.debug(f"Failed to detect Chrome version via {cmd} --version: {e}")
 
     # Способ 4: Попытка найти chrome.exe в стандартных путях (Windows)
@@ -105,6 +106,7 @@ def detect_chrome_version() -> int:
                         capture_output=True,
                         text=True,
                         timeout=10,
+                        check=False,
                         creationflags=subprocess.CREATE_NO_WINDOW
                         if hasattr(subprocess, "CREATE_NO_WINDOW")
                         else 0,
@@ -116,7 +118,7 @@ def detect_chrome_version() -> int:
                             f"Chrome version detected via {path}: {major_version}"
                         )
                         return major_version
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 logger.debug(f"Failed to detect Chrome version via {path}: {e}")
                 continue
     else:
@@ -126,7 +128,11 @@ def detect_chrome_version() -> int:
             if path:
                 try:
                     result = subprocess.run(
-                        [path, "--version"], capture_output=True, text=True, timeout=10
+                        [path, "--version"],
+                        capture_output=True,
+                        text=True,
+                        timeout=10,
+                        check=False,
                     )
                     match = re.search(r"(\d+)\.", result.stdout)
                     if match:
@@ -135,7 +141,7 @@ def detect_chrome_version() -> int:
                             f"Chrome version detected via {path}: {major_version}"
                         )
                         return major_version
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001
                     logger.debug(f"Failed to detect Chrome version via {path}: {e}")
                     continue
 

@@ -217,25 +217,24 @@ def render(
     # Первый ряд — кликабельные карточки
     cols1 = st.columns(len(row1))
     for idx, ct in enumerate(row1):
-        with cols1[idx]:
-            with st.container(key=f"card_{ct}"):
-                stats_data = stats[ct]
-                if stats_data:
-                    price_now = stats_data.get("median_price_now", 0)
-                    price_prev = stats_data.get("median_price_prev", 0)
-                    score_now = stats_data.get("median_score_now", 0)
-                    score_prev = stats_data.get("median_score_prev", 0)
-                    benefit_now = stats_data.get("median_benefit_now", 0)
-                    benefit_prev = stats_data.get("median_benefit_prev", 0)
-                    count = stats_data.get("product_count", 0)
-                    price_delta = price_now - price_prev
-                    score_delta = score_now - score_prev
-                    benefit_delta = benefit_now - benefit_prev
-                    price_color = "#ff4444" if price_delta > 0 else "#00cc88"
-                    score_color = "#00cc88" if score_delta >= 0 else "#ff4444"
-                    benefit_color = "#00cc88" if benefit_delta >= 0 else "#ff4444"
-                    st.markdown(
-                        f"""
+        with cols1[idx], st.container(key=f"card_{ct}"):
+            stats_data = stats[ct]
+            if stats_data:
+                price_now = stats_data.get("median_price_now", 0)
+                price_prev = stats_data.get("median_price_prev", 0)
+                score_now = stats_data.get("median_score_now", 0)
+                score_prev = stats_data.get("median_score_prev", 0)
+                benefit_now = stats_data.get("median_benefit_now", 0)
+                benefit_prev = stats_data.get("median_benefit_prev", 0)
+                count = stats_data.get("product_count", 0)
+                price_delta = price_now - price_prev
+                score_delta = score_now - score_prev
+                benefit_delta = benefit_now - benefit_prev
+                price_color = "#ff4444" if price_delta > 0 else "#00cc88"
+                score_color = "#00cc88" if score_delta >= 0 else "#ff4444"
+                benefit_color = "#00cc88" if benefit_delta >= 0 else "#ff4444"
+                st.markdown(
+                    f"""
                     <div class="card-body">
                     <h3 style="margin-top: 0;">{emojis.get(ct, "")} {ct}</h3>
                     <div style="display: flex; flex-direction: column; gap: 6px;">
@@ -267,50 +266,49 @@ def render(
                     </div>
                     </div>
                     """,
-                        unsafe_allow_html=True,
-                    )
-                else:
-                    st.markdown(
-                        f"""
+                    unsafe_allow_html=True,
+                )
+            else:
+                st.markdown(
+                    f"""
                     <div class="card-body">
                     <h3 style="margin-top: 0;">{emojis.get(ct, "")} {ct}</h3>
                     <p style="opacity: 0.7;">Нет данных</p>
                     </div>
                     """,
-                        unsafe_allow_html=True,
-                    )
-                if st.button(
-                    "Открыть в запросах →",
-                    key=f"nav_to_queries_{ct}",
-                    use_container_width=True,
-                ):
-                    st.session_state.selected_page = "Запросы"
-                    st.session_state.active_queries_tab = ct
-                    st.rerun()
+                    unsafe_allow_html=True,
+                )
+            if st.button(
+                "Открыть в запросах →",
+                key=f"nav_to_queries_{ct}",
+                use_container_width=True,
+            ):
+                st.session_state.selected_page = "Запросы"
+                st.session_state.active_queries_tab = ct
+                st.rerun()
 
     # Второй ряд — кликабельные карточки
     if row2:
         cols2 = st.columns(len(row2))
         for idx, ct in enumerate(row2):
-            with cols2[idx]:
-                with st.container(key=f"card_{ct}"):
-                    stats_data = stats[ct]
-                    if stats_data:
-                        price_now = stats_data.get("median_price_now", 0)
-                        price_prev = stats_data.get("median_price_prev", 0)
-                        score_now = stats_data.get("median_score_now", 0)
-                        score_prev = stats_data.get("median_score_prev", 0)
-                        benefit_now = stats_data.get("median_benefit_now", 0)
-                        benefit_prev = stats_data.get("median_benefit_prev", 0)
-                        count = stats_data.get("product_count", 0)
-                        price_delta = price_now - price_prev
-                        score_delta = score_now - score_prev
-                        benefit_delta = benefit_now - benefit_prev
-                        price_color = "#ff4444" if price_delta > 0 else "#00cc88"
-                        score_color = "#00cc88" if score_delta >= 0 else "#ff4444"
-                        benefit_color = "#00cc88" if benefit_delta >= 0 else "#ff4444"
-                        st.markdown(
-                            f"""
+            with cols2[idx], st.container(key=f"card_{ct}"):
+                stats_data = stats[ct]
+                if stats_data:
+                    price_now = stats_data.get("median_price_now", 0)
+                    price_prev = stats_data.get("median_price_prev", 0)
+                    score_now = stats_data.get("median_score_now", 0)
+                    score_prev = stats_data.get("median_score_prev", 0)
+                    benefit_now = stats_data.get("median_benefit_now", 0)
+                    benefit_prev = stats_data.get("median_benefit_prev", 0)
+                    count = stats_data.get("product_count", 0)
+                    price_delta = price_now - price_prev
+                    score_delta = score_now - score_prev
+                    benefit_delta = benefit_now - benefit_prev
+                    price_color = "#ff4444" if price_delta > 0 else "#00cc88"
+                    score_color = "#00cc88" if score_delta >= 0 else "#ff4444"
+                    benefit_color = "#00cc88" if benefit_delta >= 0 else "#ff4444"
+                    st.markdown(
+                        f"""
                         <div class="card-body">
                         <h3 style="margin-top: 0;">{emojis.get(ct, "")} {ct}</h3>
                         <div style="display: flex; flex-direction: column; gap: 6px;">
@@ -342,23 +340,23 @@ def render(
                         </div>
                         </div>
                         """,
-                            unsafe_allow_html=True,
-                        )
-                    else:
-                        st.markdown(
-                            f"""
+                        unsafe_allow_html=True,
+                    )
+                else:
+                    st.markdown(
+                        f"""
                         <div class="card-body">
                         <h3 style="margin-top: 0;">{emojis.get(ct, "")} {ct}</h3>
                         <p style="opacity: 0.7;">Нет данных</p>
                         </div>
                         """,
-                            unsafe_allow_html=True,
-                        )
-                    if st.button(
-                        "Открыть в запросах →",
-                        key=f"nav_to_queries_{ct}",
-                        use_container_width=True,
-                    ):
-                        st.session_state.selected_page = "Запросы"
-                        st.session_state.active_queries_tab = ct
-                        st.rerun()
+                        unsafe_allow_html=True,
+                    )
+                if st.button(
+                    "Открыть в запросах →",
+                    key=f"nav_to_queries_{ct}",
+                    use_container_width=True,
+                ):
+                    st.session_state.selected_page = "Запросы"
+                    st.session_state.active_queries_tab = ct
+                    st.rerun()

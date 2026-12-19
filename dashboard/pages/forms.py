@@ -41,18 +41,17 @@ def edit_attributes(db: Session, component_type: str):
         key=f"image_url_{component_type}_{selected_id}",
         help="Ссылка на изображение товара с DNS-Shop",
     )
-    if new_image_url != product.image_url:
-        if st.button(
-            "Обновить изображение", key=f"update_image_{component_type}_{selected_id}"
-        ):
-            # Валидация URL
-            if new_image_url and not new_image_url.startswith(("http://", "https://")):
-                st.error("URL изображения должен начинаться с http:// или https://")
-            else:
-                product.image_url = new_image_url if new_image_url else None
-                db.commit()
-                st.success("URL изображения обновлён!")
-                st.rerun()
+    if new_image_url != product.image_url and st.button(
+        "Обновить изображение", key=f"update_image_{component_type}_{selected_id}"
+    ):
+        # Валидация URL
+        if new_image_url and not new_image_url.startswith(("http://", "https://")):
+            st.error("URL изображения должен начинаться с http:// или https://")
+        else:
+            product.image_url = new_image_url if new_image_url else None
+            db.commit()
+            st.success("URL изображения обновлён!")
+            st.rerun()
 
     # ----- Управление ценой -----
     current_price = get_last_price(db, selected_id)
@@ -112,28 +111,31 @@ def edit_attributes(db: Session, component_type: str):
                 value=0.0,
                 key=f"score_{component_type}_{product.id}",
             )
-            if new_score > 0 and (current_score is None or new_score != current_score):
-                if st.checkbox(
+            if (
+                new_score > 0
+                and (current_score is None or new_score != current_score)
+                and st.checkbox(
                     "Установить новый скор (добавит запись в историю)",
                     key=f"set_score_{component_type}_{product.id}",
+                )
+            ):
+                new_score_record = ModelScore(
+                    model_id=product.model_id,
+                    score=new_score,
+                    source="manual",
+                    updated_at=datetime.now(UTC),
+                )
+                db.add(new_score_record)
+                # Пересчитываем Benefit для всех продуктов этой модели
+                for prod in (
+                    db.query(Product).filter_by(model_id=product.model_id).all()
                 ):
-                    new_score_record = ModelScore(
-                        model_id=product.model_id,
-                        score=new_score,
-                        source="manual",
-                        updated_at=datetime.now(UTC),
-                    )
-                    db.add(new_score_record)
-                    # Пересчитываем Benefit для всех продуктов этой модели
-                    for prod in (
-                        db.query(Product).filter_by(model_id=product.model_id).all()
-                    ):
-                        update_benefit_for_product(prod, db)
-                    db.commit()
-                    st.success(
-                        f"Скор {new_score:.0f} установлен! Benefit пересчитан для всех продуктов модели."
-                    )
-                    st.rerun()
+                    update_benefit_for_product(prod, db)
+                db.commit()
+                st.success(
+                    f"Скор {new_score:.0f} установлен! Benefit пересчитан для всех продуктов модели."
+                )
+                st.rerun()
 
     # ----- Редактирование характеристик -----
     attrs = db.query(AttributeValue).filter_by(product_id=selected_id).all()
@@ -203,7 +205,7 @@ def edit_attributes(db: Session, component_type: str):
                 db.commit()
                 st.success("Характеристики обновлены!")
                 st.rerun()
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 db.rollback()
                 st.error(f"Ошибка сохранения: {e}")
 

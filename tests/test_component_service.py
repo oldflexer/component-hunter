@@ -87,7 +87,7 @@ class TestComponentService:
         # Dispose engine to release all SQLite connections
         try:
             self.db.get_bind().dispose()
-        except Exception:
+        except Exception:  # noqa: BLE001, S110
             pass
 
     def _get_or_create_type(self, name):

@@ -92,7 +92,7 @@ class DNSParser:
             self.logger.info(
                 f"undetected ChromeDriver инициализирован (eager strategy, headless={self.headless})"
             )
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             self.logger.error(f"Не удалось инициализировать ChromeDriver: {e}")
             self.driver = None
             return None
@@ -105,7 +105,7 @@ class DNSParser:
             try:
                 self.driver.quit()
                 self.logger.info("Драйвер перезапущен для предотвращения утечек памяти")
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 self.logger.warning(f"Ошибка при закрытии драйвера: {e}")
         self.driver = None
         self._pages_processed = 0
@@ -147,7 +147,7 @@ class DNSParser:
                 )
                 time.sleep(COOLDOWN_SECONDS)
                 return True
-        except Exception:
+        except Exception:  # noqa: BLE001, S110
             pass
         return False
 
@@ -198,7 +198,7 @@ class DNSParser:
                 if self._handle_error_page(driver):
                     continue
                 break
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 self.logger.warning(
                     f"Ошибка загрузки {url}, попытка {attempt + 1}/2: {e}"
                 )
@@ -242,7 +242,7 @@ class DNSParser:
                 target_button.click()
                 self.logger.info(f"Выбран город '{target_city}'")
                 time.sleep(random.uniform(EXPAND_SLEEP_MIN, EXPAND_SLEEP_MAX))
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 self.logger.warning(
                     f"Не удалось сменить город на '{target_city}': {e}. Продолжаем с текущим городом."
                 )
@@ -407,7 +407,7 @@ class DNSParser:
                     EC.presence_of_element_located((By.CSS_SELECTOR, "body"))
                 )
                 break
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 self.logger.warning(
                     f"Ошибка загрузки {characteristics_url}: {e}, попытка {attempt + 1}/4"
                 )
@@ -439,7 +439,7 @@ class DNSParser:
                         "Страница характеристик после перехода содержит ошибку"
                     )
                     return {}
-        except Exception:
+        except Exception:  # noqa: BLE001, S110
             pass
 
         # Раскрываем все характеристики
@@ -451,7 +451,7 @@ class DNSParser:
             )
             expand_btn.click()
             time.sleep(random.uniform(EXPAND_SLEEP_MIN, EXPAND_SLEEP_MAX))
-        except Exception:
+        except Exception:  # noqa: BLE001, S110
             pass
 
         try:
@@ -463,7 +463,7 @@ class DNSParser:
                     )
                 )
             )
-        except Exception:
+        except Exception:  # noqa: BLE001
             self.logger.warning(f"Блок характеристик не найден для {product_url}")
 
         soup = BeautifulSoup(driver.page_source, "lxml")
