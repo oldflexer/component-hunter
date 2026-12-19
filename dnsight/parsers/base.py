@@ -12,6 +12,10 @@ from ..core.utils import USER_AGENTS
 logger = logging.getLogger(__name__)
 
 
+class CaptchaDetectedError(Exception):
+    """Исключение при обнаружении капчи на странице."""
+
+
 def random_ua() -> str:
     import random
 
@@ -31,7 +35,7 @@ class BaseParser(ABC):
                 resp = self.session.get(url, timeout=self.timeout)
                 resp.raise_for_status()
                 if "captcha" in resp.text.lower():
-                    raise Exception("Captcha detected")
+                    raise CaptchaDetectedError("Captcha detected")
                 return BeautifulSoup(resp.text, "lxml")
             except Exception as e:
                 logger.warning(f"Attempt {attempt + 1} failed for {url}: {e}")

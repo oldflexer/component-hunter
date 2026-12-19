@@ -101,7 +101,7 @@ def render_table_with_data_editor(
     table_name: str,
     id_column: str,
     display_columns: list,
-    column_names: list = None,
+    column_names: list | None = None,
 ):
     """Отображает таблицу с данными с поддержкой пагинации.
 
@@ -219,7 +219,7 @@ def render_table_with_data_editor(
                             "attribute_values": "product_id IN (SELECT id FROM products WHERE type_id IN ({ids}))",
                             "products": "type_id IN ({ids})",
                             "models": "type_id IN ({ids})",
-                            "attribute_values": "attribute_id IN (SELECT id FROM attributes WHERE type_id IN ({ids}))",
+                            "attribute_values": "attribute_id IN (SELECT id FROM attributes WHERE type_id IN ({ids}))",  # noqa: F601
                             "attributes": "type_id IN ({ids})",
                         }
                     elif table_name == "attributes":
@@ -295,7 +295,7 @@ def render_table_with_data_editor(
                             "attribute_values": "product_id IN (SELECT id FROM products WHERE type_id IN ({ids}))",
                             "products": "type_id IN ({ids})",
                             "models": "type_id IN ({ids})",
-                            "attribute_values": "attribute_id IN (SELECT id FROM attributes WHERE type_id IN ({ids}))",
+                            "attribute_values": "attribute_id IN (SELECT id FROM attributes WHERE type_id IN ({ids}))",  # noqa: F601
                             "attributes": "type_id IN ({ids})",
                         }
                     elif table_name == "attributes":

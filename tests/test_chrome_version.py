@@ -26,15 +26,17 @@ class TestDetectChromeVersion:
 
     def test_detect_chrome_version_raises_runtime_error_when_no_chrome(self):
         """Выбрасывает RuntimeError когда Chrome не найден."""
-        with patch("sys.platform", "win32"):
-            with patch("winreg.OpenKey", side_effect=FileNotFoundError()):
-                with patch("subprocess.run", side_effect=FileNotFoundError()):
-                    with patch("os.path.exists", return_value=False):
-                        try:
-                            detect_chrome_version()
-                            assert False, "Expected RuntimeError"
-                        except RuntimeError:
-                            pass
+        with (
+            patch("sys.platform", "win32"),
+            patch("winreg.OpenKey", side_effect=FileNotFoundError()),
+            patch("subprocess.run", side_effect=FileNotFoundError()),
+            patch("os.path.exists", return_value=False),
+        ):
+            try:
+                detect_chrome_version()
+                assert False, "Expected RuntimeError"
+            except RuntimeError:
+                pass
 
     def test_is_chrome_installed_true(self):
         """is_chrome_installed возвращает True когда Chrome установлен."""
@@ -164,7 +166,9 @@ class TestMainBlock:
         """Блок main при успешном определении версии."""
         import dnsight.utils.chrome_version as cv_module
 
-        with patch.object(cv_module, "detect_chrome_version", return_value=120):
-            with patch("builtins.print") as mock_print:
-                cv_module.main()
-                mock_print.assert_called_with("Detected Chrome major version: 120")
+        with (
+            patch.object(cv_module, "detect_chrome_version", return_value=120),
+            patch("builtins.print") as mock_print,
+        ):
+            cv_module.main()
+            mock_print.assert_called_with("Detected Chrome major version: 120")
