@@ -152,8 +152,6 @@ def get_setting_json(key: str, default: list | None = None) -> list:
     Returns:
         Список значений из JSON или default, если настройка отсутствует.
     """
-    import json
-
     value = get_setting(key)
     if value:
         try:
@@ -171,8 +169,6 @@ def set_setting_json(key: str, value: list, description: str | None = None) -> N
         value: Список значений для сохранения в формате JSON.
         description: Описание настройки (опционально).
     """
-    import json
-
     set_setting(key, json.dumps(value), description)
 
 
@@ -208,3 +204,77 @@ def set_sqlite_pragma(dbapi_connection, connection_record):
         # Ожидание освобождения блокировки до 30 секунд (защита от "database is locked")
         cursor.execute("PRAGMA busy_timeout=30000;")
     cursor.close()
+
+
+# --- Аудит-лог изменений (Эпик 12.4) ---
+
+from datetime import datetime as _datetime  # noqa: E402
+from ..core.models import ChangeLog  # noqa: E402
+
+_TRACKED_TABLES = [
+    "product_types",
+    "models",
+    "products",
+    "attributes",
+    "attribute_values",
+    "model_scores",
+    "saved_builds",
+]
+
+
+def _serialize_value(val):
+    """Сериализовать значение для записи в JSON аудит-лога."""
+    if val is None:
+        return None
+    if isinstance(val, _datetime):
+        return val.isoformat()
+    return str(val)
+
+
+def _extract_values(target):
+    """Извлечь значения атрибутов объекта в словарь."""
+    from sqlalchemy import inspect  # noqa: E402
+
+    insp = inspect(target)
+    values = {}
+    for attr in insp.attrs:
+        if attr.key in ("_sa_instance_state",):
+            continue
+        try:
+            values[attr.key] = _serialize_value(getattr(target, attr.key))
+        except Exception:  # noqa: BLE001
+            values[attr.key] = None
+    return values
+
+
+def log_change(
+    session: Session,
+    table_name: str,
+    record_id: int,
+    action: str,
+    old_values: dict | None = None,
+    new_values: dict | None = None,
+    changed_by: str | None = None,
+) -> None:
+    """Создать запись в ChangeLog об изменении записи.
+
+    Args:
+        session: Активная сессия SQLAlchemy.
+        table_name: Имя таблицы.
+        record_id: ID изменённой записи.
+        action: Тип действия (INSERT, UPDATE, DELETE).
+        old_values: Старые значения (для UPDATE/DELETE).
+        new_values: Новые значения (для INSERT/UPDATE).
+        changed_by: Кем изменено (опционально).
+    """
+    import json  # noqa: E402
+
+    log_entry = ChangeLog(
+        table_name=table_name,
+        record_id=record_id,
+        action=action,
+        old_values=json.dumps(old_values, ensure_ascii=False) if old_values else None,
+        new_values=json.dumps(new_values, ensure_ascii=False) if new_values else None,
+        changed_by=changed_by,
+    )
+    session.add(log_entry)
