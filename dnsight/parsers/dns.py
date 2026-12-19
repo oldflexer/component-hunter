@@ -315,6 +315,7 @@ class DNSParser:
                             image_url = urljoin(self.base_url, image_url)
                         # Валидация URL: должен иметь схему и домен
                         if image_url:
+                            assert image_url is not None
                             parsed = urlparse(image_url)
                             if not parsed.scheme or not parsed.netloc:
                                 self.logger.warning(

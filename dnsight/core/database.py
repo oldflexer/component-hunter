@@ -95,7 +95,7 @@ def _set_setting_if_not_exists(
 # --- Helper функции для работы с настройками ---
 
 
-def get_setting(key: str, default: str | None = None) -> str:
+def get_setting(key: str, default: str | None = None) -> str | None:
     """Получить значение настройки по ключу.
 
     Args:
