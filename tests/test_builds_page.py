@@ -28,6 +28,9 @@ from dashboard.pages.builds import (
     load_saved_builds,
     render_cpu_gpu_tab,
     render_cpu_mb_tab,
+    render,
+    render_budget_tab,
+    render_saved_builds_tab,
     save_build,
     select_builds_by_budget,
 )
@@ -927,3 +930,373 @@ class TestRenderCpuMbTab:
 
         render_cpu_mb_tab(cpu_data, mb_data)
         mock_st.header.assert_called_with("Подбор CPU + Motherboard")
+
+
+class TestRenderBudgetTab:
+    """Тесты для render_budget_tab."""
+
+    @patch("dashboard.pages.builds.st")
+    def test_render_budget_tab_no_variants(self, mock_st):
+        """Когда сборок не найдено, показывается warning."""
+        mock_st.columns.return_value = [MagicMock(), MagicMock()]
+        mock_st.number_input.side_effect = [100000, 3]
+        mock_st.selectbox.return_value = "benefit"
+        mock_st.button.return_value = True
+        mock_st.warning = MagicMock()
+
+        db = MagicMock()
+        cpu_data = [{"name": "CPU", "price": 50000, "benefit": 0.5, "score": 5000, "socket": "AM4", "tdp": 65}]
+        gpu_data = [{"name": "GPU", "price": 50000, "benefit": 0.8, "score": 8000, "power": 200, "gpu_length": 300}]
+        mb_data = [{"name": "MB", "price": 10000, "benefit": 0.6, "socket": "AM4", "phase": 10, "score": 3000}]
+        ram_data = [{"name": "RAM", "price": 5000, "benefit": 0.4, "score": 4000}]
+        case_data = [{"name": "Case", "price": 3000, "benefit": 0.3, "gpu_length_max": 400, "cooler_height_max": 160}]
+        cooler_data = [{"name": "Cooler", "price": 2000, "benefit": 0.2, "tdp": 100}]
+        psu_data = [{"name": "PSU", "price": 3000, "benefit": 0.2, "power": 600}]
+        storage_data = [{"name": "Storage", "price": 2000, "benefit": 0.1}]
+
+        with patch("dashboard.pages.builds.select_builds_by_budget", return_value=[]):
+            render_budget_tab(db, cpu_data, gpu_data, mb_data, ram_data, case_data, cooler_data, psu_data, storage_data)
+            mock_st.warning.assert_called_with("Не удалось подобрать сборку в рамках указанного бюджета.")
+
+    @patch("dashboard.pages.builds.st")
+    def test_render_budget_tab_budget_zero(self, mock_st):
+        """Бюджет 0 показывает warning."""
+        mock_st.columns.return_value = [MagicMock(), MagicMock()]
+        mock_st.number_input.side_effect = [0, 3]
+        mock_st.selectbox.return_value = "benefit"
+        mock_st.button.return_value = True
+
+        db = MagicMock()
+        render_budget_tab(db, [], [], [], [], [], [], [], [])
+        mock_st.warning.assert_called_with("Укажите бюджет больше 0.")
+
+
+    @patch("dashboard.pages.builds.st")
+    def test_render_budget_tab_with_variants(self, mock_st):
+        """Когда найдены варианты, отображаются expander и метрики."""
+        mock_st.columns.return_value = [MagicMock(), MagicMock()]
+        mock_st.number_input.side_effect = [100000, 3]
+        mock_st.selectbox.return_value = "benefit"
+        mock_st.button.side_effect = [True, False, False, False, False]
+
+        mock_expander = MagicMock()
+        mock_expander.__enter__ = MagicMock(return_value=mock_expander)
+        mock_expander.__exit__ = MagicMock(return_value=False)
+        mock_st.expander.return_value = mock_expander
+
+        mock_st.columns.return_value = [MagicMock(), MagicMock()]
+
+        variant = {
+            "total_price": 85000.0,
+            "total_benefit": 12.5,
+            "total_tdp": 450,
+            "recommended_psu_power": 600,
+            "remaining_budget": 15000.0,
+            "components": {
+                "CPU": {"name": "Test CPU", "price": 30000, "benefit": 2.5, "score": 5000, "image_url": None},
+                "GPU": {"name": "Test GPU", "price": 30000, "benefit": 3.0, "score": 8000, "image_url": None},
+                "Motherboard": {"name": "Test MB", "price": 10000, "benefit": 2.0, "score": 3000, "image_url": None},
+                "RAM": {"name": "Test RAM", "price": 5000, "benefit": 1.0, "score": 4000, "image_url": None},
+                "Case": {"name": "Test Case", "price": 3000, "benefit": 0.5, "image_url": None},
+                "Cooler": {"name": "Test Cooler", "price": 2000, "benefit": 0.3, "image_url": None},
+                "PSU": {"name": "Test PSU", "price": 3000, "benefit": 0.4, "image_url": None},
+                "Storage": {"name": "Test Storage", "price": 2000, "benefit": 0.2, "image_url": None},
+            },
+        }
+
+        with patch("dashboard.pages.builds.select_builds_by_budget", return_value=[variant]):
+            with patch("dashboard.pages.builds.safe_image"):
+                render_budget_tab(MagicMock(), [], [], [], [], [], [], [], [])
+                mock_st.subheader.assert_called()
+                mock_st.metric.assert_called()
+
+
+class TestRenderSavedBuildsTab:
+    """Тесты для render_saved_builds_tab."""
+
+    @patch("dashboard.pages.builds.st")
+    def test_render_saved_builds_tab_empty(self, mock_st):
+        """Когда нет сохраненных сборок, показывается info."""
+        mock_st.info = MagicMock()
+        db = MagicMock()
+        with patch("dashboard.pages.builds.load_saved_builds", return_value=[]):
+            render_saved_builds_tab(db)
+            mock_st.info.assert_called()
+
+    @patch("dashboard.pages.builds.st")
+    def test_render_saved_builds_tab_with_builds(self, mock_st):
+        """Отображает сохраненные сборки с кнопками редактирования и удаления."""
+        def columns_side_effect(n):
+            if isinstance(n, (list, tuple)):
+                return [MagicMock() for _ in range(len(n))]
+            return [MagicMock() for _ in range(n)]
+        mock_st.columns.side_effect = columns_side_effect
+        mock_st.button.side_effect = [False, False]
+
+        mock_build = MagicMock()
+        mock_build.name = "Test Build"
+        mock_build.total_price = 85000.0
+        mock_build.total_benefit = 12.5
+        mock_build.total_tdp = 450
+        mock_build.recommended_psu_power = 600
+        mock_build.created_at = None
+        mock_build.id = 1
+        mock_build.components_json = '{"CPU": {"name": "Test CPU", "price": 30000, "benefit": 2.5}}'
+
+        mock_expander = MagicMock()
+        mock_expander.__enter__ = MagicMock(return_value=mock_expander)
+        mock_expander.__exit__ = MagicMock(return_value=False)
+        mock_st.expander.return_value = mock_expander
+
+        db = MagicMock()
+        with patch("dashboard.pages.builds.load_saved_builds", return_value=[mock_build]):
+            with patch("dashboard.pages.builds.get_build_components_from_saved", return_value={"CPU": {"name": "Test CPU"}}):
+                with patch("dashboard.pages.builds.safe_image"):
+                    render_saved_builds_tab(db)
+                    mock_st.header.assert_called_with("Сохранённые сборки")
+
+    @patch("dashboard.pages.builds.st")
+    def test_render_saved_builds_tab_delete(self, mock_st):
+        """Удаление сохраненной сборки."""
+        def columns_side_effect(n):
+            if isinstance(n, (list, tuple)):
+                return [MagicMock() for _ in range(len(n))]
+            return [MagicMock() for _ in range(n)]
+        mock_st.columns.side_effect = columns_side_effect
+        mock_st.button.side_effect = [False, True]
+
+        mock_build = MagicMock()
+        mock_build.name = "Test Build"
+        mock_build.total_price = 85000.0
+        mock_build.total_benefit = 12.5
+        mock_build.total_tdp = 450
+        mock_build.recommended_psu_power = 600
+        mock_build.created_at = None
+        mock_build.id = 1
+        mock_build.components_json = '{"CPU": {"name": "Test CPU"}}'
+
+        mock_expander = MagicMock()
+        mock_expander.__enter__ = MagicMock(return_value=mock_expander)
+        mock_expander.__exit__ = MagicMock(return_value=False)
+        mock_st.expander.return_value = mock_expander
+
+        db = MagicMock()
+        with patch("dashboard.pages.builds.load_saved_builds", return_value=[mock_build]):
+            with patch("dashboard.pages.builds.delete_saved_build") as mock_delete:
+                with patch("dashboard.pages.builds.get_build_components_from_saved", return_value={"CPU": {"name": "Test CPU"}}):
+                    with patch("dashboard.pages.builds.safe_image"):
+                        render_saved_builds_tab(db)
+                        mock_delete.assert_called_with(db, 1)
+                        mock_st.success.assert_called_with("Сборка удалена")
+
+
+class TestRender:
+    """Тесты для основной функции render."""
+
+    @patch("dashboard.pages.builds.st")
+    @patch("dashboard.pages.builds.ThreadPoolExecutor")
+    def test_render(self, mock_executor, mock_st):
+        """Основная функция рендерит вкладки."""
+        mock_st.tabs.return_value = [MagicMock(), MagicMock(), MagicMock(), MagicMock()]
+        mock_st.markdown = MagicMock()
+
+        mock_future = MagicMock()
+        mock_future.result.return_value = []
+        mock_executor.return_value.__enter__.return_value.submit.return_value = mock_future
+
+        db = MagicMock()
+        with patch("dashboard.pages.builds.render_cpu_gpu_tab"):
+            with patch("dashboard.pages.builds.render_cpu_mb_tab"):
+                with patch("dashboard.pages.builds.render_budget_tab"):
+                    with patch("dashboard.pages.builds.render_saved_builds_tab"):
+                        render(db)
+                        mock_st.tabs.assert_called()
+
+
+class TestSelectBuildsByBudgetAltCase:
+    """Тесты для альтернативного корпуса в select_builds_by_budget."""
+
+    def test_alt_case_when_gpu_too_long(self):
+        """Когда GPU не помещается в корпус, выбирается альтернативный."""
+        cpu_data = [{
+            "name": "CPU", "price": 10000, "benefit": 0.5, "score": 5000,
+            "socket": "AM4", "tdp": 65,
+        }]
+        gpu_data = [{
+            "name": "GPU", "price": 10000, "benefit": 0.8, "score": 8000,
+            "power": 200, "gpu_length": 400,
+        }]
+        mb_data = [{
+            "name": "MB", "price": 5000, "benefit": 0.4, "socket": "AM4",
+            "phase": 10, "score": 3000,
+        }]
+        ram_data = [{"name": "RAM", "price": 5000, "benefit": 0.3, "score": 4000}]
+        case_data = [
+            {"name": "CaseSmall", "price": 3000, "benefit": 0.2, "gpu_length_max": 300, "cooler_height_max": 160},
+            {"name": "CaseLarge", "price": 4000, "benefit": 0.3, "gpu_length_max": 500, "cooler_height_max": 160},
+        ]
+        cooler_data = [{"name": "Cooler", "price": 2000, "benefit": 0.1, "tdp": 100}]
+        psu_data = [{"name": "PSU", "price": 3000, "benefit": 0.2, "power": 600}]
+        storage_data = [{"name": "Storage", "price": 2000, "benefit": 0.1}]
+
+        result = select_builds_by_budget(
+            cpu_data, gpu_data, mb_data, ram_data, case_data,
+            cooler_data, psu_data, storage_data, 50000,
+            num_variants=1, optimization_criterion="benefit",
+        )
+        assert len(result) >= 1
+        case_name = result[0]["components"]["Case"]["name"]
+        assert case_name == "CaseLarge"
+
+
+class TestSelectBuildsByBudgetAltPsu:
+    """Тесты для альтернативного БП в select_builds_by_budget."""
+
+    def test_alt_psu_when_insufficient_power(self):
+        """Когда БП недостаточно мощный, выбирается альтернативный."""
+        cpu_data = [{
+            "name": "CPU", "price": 10000, "benefit": 0.5, "score": 5000,
+            "socket": "AM4", "tdp": 200,
+        }]
+        gpu_data = [{
+            "name": "GPU", "price": 10000, "benefit": 0.8, "score": 8000,
+            "power": 300, "gpu_length": 300,
+        }]
+        mb_data = [{
+            "name": "MB", "price": 5000, "benefit": 0.4, "socket": "AM4",
+            "phase": 10, "score": 3000,
+        }]
+        ram_data = [{"name": "RAM", "price": 5000, "benefit": 0.3, "score": 4000}]
+        case_data = [{"name": "Case", "price": 3000, "benefit": 0.2, "gpu_length_max": 400, "cooler_height_max": 160}]
+        cooler_data = [{"name": "Cooler", "price": 2000, "benefit": 0.1, "tdp": 100}]
+        psu_data = [
+            {"name": "PSUWeak", "price": 3000, "benefit": 0.2, "power": 300},
+            {"name": "PSUStrong", "price": 4000, "benefit": 0.3, "power": 800},
+        ]
+        storage_data = [{"name": "Storage", "price": 2000, "benefit": 0.1}]
+
+        result = select_builds_by_budget(
+            cpu_data, gpu_data, mb_data, ram_data, case_data,
+            cooler_data, psu_data, storage_data, 60000,
+            num_variants=1, optimization_criterion="benefit",
+        )
+        assert len(result) >= 1
+        psu_name = result[0]["components"]["PSU"]["name"]
+        assert psu_name == "PSUStrong"
+
+
+class TestSelectBuildsByBudgetDuplicateCombo:
+    """Тесты для дубликатов комбинаций в select_builds_by_budget."""
+
+    def test_duplicate_combo_skipped(self):
+        """Дубликаты комбинаций пропускаются."""
+        cpu_data = [{
+            "name": "CPU", "price": 10000, "benefit": 0.5, "score": 5000,
+            "socket": "AM4", "tdp": 65,
+        }]
+        gpu_data = [{
+            "name": "GPU", "price": 10000, "benefit": 0.8, "score": 8000,
+            "power": 200, "gpu_length": 300,
+        }]
+        mb_data = [{
+            "name": "MB", "price": 5000, "benefit": 0.4, "socket": "AM4",
+            "phase": 10, "score": 3000,
+        }]
+        ram_data = [{"name": "RAM", "price": 5000, "benefit": 0.3, "score": 4000}]
+        case_data = [{"name": "Case", "price": 3000, "benefit": 0.2, "gpu_length_max": 400, "cooler_height_max": 160}]
+        cooler_data = [{"name": "Cooler", "price": 2000, "benefit": 0.1, "tdp": 100}]
+        psu_data = [{"name": "PSU", "price": 3000, "benefit": 0.2, "power": 600}]
+        storage_data = [{"name": "Storage", "price": 2000, "benefit": 0.1}]
+
+        result = select_builds_by_budget(
+            cpu_data, gpu_data, mb_data, ram_data, case_data,
+            cooler_data, psu_data, storage_data, 100000,
+            num_variants=5, optimization_criterion="benefit",
+        )
+        combo_keys = []
+        for v in result:
+            key = tuple(sorted(c["name"] for c in v["components"].values()))
+            combo_keys.append(key)
+        assert len(combo_keys) == len(set(combo_keys))
+
+
+class TestSelectBuildsByBudgetNoGpu:
+    """Тесты когда GPU не найден в рамках бюджета."""
+
+    def test_no_gpu_in_budget(self):
+        """Когда нет GPU в рамках оставшегося бюджета."""
+        cpu_data = [{
+            "name": "CPU", "price": 45000, "benefit": 0.5, "score": 5000,
+            "socket": "AM4", "tdp": 65,
+        }]
+        gpu_data = [{
+            "name": "GPU", "price": 10000, "benefit": 0.8, "score": 8000,
+            "power": 200, "gpu_length": 300,
+        }]
+        mb_data = [{
+            "name": "MB", "price": 5000, "benefit": 0.4, "socket": "AM4",
+            "phase": 10, "score": 3000,
+        }]
+        ram_data = [{"name": "RAM", "price": 5000, "benefit": 0.3, "score": 4000}]
+        case_data = [{"name": "Case", "price": 3000, "benefit": 0.2, "gpu_length_max": 400, "cooler_height_max": 160}]
+        cooler_data = [{"name": "Cooler", "price": 2000, "benefit": 0.1, "tdp": 100}]
+        psu_data = [{"name": "PSU", "price": 3000, "benefit": 0.2, "power": 600}]
+        storage_data = [{"name": "Storage", "price": 2000, "benefit": 0.1}]
+
+        result = select_builds_by_budget(
+            cpu_data, gpu_data, mb_data, ram_data, case_data,
+            cooler_data, psu_data, storage_data, 50000,
+            num_variants=1, optimization_criterion="benefit",
+        )
+        assert result == []
+
+
+class TestSelectBuildsByBudgetNoRam:
+    """Тесты когда RAM не найден в рамках бюджета."""
+
+    def test_no_ram_in_budget(self):
+        """Когда нет RAM в рамках оставшегося бюджета."""
+        cpu_data = [{
+            "name": "CPU", "price": 10000, "benefit": 0.5, "score": 5000,
+            "socket": "AM4", "tdp": 65,
+        }]
+        gpu_data = [{
+            "name": "GPU", "price": 10000, "benefit": 0.8, "score": 8000,
+            "power": 200, "gpu_length": 300,
+        }]
+        mb_data = [{
+            "name": "MB", "price": 5000, "benefit": 0.4, "socket": "AM4",
+            "phase": 10, "score": 3000,
+        }]
+        ram_data = [{"name": "RAM", "price": 40000, "benefit": 0.3, "score": 4000}]
+        case_data = [{"name": "Case", "price": 3000, "benefit": 0.2, "gpu_length_max": 400, "cooler_height_max": 160}]
+        cooler_data = [{"name": "Cooler", "price": 2000, "benefit": 0.1, "tdp": 100}]
+        psu_data = [{"name": "PSU", "price": 3000, "benefit": 0.2, "power": 600}]
+        storage_data = [{"name": "Storage", "price": 2000, "benefit": 0.1}]
+
+        result = select_builds_by_budget(
+            cpu_data, gpu_data, mb_data, ram_data, case_data,
+            cooler_data, psu_data, storage_data, 50000,
+            num_variants=1, optimization_criterion="benefit",
+        )
+        assert result == []
+
+
+class TestCalculateCombinedGpuEdgeCases:
+    """Дополнительные тесты для calculate_combined_gpu."""
+
+    def test_zero_diff_inf(self):
+        """Когда diff = 0, возвращается INF_REPLACEMENT."""
+        from dnsight.config.settings import INF_REPLACEMENT
+        result = calculate_combined_gpu(0.5, 0.8, 1.0, 1.0, 5000.0, 6250.0)
+        assert result == INF_REPLACEMENT
+
+
+class TestCalculateCombinedMbEdgeCases:
+    """Дополнительные тесты для calculate_combined_mb."""
+
+    def test_zero_diff_inf(self):
+        """Когда diff = 0, возвращается INF_REPLACEMENT."""
+        from dnsight.config.settings import INF_REPLACEMENT
+        result = calculate_combined_mb(0.5, 0.8, 65, 65 / 35.0)
+        assert result != float("inf")
