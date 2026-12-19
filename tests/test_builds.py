@@ -301,8 +301,11 @@ class TestDeleteSavedBuild:
     def test_delete_build(self):
         """Удаление сохраненной сборки."""
         db = MagicMock()
+        mock_build = MagicMock()
+        mock_build.name = "Test Build"
+        db.query.return_value.filter_by.return_value.first.return_value = mock_build
         delete_saved_build(db, 1)
-        db.query.return_value.filter_by.return_value.delete.assert_called()
+        db.delete.assert_called_with(mock_build)
         db.commit.assert_called()
 
 

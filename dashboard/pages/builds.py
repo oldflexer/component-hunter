@@ -13,6 +13,7 @@ from dnsight.config.settings import (
     INF_REPLACEMENT,
     TDP_PHASE_RATIO,
 )
+from dnsight.core.database import log_change
 from dnsight.core.models import PriceHistory, Product, SavedBuild
 from dnsight.services.component_service import ComponentService
 
@@ -694,6 +695,19 @@ def save_build(db: Session, name: str, variant: dict):
             components_serializable, ensure_ascii=False
         )
         existing.updated_at = datetime.now(UTC)
+        log_change(
+            db,
+            table_name="saved_builds",
+            record_id=existing.id,
+            action="UPDATE",
+            new_values={
+                "name": name,
+                "total_price": variant["total_price"],
+                "total_benefit": variant["total_benefit"],
+                "total_tdp": variant.get("total_tdp", 0),
+                "recommended_psu_power": variant.get("recommended_psu_power", 0),
+            },
+        )
     else:
         new_build = SavedBuild(
             name=name,
@@ -704,6 +718,20 @@ def save_build(db: Session, name: str, variant: dict):
             components_json=json.dumps(components_serializable, ensure_ascii=False),
         )
         db.add(new_build)
+        db.flush()  # Чтобы получить id перед коммитом
+        log_change(
+            db,
+            table_name="saved_builds",
+            record_id=new_build.id,
+            action="INSERT",
+            new_values={
+                "name": name,
+                "total_price": variant["total_price"],
+                "total_benefit": variant["total_benefit"],
+                "total_tdp": variant.get("total_tdp", 0),
+                "recommended_psu_power": variant.get("recommended_psu_power", 0),
+            },
+        )
     db.commit()
 
 
@@ -714,8 +742,18 @@ def load_saved_builds(db: Session):
 
 def delete_saved_build(db: Session, build_id: int):
     """Удаляет сохраненную сборку."""
-    db.query(SavedBuild).filter_by(id=build_id).delete()
-    db.commit()
+    build = db.query(SavedBuild).filter_by(id=build_id).first()
+    if build:
+        build_name = build.name
+        db.delete(build)
+        db.commit()
+        log_change(
+            db,
+            table_name="saved_builds",
+            record_id=build_id,
+            action="DELETE",
+            old_values={"name": build_name},
+        )
 
 
 def get_build_components_from_saved(build: SavedBuild):
@@ -1115,3 +1153,25 @@ def render_saved_builds_tab(db: Session):
                         f"• **{comp_type}:** {comp.get('name', '—')} — "
                         f"{comp.get('price', 0):,.0f} ₽ (Benefit {comp.get('benefit', 0):.2f})"
                     )
+
+            # Кнопка экспорта сборки в JSON
+            export_col = st.columns(1)[0]
+            with export_col:
+                build_export = {
+                    "name": build.name,
+                    "total_price": build.total_price,
+                    "total_benefit": build.total_benefit,
+                    "total_tdp": build.total_tdp,
+                    "recommended_psu_power": build.recommended_psu_power,
+                    "created_at": str(build.created_at) if build.created_at else None,
+                    "components": components,
+                }
+                export_json = json.dumps(build_export, ensure_ascii=False, indent=2)
+                st.download_button(
+                    label="Экспорт в JSON",
+                    data=export_json,
+                    file_name=f"build_{build.name.replace(' ', '_')}_{build.id}.json",
+                    mime="application/json",
+                    key=f"export_build_{build.id}",
+                    use_container_width=True,
+                )
