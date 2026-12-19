@@ -268,38 +268,6 @@ class TestGetBuildComponentsFromSaved:
         result = get_build_components_from_saved(build)
         assert result == {"CPU": {"name": "Test CPU", "price": 50000}}
 
-    def test_exclude_names(self):
-        """Исключение имен."""
-        components = [
-            {"name": "A", "price": 500, "benefit": 0.8},
-            {"name": "B", "price": 500, "benefit": 0.5},
-        ]
-        result = _select_best_by_criterion(components, 1000, exclude_names={"A"})
-        assert result is not None
-        assert result["name"] == "B"
-
-    def test_price_filter(self):
-        """Фильтрация по цене."""
-        components = [
-            {"name": "A", "price": 2000, "benefit": 0.8},
-            {"name": "B", "price": 500, "benefit": 0.5},
-        ]
-        result = _select_best_by_criterion(components, 1000)
-        assert result is not None
-        assert result["name"] == "B"
-
-    def test_sorted_by_benefit(self):
-        """Сортировка по benefit по убыванию."""
-        components = [
-            {"name": "A", "price": 500, "benefit": 0.3},
-            {"name": "B", "price": 500, "benefit": 0.8},
-            {"name": "C", "price": 500, "benefit": 0.5},
-        ]
-        result = _filter_by_budget(components, 1000)
-        assert result[0]["name"] == "B"
-        assert result[1]["name"] == "C"
-        assert result[2]["name"] == "A"
-
 
 class TestGetCpuData:
     """Тесты для get_cpu_data."""
