@@ -858,6 +858,100 @@ def render_budget_tab(
                         st.rerun()
 
 
+def render_build_comparison_tab(db: Session):
+    """Вкладка сравнения сохранённых сборок side-by-side."""
+    st.header("Сравнение сборок")
+    st.markdown(
+        "Выберите 2–3 сохранённые сборки для сравнения по цене, TDP, Benefit и комплектующим."
+    )
+
+    builds = load_saved_builds(db)
+
+    if not builds:
+        st.info(
+            "Нет сохраненных сборок. Подберите сборку во вкладке «Подбор по бюджету» и сохраните её."
+        )
+        return
+
+    if len(builds) < 2:
+        st.info(
+            "Для сравнения нужно минимум 2 сохранённые сборки. Сейчас сохранена только 1."
+        )
+        return
+
+    build_options = {f"{b.name} ({b.total_price:,.0f} ₽)": b for b in builds}
+
+    col1, col2, col3 = st.columns(3)
+    with col1:
+        build1_name = st.selectbox(
+            "Сборка 1", options=list(build_options.keys()), key="cmp_build_1"
+        )
+    with col2:
+        build2_name = st.selectbox(
+            "Сборка 2", options=list(build_options.keys()), key="cmp_build_2"
+        )
+    with col3:
+        build3_name = st.selectbox(
+            "Сборка 3 (опционально)",
+            options=["—"] + list(build_options.keys()),
+            key="cmp_build_3",
+        )
+
+    selected_builds = []
+    if build1_name:
+        selected_builds.append(build_options[build1_name])
+    if build2_name and build2_name != build1_name:
+        selected_builds.append(build_options[build2_name])
+    if build3_name and build3_name != "—" and build3_name not in [build1_name, build2_name]:
+        selected_builds.append(build_options[build3_name])
+
+    if len(selected_builds) < 2:
+        st.warning("Выберите минимум 2 разные сборки для сравнения.")
+        return
+
+    # Таблица сравнения общих характеристик
+    st.subheader("Общие характеристики")
+    comparison_rows = []
+    for b in selected_builds:
+        components = json.loads(b.components_json)
+        comparison_rows.append(
+            {
+                "Название": b.name,
+                "Стоимость (₽)": f"{b.total_price:,.0f}",
+                "Benefit": f"{b.total_benefit:.2f}",
+                "TDP (Вт)": b.total_tdp,
+                "Реком. БП (Вт)": b.recommended_psu_power,
+                "Создана": b.created_at.strftime("%d.%m.%Y %H:%M")
+                if b.created_at
+                else "—",
+            }
+        )
+
+    df_compare = pd.DataFrame(comparison_rows)
+    st.dataframe(df_compare, width="stretch", hide_index=True)
+
+    # Сравнение по компонентам
+    st.subheader("Сравнение по компонентам")
+    comp_types = ["CPU", "Motherboard", "GPU", "RAM", "Case", "Cooler", "PSU", "Storage"]
+
+    for comp_type in comp_types:
+        comp_data = []
+        for b in selected_builds:
+            components = json.loads(b.components_json)
+            comp = components.get(comp_type, {})
+            comp_data.append(
+                {
+                    "Сборка": b.name,
+                    comp_type: comp.get("name", "—"),
+                    "Цена (₽)": f"{comp.get('price', 0):,.0f}",
+                    "Benefit": f"{comp.get('benefit', 0):.2f}",
+                }
+            )
+        df_comp = pd.DataFrame(comp_data)
+        st.dataframe(df_comp, width="stretch", hide_index=True)
+        st.markdown("---")
+
+
 def render(db: Session):
     st.markdown(
         "<h2><i class='fas fa-circle-check'></i> ПК-подбор</h2>", unsafe_allow_html=True
@@ -940,7 +1034,9 @@ def render(db: Session):
         psu_data = future_psu.result()
         storage_data = future_storage.result()
 
-    tabs = st.tabs(["CPU+GPU", "CPU+MB", "Подбор по бюджету", "Сохранённые сборки"])
+    tabs = st.tabs(
+        ["CPU+GPU", "CPU+MB", "Подбор по бюджету", "Сохранённые сборки", "Сравнение сборок"]
+    )
     with tabs[0]:
         render_cpu_gpu_tab(cpu_data, gpu_data)
     with tabs[1]:
@@ -959,6 +1055,8 @@ def render(db: Session):
         )
     with tabs[3]:
         render_saved_builds_tab(db)
+    with tabs[4]:
+        render_build_comparison_tab(db)
 
 
 def render_saved_builds_tab(db: Session):
