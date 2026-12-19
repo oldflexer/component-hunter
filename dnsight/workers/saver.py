@@ -153,7 +153,7 @@ def normalize_gpu_model(raw_model: str) -> str:
     """Нормализует название GPU до вида 'GeForce RTX 5060' или 'Radeon RX 7650 GRE'."""
     nvidia_patterns = [
         r"(GeForce\s+RTX\s+\d{3,4}\s*(?:Ti|SUPER)?)",
-        r"(GeForce\s+GTX\s+\d{3,4}\s*(?:Ti)?)",
+        r"(GeForce\s+GTX\s+\d{3,4}\s*(?:Ti|SUPER)?)",
     ]
     amd_patterns = [
         r"(Radeon\s+RX\s+\d{4}\s*(?:GRE|XT)?)",
