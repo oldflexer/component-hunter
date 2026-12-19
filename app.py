@@ -29,7 +29,7 @@ from dnsight.workers.saver import save_product_and_attributes, mark_unseen_produ
 from dnsight.workers.update_passmark import update_passmark_scores
 from dnsight.workers.recalc import recalculate_scores
 from dnsight.config.settings import DNS_CATEGORIES, PASSMARK_CATEGORY_TO_TYPE, CATEGORY_MAPPING as CATEGORY_TO_TYPE
-from dashboard.pages import summary, tables, diagnostics, forms, graphs, analytics, queries, selection, heatmaps, builds, build_assistant, settings, product_status
+from dashboard.pages import summary, tables, diagnostics, forms, graphs, analytics, queries, selection, heatmaps, builds, build_assistant, settings, product_status, change_log
 
 # Импорт функций бэкапа
 from dnsight.core.backup import create_backup, safe_create_backup
@@ -393,6 +393,7 @@ with st.sidebar:
         ("Ассистент сборки", "Ассистент сборки ПК"),
         ("Настройки", "Настройки приложения"),
         ("Статус товаров", "Статус и управление товарами"),
+        ("История изменений", "Аудит-лог изменений в БД"),
     ]
 
     # Навигация по разделам — стандартные кнопки Streamlit без скруглений
@@ -447,6 +448,8 @@ try:
         settings.render(db)
     elif selected_page == "Статус товаров":
         product_status.render(db)
+    elif selected_page == "История изменений":
+        change_log.render(db)
 
     # Переинжектим CSS в конце, чтобы перебить стили Streamlit (Emotion CSS загружается позже)
     try:
