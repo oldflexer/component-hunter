@@ -415,9 +415,16 @@ class TestRenderBuildSummaryWithViolations:
             "recommended_psu_power": 0,
         }
         mock_service = MagicMock()
+        mock_service.db = MagicMock()
 
         with patch("dashboard.pages.build_assistant.st") as mock_st:
             mock_st.columns.return_value = [MagicMock(), MagicMock(), MagicMock()]
+            mock_st.button.return_value = False
+            mock_st.text_input.return_value = "Test Build"
+            mock_st.warning = MagicMock()
+            mock_st.error = MagicMock()
+            mock_st.success = MagicMock()
+            mock_st.info = MagicMock()
             render_build_summary(mock_assistant, mock_service)
             mock_st.error.assert_called()
 
