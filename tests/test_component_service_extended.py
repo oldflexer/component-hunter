@@ -5,6 +5,8 @@ Tests for dnsight/services/component_service.py
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from sqlalchemy import create_engine
@@ -419,3 +421,116 @@ class TestComponentService:
         )
         assert len(result) == 1
         assert result[0][0].name == "Test MB Product"
+
+    def test_get_all_components_with_products_component_has_product_and_attrs(self):
+        """Компонент создаётся с переданным product и attrs (без N+1 запросов)."""
+        model = Model(name="Test CPU", type_id=self.pt_cpu.id)
+        self.db.add(model)
+        self.db.flush()
+        self.db.add(ModelScore(model_id=model.id, score=5000.0, source="test"))
+        product = Product(
+            type_id=self.pt_cpu.id,
+            model_id=model.id,
+            name="Test CPU Product",
+            url="https://example.com",
+            is_active=True,
+        )
+        self.db.add(product)
+        self.db.flush()
+        self.db.add(PriceHistory(product_id=product.id, price=1000.0))
+        attr = Attribute(
+            name="Socket", type_id=self.pt_cpu.id
+        )
+        self.db.add(attr)
+        self.db.flush()
+        self.db.add(
+            AttributeValue(
+                product_id=product.id,
+                attribute_id=attr.id,
+                raw_value="AM4",
+            )
+        )
+        self.db.commit()
+        result = self.service.get_all_components_with_products(ComponentType.CPU)
+        assert len(result) == 1
+        product_obj, component = result[0]
+        # Проверяем, что компонент использует переданный product (не делает запрос к БД)
+        assert component._product is product_obj
+        # Проверяем, что атрибуты загружены
+        assert component._attrs.get("Socket") == "AM4"
+
+    def test_get_all_components_with_products_gpu(self):
+        """get_all_components_with_products для GPU типа."""
+        model = Model(name="Test GPU", type_id=self.pt_gpu.id)
+        self.db.add(model)
+        self.db.flush()
+        self.db.add(ModelScore(model_id=model.id, score=8000.0, source="test"))
+        product = Product(
+            type_id=self.pt_gpu.id,
+            model_id=model.id,
+            name="Test GPU Product",
+            url="https://example.com/gpu",
+            is_active=True,
+        )
+        self.db.add(product)
+        self.db.flush()
+        self.db.add(PriceHistory(product_id=product.id, price=500.0))
+        self.db.commit()
+        result = self.service.get_all_components_with_products(ComponentType.GPU)
+        assert len(result) == 1
+        assert result[0][0].name == "Test GPU Product"
+
+    def test_get_all_components_with_products_psu(self):
+        """get_all_components_with_products для PSU типа."""
+        self.pt_psu = ProductType(name="PSU")
+        self.db.add(self.pt_psu)
+        self.db.commit()
+        model = Model(name="Test PSU", type_id=self.pt_psu.id)
+        self.db.add(model)
+        self.db.flush()
+        self.db.add(ModelScore(model_id=model.id, score=3000.0, source="test"))
+        product = Product(
+            type_id=self.pt_psu.id,
+            model_id=model.id,
+            name="Test PSU Product",
+            url="https://example.com/psu",
+            is_active=True,
+        )
+        self.db.add(product)
+        self.db.flush()
+        self.db.add(PriceHistory(product_id=product.id, price=200.0))
+        self.db.commit()
+        result = self.service.get_all_components_with_products(ComponentType.PSU)
+        assert len(result) == 1
+        assert result[0][0].name == "Test PSU Product"
+
+    @pytest.mark.slow
+    def test_get_all_components_with_products_performance(self):
+        """Производительность get_all_components_with_products на большом объёме данных."""
+        import time
+
+        # Создаём 500 моделей CPU с продуктами, скорами и ценами
+        for i in range(500):
+            model = Model(name=f"Perf CPU {i}", type_id=self.pt_cpu.id)
+            self.db.add(model)
+            self.db.flush()
+            self.db.add(ModelScore(model_id=model.id, score=5000.0, source="test"))
+            product = Product(
+                type_id=self.pt_cpu.id,
+                model_id=model.id,
+                name=f"Perf CPU Product {i}",
+                url=f"https://example.com/perf-cpu-{i}",
+                is_active=True,
+            )
+            self.db.add(product)
+            self.db.flush()
+            self.db.add(PriceHistory(product_id=product.id, price=1000.0))
+        self.db.commit()
+
+        start = time.perf_counter()
+        result = self.service.get_all_components_with_products(ComponentType.CPU)
+        elapsed = time.perf_counter() - start
+
+        assert len(result) == 500
+        # На 500 товарах должно выполняться менее 5 секунд
+        assert elapsed < 5.0, f"Слишком медленно: {elapsed:.2f}s"
