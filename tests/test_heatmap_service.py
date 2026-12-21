@@ -73,3 +73,61 @@ class TestBuildMatrix:
         _, _, matrix = HeatmapService.build_matrix(rows, cols, lambda r, c: 1.0)
         assert len(matrix) == 3
         assert all(len(row) == 4 for row in matrix)
+
+    def test_single_row_single_col(self):
+        rows = [_make_component("OnlyRow")]
+        cols = [_make_component("OnlyCol")]
+        row_names, col_names, matrix = HeatmapService.build_matrix(
+            rows, cols, lambda r, c: 42.0
+        )
+        assert row_names == ["OnlyRow"]
+        assert col_names == ["OnlyCol"]
+        assert matrix == [[42.0]]
+
+    def test_value_func_returns_none_for_all(self):
+        rows = [_make_component("R1"), _make_component("R2")]
+        cols = [_make_component("C1")]
+        _, _, matrix = HeatmapService.build_matrix(
+            rows, cols, lambda r, c: None
+        )
+        assert matrix == [[None], [None]]
+
+    def test_value_func_returns_various_types(self):
+        rows = [_make_component("R1")]
+        cols = [_make_component("C1"), _make_component("C2")]
+        _, _, matrix = HeatmapService.build_matrix(
+            rows, cols, lambda r, c: 3.14 if c.name == "C1" else None
+        )
+        assert matrix == [[3.14, None]]
+
+    def test_large_matrix(self):
+        rows = [_make_component(f"R{i}") for i in range(100)]
+        cols = [_make_component(f"C{i}") for i in range(100)]
+        _, _, matrix = HeatmapService.build_matrix(
+            rows, cols, lambda r, c: float(i := 0) or 1.0
+        )
+        assert len(matrix) == 100
+        assert all(len(row) == 100 for row in matrix)
+        assert all(all(v == 1.0 for v in row) for row in matrix)
+
+    def test_row_col_names_match_component_names(self):
+        rows = [_make_component("Alpha"), _make_component("Beta")]
+        cols = [_make_component("Gamma"), _make_component("Delta")]
+        row_names, col_names, _ = HeatmapService.build_matrix(
+            rows, cols, lambda r, c: 0.0
+        )
+        assert row_names == ["Alpha", "Beta"]
+        assert col_names == ["Gamma", "Delta"]
+
+    def test_value_func_called_exactly_once_per_pair(self):
+        rows = [_make_component("R1"), _make_component("R2")]
+        cols = [_make_component("C1"), _make_component("C2")]
+        call_count = 0
+
+        def counting_func(r, c):
+            nonlocal call_count
+            call_count += 1
+            return 1.0
+
+        HeatmapService.build_matrix(rows, cols, counting_func)
+        assert call_count == 4  # 2 rows * 2 cols
