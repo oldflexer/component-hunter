@@ -50,6 +50,12 @@ def health():
     return {"status": "ok"}
 
 
+@app.get("/favicon.ico")
+def favicon():
+    from fastapi.responses import FileResponse
+    return FileResponse("frontend/favicon.ico")
+
+
 # Обслуживание статики фронтенда (должно быть ПОСЛЕ всех маршрутов API)
 app.mount("/css", StaticFiles(directory="frontend/css"), name="frontend_css")
 app.mount("/js", StaticFiles(directory="frontend/js"), name="frontend_js")
