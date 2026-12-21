@@ -50,5 +50,7 @@ function formatPrice(price) {
 // Экспорт для использования в страницах
 window.app = { navigateTo, showAlert, formatPrice, pages, api };
 
-// Инициализация
-navigateTo("summary");
+// Инициализация — вызывается после импорта всех страниц через window.app.init()
+window.app.init = () => {
+  navigateTo("summary");
+};
