@@ -32,7 +32,7 @@ export const builds = {
         content.classList.remove("hidden");
       } catch (e) {
         loading.classList.add("hidden");
-        showAlert(container, `Ошибка загрузки сборок: ${e.message}`);
+        window.app.showAlert(container, `Ошибка загрузки сборок: ${e.message}`);
       }
     }
 
@@ -49,7 +49,7 @@ export const builds = {
             <h3>${b.name}</h3>
             <div class="metric">
               <span class="metric-label">Стоимость</span>
-              <span class="metric-value">${formatPrice(b.total_price)}</span>
+              <span class="metric-value">${window.app.formatPrice(b.total_price)}</span>
             </div>
             <div class="metric">
               <span class="metric-label">Benefit</span>
@@ -83,7 +83,7 @@ export const builds = {
             <div class="grid grid-cols-4">
               <div class="metric">
                 <span class="metric-label">Стоимость</span>
-                <span class="metric-value">${formatPrice(build.total_price)}</span>
+                <span class="metric-value">${window.app.formatPrice(build.total_price)}</span>
               </div>
               <div class="metric">
                 <span class="metric-label">Benefit</span>
@@ -106,7 +106,7 @@ export const builds = {
                   <tr>
                     <td>${type}</td>
                     <td>${comp.name || "—"}</td>
-                    <td>${formatPrice(comp.price)}</td>
+                    <td>${window.app.formatPrice(comp.price)}</td>
                     <td>${comp.benefit ? comp.benefit.toFixed(2) : "—"}</td>
                   </tr>
                 `).join("")}
@@ -120,7 +120,7 @@ export const builds = {
           </div>
         `;
       } catch (e) {
-        showAlert(container, `Ошибка загрузки сборки: ${e.message}`);
+        window.app.showAlert(container, `Ошибка загрузки сборки: ${e.message}`);
       }
     };
 
@@ -130,7 +130,7 @@ export const builds = {
         await api.deleteBuild(id);
         loadBuilds();
       } catch (e) {
-        showAlert(container, `Ошибка удаления: ${e.message}`);
+        window.app.showAlert(container, `Ошибка удаления: ${e.message}`);
       }
     };
 
@@ -145,7 +145,7 @@ export const builds = {
         a.click();
         URL.revokeObjectURL(url);
       } catch (e) {
-        showAlert(container, `Ошибка экспорта: ${e.message}`);
+        window.app.showAlert(container, `Ошибка экспорта: ${e.message}`);
       }
     };
 
