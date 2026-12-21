@@ -14,7 +14,7 @@ import re
 
 from sqlalchemy.orm import Session
 
-from dashboard.utils import get_last_benefit, get_last_score
+from dnsight.utils.queries import get_last_benefit, get_last_score
 from dnsight.config.attributes import (
     ATTR_CASE_CPU_COOLER_HEIGHT,
     ATTR_CASE_FANS,
