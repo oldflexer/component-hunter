@@ -3,7 +3,7 @@ import re
 
 from sqlalchemy.orm import Session
 
-from dashboard.utils import get_last_benefit, get_last_score
+from dnsight.utils.queries import get_last_benefit, get_last_score
 from dnsight.config.attributes import ATTR_CPU_PCIE, ATTR_CPU_TDP, ATTR_SOCKET
 from dnsight.core.models import AttributeValue, Product
 
