@@ -87,6 +87,16 @@ def get_database_diagnostics(db: Session = Depends(get_db)):
     return _check_database(db)
 
 
+@router.get("/health/db", response_model=dict[str, Any])
+def get_db_health(db: Session = Depends(get_db)):
+    """Проверка подключения к БД ( lightweight health check)."""
+    try:
+        db.execute(text("SELECT 1")).fetchone()
+        return {"status": "ok", "database": "connected"}
+    except Exception as e:
+        return {"status": "error", "database": "disconnected", "error": str(e)}
+
+
 @router.get("/disk", response_model=dict[str, Any])
 def get_disk_diagnostics():
     """Получить диагностику диска."""
