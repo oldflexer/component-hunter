@@ -64,8 +64,12 @@ export const parsing = {
           const status = await api.getParsingStatus(taskId);
           const fill = document.getElementById(`progress-${taskId}`);
           const statusText = document.getElementById(`status-${taskId}`);
-          if (fill) fill.style.width = status.progress + "%";
-          if (statusText) statusText.textContent = status.message;
+          if (fill) {
+            fill.style.width = status.progress + "%";
+          }
+          if (statusText) {
+            statusText.textContent = status.message;
+          }
           if (status.status === "completed" || status.status === "error") {
             clearInterval(id);
             delete intervals[taskId];

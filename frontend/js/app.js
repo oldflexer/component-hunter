@@ -7,7 +7,7 @@ const navLinks = document.querySelectorAll(".nav-link");
 const appEl = document.getElementById("app");
 
 // Навигация
-navLinks.forEach(link => {
+navLinks.forEach((link) => {
   link.addEventListener("click", (e) => {
     e.preventDefault();
     const page = link.dataset.nav;
@@ -17,9 +17,11 @@ navLinks.forEach(link => {
 
 function navigateTo(page) {
   // Обновить активную ссылку
-  navLinks.forEach(l => {
+  navLinks.forEach((l) => {
     l.classList.remove("active");
-    if (l.dataset.nav === page) l.classList.add("active");
+    if (l.dataset.nav === page) {
+      l.classList.add("active");
+    }
   });
 
   // Рендерить страницу
@@ -43,7 +45,9 @@ function showAlert(container, message, type = "error") {
 
 // Форматирование цены
 function formatPrice(price) {
-  if (!price) return "—";
+  if (!price) {
+    return "—";
+  }
   return new Intl.NumberFormat("ru-RU").format(price) + " ₽";
 }
 

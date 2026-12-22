@@ -37,8 +37,12 @@ export const changelog = {
     async function loadFilters() {
       try {
         const [tables, actions] = await Promise.all([api.getLogTables(), api.getLogActions()]);
-        tableSelect.innerHTML = `<option value="">Все таблицы</option>` + tables.map(t => `<option value="${t}">${t}</option>`).join("");
-        actionSelect.innerHTML = `<option value="">Все действия</option>` + actions.map(a => `<option value="${a}">${a}</option>`).join("");
+        tableSelect.innerHTML =
+          "<option value=\"\">Все таблицы</option>" +
+          tables.map((t) => `<option value="${t}">${t}</option>`).join("");
+        actionSelect.innerHTML =
+          "<option value=\"\">Все действия</option>" +
+          actions.map((a) => `<option value="${a}">${a}</option>`).join("");
       } catch (e) {
         window.app.showAlert(container, `Ошибка загрузки фильтров: ${e.message}`);
       }
@@ -48,7 +52,11 @@ export const changelog = {
       loading.classList.remove("hidden");
       content.classList.add("hidden");
       try {
-        const logs = await api.getChangeLog(tableSelect.value || undefined, actionSelect.value || undefined, parseInt(limitSelect.value));
+        const logs = await api.getChangeLog(
+          tableSelect.value || undefined,
+          actionSelect.value || undefined,
+          parseInt(limitSelect.value)
+        );
         renderLogs(logs);
         loading.classList.add("hidden");
         content.classList.remove("hidden");
@@ -63,18 +71,23 @@ export const changelog = {
         tableEl.innerHTML = "<p>Нет записей в аудит-логе.</p>";
         return;
       }
-      let html = `<table><thead><tr><th>Время</th><th>Таблица</th><th>ID</th><th>Действие</th><th>Изменения</th></tr></thead><tbody>`;
+      let html =
+        "<table><thead><tr><th>Время</th><th>Таблица</th><th>ID</th><th>Действие</th><th>Изменения</th></tr></thead><tbody>";
       for (const log of logs) {
-        const changedFields = log.new_values ? Object.keys(log.new_values).join(", ") : (log.old_values ? Object.keys(log.old_values).join(", ") : "—");
+        const changedFields = log.new_values
+          ? Object.keys(log.new_values).join(", ")
+          : log.old_values
+            ? Object.keys(log.old_values).join(", ")
+            : "—";
         html += `<tr>
           <td>${log.changed_at || "—"}</td>
           <td>${log.table_name}</td>
           <td>${log.record_id}</td>
-          <td><span class="badge badge-${log.action === 'INSERT' ? 'success' : log.action === 'UPDATE' ? 'warning' : 'error'}">${log.action}</span></td>
+          <td><span class="badge badge-${log.action === "INSERT" ? "success" : log.action === "UPDATE" ? "warning" : "error"}">${log.action}</span></td>
           <td>${changedFields}</td>
         </tr>`;
       }
-      html += `</tbody></table>`;
+      html += "</tbody></table>";
       tableEl.innerHTML = html;
     }
 
