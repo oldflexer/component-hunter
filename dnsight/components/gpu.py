@@ -3,12 +3,12 @@ import re
 
 from sqlalchemy.orm import Session
 
-from dashboard.utils import get_last_benefit, get_last_score
 from dnsight.config.attributes import (
     ATTR_GPU_LENGTH,
     ATTR_GPU_PCIE,
     ATTR_GPU_POWER,
 )
+from dnsight.core.metrics import get_last_benefit, get_last_score
 from dnsight.core.models import AttributeValue, Product
 
 from .base import BaseComponent

@@ -72,7 +72,7 @@ class Product(Base):
     __tablename__ = "products"
     id = Column(Integer, primary_key=True)
     type_id = Column(Integer, ForeignKey("product_types.id"), nullable=False)
-    model_id = Column(Integer, ForeignKey("models.id"), nullable=True)
+    model_id = Column(Integer, ForeignKey("models.id"), nullable=True, index=True)
     name = Column(String(200), nullable=False)
     url = Column(String(500), unique=True)  # dns_url
     image_url = Column(String(500), nullable=True)  # ссылка на изображение товара
@@ -133,7 +133,7 @@ class PriceHistory(Base):
 
     __tablename__ = "price_history"
     id = Column(Integer, primary_key=True)
-    product_id = Column(Integer, ForeignKey("products.id"), nullable=False)
+    product_id = Column(Integer, ForeignKey("products.id"), nullable=False, index=True)
     price = Column(Float, nullable=False)
     timestamp = Column(DateTime, default=lambda: datetime.now(UTC), index=True)
 
@@ -145,7 +145,7 @@ class BenefitHistory(Base):
 
     __tablename__ = "benefit_history"
     id = Column(Integer, primary_key=True)
-    product_id = Column(Integer, ForeignKey("products.id"), nullable=False)
+    product_id = Column(Integer, ForeignKey("products.id"), nullable=False, index=True)
     benefit = Column(Float, nullable=False)
     timestamp = Column(DateTime, default=lambda: datetime.now(UTC), index=True)
 
@@ -188,3 +188,20 @@ class ChangeLog(Base):
     new_values = Column(Text, nullable=True)  # JSON с новыми значениями
     changed_at = Column(DateTime, default=lambda: datetime.now(UTC), index=True)
     changed_by = Column(String(100), nullable=True)  # кем изменено (для будущей системы пользователей)
+
+
+class AssistantState(Base):
+    """Состояние ассистента подбора ПК для сессии пользователя.
+
+    Хранится в dedicated таблице, чтобы не теряться при перезапуске сервера
+    и не использовать Setting таблицу (key-value) для структурированных данных.
+    """
+
+    __tablename__ = "assistant_states"
+    id = Column(Integer, primary_key=True, index=True)
+    session_id = Column(Integer, nullable=False, unique=True, index=True)
+    current_step = Column(String(50), nullable=True)
+    selected_components = Column(Text, nullable=False)  # JSON: {component_type: product_id}
+    total_price = Column(Float, nullable=False, default=0)
+    total_tdp = Column(Integer, nullable=False, default=0)
+    updated_at = Column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))

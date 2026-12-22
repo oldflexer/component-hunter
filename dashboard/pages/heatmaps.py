@@ -11,6 +11,7 @@ from dnsight.config.settings import (
     TDP_PHASE_RATIO,
 )
 from dnsight.services.component_service import ComponentService
+from dnsight.core.database import SessionLocal
 from dnsight.services.heatmap_service import HeatmapService
 
 
@@ -232,10 +233,32 @@ def render(db: Session):
     )
 
     # Предварительная параллельная загрузка компонентов для ускорения первого запуска
+    # Каждый поток создаёт свою сессию — SQLAlchemy Session не потокобезопасна
+    def _load_cpu():
+        d = SessionLocal()
+        try:
+            return get_cpu_components(d)
+        finally:
+            d.close()
+
+    def _load_gpu():
+        d = SessionLocal()
+        try:
+            return get_gpu_components(d)
+        finally:
+            d.close()
+
+    def _load_mb():
+        d = SessionLocal()
+        try:
+            return get_mb_components(d)
+        finally:
+            d.close()
+
     with ThreadPoolExecutor() as executor:
-        executor.submit(get_cpu_components, db)
-        executor.submit(get_gpu_components, db)
-        executor.submit(get_mb_components, db)
+        executor.submit(_load_cpu)
+        executor.submit(_load_gpu)
+        executor.submit(_load_mb)
 
     tabs = st.tabs(
         [

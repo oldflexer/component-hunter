@@ -3,6 +3,7 @@ import os
 import random
 import re
 import time
+import traceback
 from urllib.parse import urljoin, urlparse
 
 import undetected_chromedriver as uc
@@ -147,8 +148,10 @@ class DNSParser:
                 )
                 time.sleep(COOLDOWN_SECONDS)
                 return True
-        except Exception:  # noqa: BLE001, S110
-            pass
+        except Exception:
+            self.logger.warning(
+                f"Ошибка при проверке страницы ошибки: {traceback.format_exc()}"
+            )
         return False
 
     def parse_category(
@@ -439,8 +442,10 @@ class DNSParser:
                         "Страница характеристик после перехода содержит ошибку"
                     )
                     return {}
-        except Exception:  # noqa: BLE001, S110
-            pass
+        except Exception:
+            self.logger.warning(
+                f"Ошибка при поиске страницы аналогов для {product_url}: {traceback.format_exc()}"
+            )
 
         # Раскрываем все характеристики
         try:
@@ -451,8 +456,10 @@ class DNSParser:
             )
             expand_btn.click()
             time.sleep(random.uniform(EXPAND_SLEEP_MIN, EXPAND_SLEEP_MAX))
-        except Exception:  # noqa: BLE001, S110
-            pass
+        except Exception:
+            self.logger.warning(
+                f"Ошибка при раскрытии характеристик для {product_url}: {traceback.format_exc()}"
+            )
 
         try:
             WebDriverWait(driver, 10).until(

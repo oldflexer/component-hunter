@@ -159,7 +159,10 @@ class TestComponentService:
         self.db.add(model)
         self.db.commit()
         result = self.service.get_cpu_components()
-        assert result == []
+        # CPU без скора теперь включается в список (score=None)
+        assert len(result) == 1
+        assert result[0].name == "Test CPU"
+        assert result[0].get_score() is None
 
     def test_get_gpu_components_with_score(self):
         model = Model(name="Test GPU", type_id=self.pt_gpu.id)
@@ -353,14 +356,15 @@ class TestComponentService:
         self.db.flush()
         self.db.add(PriceHistory(product_id=product.id, price=1000.0))
         self.db.commit()
-        result = self.service.get_all_components_with_products(ComponentType.CPU)
+        result, total = self.service.get_all_components_with_products(ComponentType.CPU)
         assert len(result) == 1
         assert result[0][0].name == "Test CPU Product"
 
     def test_get_all_components_with_products_no_models(self):
         """get_all_components_with_products возвращает [] когда нет моделей."""
-        result = self.service.get_all_components_with_products(ComponentType.CPU)
+        result, total = self.service.get_all_components_with_products(ComponentType.CPU)
         assert result == []
+        assert total == 0
 
     def test_get_all_components_with_products_no_recent_price(self):
         """get_all_components_with_products пропускает продукты без недавней цены."""
@@ -377,8 +381,9 @@ class TestComponentService:
         )
         self.db.add(product)
         self.db.commit()
-        result = self.service.get_all_components_with_products(ComponentType.CPU)
+        result, total = self.service.get_all_components_with_products(ComponentType.CPU)
         assert result == []
+        assert total == 0
 
     def test_get_all_components_with_products_inactive(self):
         """get_all_components_with_products пропускает неактивные продукты."""
@@ -397,8 +402,9 @@ class TestComponentService:
         self.db.flush()
         self.db.add(PriceHistory(product_id=product.id, price=1000.0))
         self.db.commit()
-        result = self.service.get_all_components_with_products(ComponentType.CPU)
+        result, total = self.service.get_all_components_with_products(ComponentType.CPU)
         assert result == []
+        assert total == 0
 
     def test_get_all_components_with_products_mb(self):
         """get_all_components_with_products для Motherboard типа."""
@@ -416,7 +422,7 @@ class TestComponentService:
         self.db.flush()
         self.db.add(PriceHistory(product_id=product.id, price=1000.0))
         self.db.commit()
-        result = self.service.get_all_components_with_products(
+        result, total = self.service.get_all_components_with_products(
             ComponentType.MOTHERBOARD
         )
         assert len(result) == 1
@@ -451,7 +457,7 @@ class TestComponentService:
             )
         )
         self.db.commit()
-        result = self.service.get_all_components_with_products(ComponentType.CPU)
+        result, total = self.service.get_all_components_with_products(ComponentType.CPU)
         assert len(result) == 1
         product_obj, component = result[0]
         # Проверяем, что компонент использует переданный product (не делает запрос к БД)
@@ -476,7 +482,7 @@ class TestComponentService:
         self.db.flush()
         self.db.add(PriceHistory(product_id=product.id, price=500.0))
         self.db.commit()
-        result = self.service.get_all_components_with_products(ComponentType.GPU)
+        result, total = self.service.get_all_components_with_products(ComponentType.GPU)
         assert len(result) == 1
         assert result[0][0].name == "Test GPU Product"
 
@@ -500,7 +506,7 @@ class TestComponentService:
         self.db.flush()
         self.db.add(PriceHistory(product_id=product.id, price=200.0))
         self.db.commit()
-        result = self.service.get_all_components_with_products(ComponentType.PSU)
+        result, total = self.service.get_all_components_with_products(ComponentType.PSU)
         assert len(result) == 1
         assert result[0][0].name == "Test PSU Product"
 
@@ -528,9 +534,10 @@ class TestComponentService:
         self.db.commit()
 
         start = time.perf_counter()
-        result = self.service.get_all_components_with_products(ComponentType.CPU)
+        result, total = self.service.get_all_components_with_products(ComponentType.CPU)
         elapsed = time.perf_counter() - start
 
         assert len(result) == 500
+        assert total == 500
         # На 500 товарах должно выполняться менее 5 секунд
         assert elapsed < 5.0, f"Слишком медленно: {elapsed:.2f}s"

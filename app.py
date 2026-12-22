@@ -52,13 +52,7 @@ st.markdown("""
 <link rel="stylesheet" href="app/static/vendor/inter/inter.inline.css">
 """, unsafe_allow_html=True)
 
-# Загрузка внешнего CSS
-with open("static/style.css", "r", encoding="utf-8") as f:
-    st.markdown(f"<style>{f.read()}</style>", unsafe_allow_html=True)
-
-st.markdown("""
-<link rel="stylesheet" href="app/static/vendor/fontawesome/all.inline.css">
-""", unsafe_allow_html=True)
+st.markdown("""<link rel="stylesheet" href="app/static/vendor/fontawesome/all.inline.css">""", unsafe_allow_html=True)
 
 init_db()
 db = get_db()
@@ -75,7 +69,7 @@ if "selected_categories" not in st.session_state:
 # Инициализация состояния выбранных категорий для PassMark (загрузка из БД)
 if "selected_passmark_categories" not in st.session_state:
     st.session_state.selected_passmark_categories = get_setting_json("passmark_selected_categories",
-                                                                      ["cpu", "gpu"])
+                                                                     ["cpu", "gpu"])
 
 # ------------------------------------------------------------------
 # Функции с поддержкой прогресс-бара
@@ -92,7 +86,7 @@ def run_dns_parsing(progress_bar=None, text_callback=None, categories=None) -> s
 
     if categories is None:
         categories = st.session_state.selected_categories
-    
+
     total_categories = len(categories)
 
     if text_callback:
@@ -110,14 +104,16 @@ def run_dns_parsing(progress_bar=None, text_callback=None, categories=None) -> s
                 text_callback("    Скачайте Chrome: https://www.google.com/chrome/")
             st.cache_data.clear()
             return set()
+
+        # Clear seen products once before parsing all categories
+        from dnsight.workers.saver import clear_seen_products
+        seen_ids = set()
+        clear_seen_products(seen_ids)
+
         for idx_cat, cat_key in enumerate(categories, 1):
             type_name = CATEGORY_TO_TYPE[cat_key]
             if text_callback:
                 text_callback(f"DNS: {cat_key} ({idx_cat}/{total_categories})")
-
-            # Clear seen products for this category
-            from dnsight.workers.saver import clear_seen_products
-            clear_seen_products()
 
             try:
                 products = parser.parse_category(cat_key)
@@ -169,7 +165,10 @@ def run_dns_parsing(progress_bar=None, text_callback=None, categories=None) -> s
                 time.sleep(0.1)
 
             # Mark unseen products as inactive for this category
-            mark_unseen_products_inactive(db, type_name)
+
+            # Mark unseen products as inactive for each parsed type
+            for processed_type in processed_types:
+                mark_unseen_products_inactive(db, processed_type, seen_ids=seen_ids)
 
     except Exception as e:
         dashboard_logger.exception("Критическая ошибка в DNS")

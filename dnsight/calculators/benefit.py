@@ -4,6 +4,7 @@ from sqlalchemy import desc
 from sqlalchemy.orm import Session
 
 from ..core.logging import get_logger
+from ..core.metrics import get_last_price
 from ..core.models import BenefitHistory, ModelScore, PriceHistory, Product
 
 logger = get_logger("benefit", "logs/benefit.log", mode="a")
@@ -28,25 +29,6 @@ def get_current_score(product: Product, db: Session) -> float | None:
         .first()
     )
     return score_record.score if score_record else None  # pyright: ignore[reportReturnType]
-
-
-def get_last_price(product_id: int, db: Session) -> float | None:
-    """Получить последнюю цену продукта.
-
-    Args:
-        product_id: ID продукта.
-        db: Активная сессия SQLAlchemy.
-
-    Returns:
-        Значение последней цены или None, если цена не найдена.
-    """
-    price_record = (
-        db.query(PriceHistory)
-        .filter_by(product_id=product_id)
-        .order_by(desc(PriceHistory.timestamp))
-        .first()
-    )
-    return price_record.price if price_record else None  # pyright: ignore[reportReturnType]
 
 
 def calculate_benefit(score: float, price: float) -> float:
@@ -74,7 +56,7 @@ def update_benefit_for_product(product: Product, db: Session) -> None:
     score = get_current_score(product, db)
     if score is None:
         return
-    price = get_last_price(product.id, db)
+    price = get_last_price(db, product.id)
     if price is None:
         return
     benefit = calculate_benefit(score, price)

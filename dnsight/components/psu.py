@@ -15,7 +15,6 @@ import re
 
 from sqlalchemy.orm import Session
 
-from dashboard.utils import get_last_benefit, get_last_score
 from dnsight.config.attributes import (
     ATTR_PSU_CABLES,
     ATTR_PSU_CERT,
@@ -23,6 +22,7 @@ from dnsight.config.attributes import (
     ATTR_PSU_PROTECTIONS,
     ATTR_PSU_SLEEVING,
 )
+from dnsight.core.metrics import get_last_benefit, get_last_score
 from dnsight.core.models import AttributeValue, Product
 
 from .base import BaseComponent

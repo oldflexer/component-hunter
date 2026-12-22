@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from dashboard.utils import get_last_price
 from dnsight.config.settings import GPU_TARGET_MULTIPLIER
-from dnsight.core.database import SessionLocal  # noqa: F401, RUF100
+from dnsight.core.database import SessionLocal
 from dnsight.services.component_service import ComponentService
 
 
@@ -53,11 +53,32 @@ def render(db: Session):
         unsafe_allow_html=True,
     )
 
-    # Загружаем все списки параллельно
+    # Загружаем все списки параллельно (каждый поток создаёт свою сессию — SQLAlchemy Session не потокобезопасна)
+    def _load_cpu():
+        d = SessionLocal()
+        try:
+            return get_cpu_list(d)
+        finally:
+            d.close()
+
+    def _load_gpu():
+        d = SessionLocal()
+        try:
+            return get_gpu_list(d)
+        finally:
+            d.close()
+
+    def _load_mb():
+        d = SessionLocal()
+        try:
+            return get_mb_list(d)
+        finally:
+            d.close()
+
     with ThreadPoolExecutor() as executor:
-        future_cpu = executor.submit(get_cpu_list, db)
-        future_gpu = executor.submit(get_gpu_list, db)
-        future_mb = executor.submit(get_mb_list, db)
+        future_cpu = executor.submit(_load_cpu)
+        future_gpu = executor.submit(_load_gpu)
+        future_mb = executor.submit(_load_mb)
         cpus = future_cpu.result()
         gpus = future_gpu.result()
         mbs = future_mb.result()

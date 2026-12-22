@@ -13,13 +13,11 @@ lxml==6.1.1
 undetected-chromedriver==3.5.5
 standard-distutils==3.11.9
 
-# dashboard
-streamlit==1.57.0
-plotly==6.7.0
-pandas==3.0.3
-
-# sheduler
-apscheduler==3.11.2
+# API
+fastapi==0.115.0
+uvicorn==0.32.1
+python-multipart==0.0.9
+httpx==0.29.0
 
 # testing
 pytest==9.2.0

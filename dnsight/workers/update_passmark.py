@@ -232,6 +232,7 @@ def update_passmark_scores(
         raise
     finally:
         parser.close()
+        db.close()
         logger.info("Обновление PassMark завершено")
 
 

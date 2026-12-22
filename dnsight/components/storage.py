@@ -16,7 +16,6 @@ import re
 
 from sqlalchemy.orm import Session
 
-from dashboard.utils import get_last_benefit, get_last_score
 from dnsight.config.attributes import (
     ATTR_STORAGE_CAPACITY,
     ATTR_STORAGE_DWPD,
@@ -29,6 +28,7 @@ from dnsight.config.attributes import (
     ATTR_STORAGE_WRITE,
 )
 from dnsight.config.settings import TB_TO_GB_MULTIPLIER
+from dnsight.core.metrics import get_last_benefit, get_last_score
 from dnsight.core.models import AttributeValue, Product
 
 from .base import BaseComponent
