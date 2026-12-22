@@ -61,7 +61,7 @@ def _try_celery_task(task_name: str, task_id: str, *args, **kwargs):
         from app.celery import celery_app
         celery_app.send_task(task_name, task_id=task_id, args=args, kwargs=kwargs)
         return True
-    except (ConnectionError, OSError) as e:
+    except Exception as e:
         logger.warning(f"Celery недоступен ({e}), используем BackgroundTasks fallback")
         return False
 
