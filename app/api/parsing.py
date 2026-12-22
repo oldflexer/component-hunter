@@ -10,7 +10,11 @@ from dnsight.core.database import SessionLocal
 from dnsight.config.settings import CATEGORY_MAPPING as CATEGORY_TO_TYPE, DNS_CATEGORIES
 from dnsight.parsers.dns import DNSParser
 from dnsight.parsers.passmark import PassMarkParser
-from dnsight.workers.saver import save_product_and_attributes, mark_unseen_products_inactive, clear_seen_products
+from dnsight.workers.saver import (
+    save_product_and_attributes,
+    mark_unseen_products_inactive,
+    clear_seen_products,
+)
 from dnsight.workers.update_passmark import update_passmark_scores
 from dnsight.workers.recalc import recalculate_scores
 
@@ -22,6 +26,7 @@ _parsing_tasks: dict[str, dict[str, Any]] = {}
 def _run_dns_parsing(task_id: str, categories: list[str]):
     """Фоновая задача парсинга DNS."""
     db = SessionLocal()
+    seen_ids: set[int] = set()
     try:
         _parsing_tasks[task_id]["status"] = "running"
         _parsing_tasks[task_id]["progress"] = 0
@@ -41,7 +46,7 @@ def _run_dns_parsing(task_id: str, categories: list[str]):
 
             _parsing_tasks[task_id]["message"] = f"DNS: {cat_key} ({idx}/{total})"
 
-            clear_seen_products()
+            clear_seen_products(seen_ids)
 
             try:
                 products = parser.parse_category(cat_key)
@@ -54,12 +59,12 @@ def _run_dns_parsing(task_id: str, categories: list[str]):
                     specs = parser.parse_product_details(prod["url"])
                     save_product_and_attributes(
                         db, type_name, prod["name"], prod["url"], prod["price"], specs,
-                        image_url=prod.get("image_url"),
+                        image_url=prod.get("image_url"), seen_ids=seen_ids,
                     )
                 except Exception:
                     continue
 
-            mark_unseen_products_inactive(db, type_name)
+            mark_unseen_products_inactive(db, type_name, seen_ids)
             _parsing_tasks[task_id]["progress"] = int((idx / total) * 100)
 
         parser.close()
