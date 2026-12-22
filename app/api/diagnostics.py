@@ -1,6 +1,8 @@
 """API для диагностики состояния системы (БД, диск, парсеры)."""
 
 import shutil
+import threading
+from collections import defaultdict
 from datetime import UTC, datetime
 from typing import Any
 
@@ -20,6 +22,61 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+# --- Метрики API ---
+
+class MetricsCollector:
+    """Потокобезопасный сборщик метрик API."""
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self.request_count: dict[str, int] = defaultdict(int)  # "METHOD:PATH:STATUS"
+        self.request_duration_ms: dict[str, list[float]] = defaultdict(list)  # "METHOD:PATH"
+        self.error_count: dict[str, int] = defaultdict(int)  # "METHOD:PATH"
+        self.total_requests = 0
+        self.total_errors = 0
+        self.start_time = datetime.now(UTC)
+
+    def record_request(
+        self, method: str, path: str, status_code: int, duration_ms: float
+    ) -> None:
+        key = f"{method}:{path}:{status_code}"
+        path_key = f"{method}:{path}"
+        with self._lock:
+            self.request_count[key] += 1
+            self.request_duration_ms[path_key].append(duration_ms)
+            self.total_requests += 1
+            if status_code >= 400:
+                self.error_count[path_key] += 1
+                self.total_errors += 1
+
+    def get_metrics(self) -> dict[str, Any]:
+        with self._lock:
+            return {
+                "total_requests": self.total_requests,
+                "total_errors": self.total_errors,
+                "uptime_seconds": (datetime.now(UTC) - self.start_time).total_seconds(),
+                "by_endpoint": {
+                    key: {
+                        "count": count,
+                        "errors": self.error_count.get(key.rsplit(":", 1)[0], 0),
+                    }
+                    for key, count in sorted(self.request_count.items())
+                },
+                "response_times_ms": {
+                    path_key: {
+                        "count": len(times),
+                        "avg_ms": round(sum(times) / len(times), 2),
+                        "max_ms": round(max(times), 2),
+                        "min_ms": round(min(times), 2),
+                    }
+                    for path_key, times in sorted(self.request_duration_ms.items())
+                },
+            }
+
+
+metrics_collector = MetricsCollector()
 
 
 def _check_database(db: Session) -> dict[str, Any]:
@@ -95,6 +152,12 @@ def get_db_health(db: Session = Depends(get_db)):
         return {"status": "ok", "database": "connected"}
     except Exception as e:
         return {"status": "error", "database": "disconnected", "error": str(e)}
+
+
+@router.get("/metrics", response_model=dict[str, Any])
+def get_api_metrics():
+    """Получить метрики API: количество запросов, время ответа, ошибки."""
+    return metrics_collector.get_metrics()
 
 
 @router.get("/disk", response_model=dict[str, Any])

@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse, Response
 
 from dnsight.core.database import init_db
 from dnsight.core.logging import get_logger
+from app.api.diagnostics import metrics_collector
 
 # Импорт Celery для регистрации задач и настройки воркера
 from app.celery import celery_app  # noqa: F401
@@ -56,6 +57,9 @@ async def log_requests(request: Request, call_next):
     access_logger = get_logger("api_access", "logs/api_access.log", mode="a")
     access_logger.info(
         f"{request.method} {request.url.path} - {response.status_code} - {process_time:.3f}s"
+    )
+    metrics_collector.record_request(
+        request.method, request.url.path, response.status_code, process_time * 1000
     )
     return response
 
