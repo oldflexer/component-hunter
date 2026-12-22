@@ -38,9 +38,11 @@ export const tables = {
     async function loadTables() {
       try {
         const tables = await api.getTables();
-        tableSelect.innerHTML = tables.map(t => `<option value="${t}">${t}</option>`).join("");
+        tableSelect.innerHTML = tables.map((t) => `<option value="${t}">${t}</option>`).join("");
         currentTable = tables[0] || null;
-        if (currentTable) tableSelect.value = currentTable;
+        if (currentTable) {
+          tableSelect.value = currentTable;
+        }
         loadData();
       } catch (e) {
         window.app.showAlert(container, `Ошибка загрузки таблиц: ${e.message}`);
@@ -48,7 +50,9 @@ export const tables = {
     }
 
     async function loadData() {
-      if (!currentTable) return;
+      if (!currentTable) {
+        return;
+      }
       loading.classList.remove("hidden");
       content.classList.add("hidden");
       try {
@@ -72,11 +76,11 @@ export const tables = {
         return;
       }
       const cols = Object.keys(rows[0]);
-      let html = `<table><thead><tr>${cols.map(c => `<th>${c}</th>`).join("")}</tr></thead><tbody>`;
+      let html = `<table><thead><tr>${cols.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>`;
       for (const row of rows) {
-        html += `<tr>${cols.map(c => `<td>${row[c] !== null ? row[c] : "—"}</td>`).join("")}</tr>`;
+        html += `<tr>${cols.map((c) => `<td>${row[c] !== null ? row[c] : "—"}</td>`).join("")}</tr>`;
       }
-      html += `</tbody></table>`;
+      html += "</tbody></table>";
       data.innerHTML = html;
     }
 

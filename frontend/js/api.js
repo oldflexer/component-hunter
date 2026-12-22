@@ -36,14 +36,14 @@ class ApiClient {
         clearTimeout(timeoutId);
         lastError = e;
         if (e.name === "AbortError") {
-          throw new Error(`Request timeout after ${this.timeoutMs}ms`);
+          throw new Error(`Request timeout after ${this.timeoutMs}ms`, { cause: e });
         }
         // Не повторяем запросы при клиентских ошибках (4xx)
         if (e.message && e.message.startsWith("HTTP 4")) {
           throw e;
         }
         if (attempt < this.maxRetries - 1) {
-          await new Promise(r => setTimeout(r, 500 * (attempt + 1)));
+          await new Promise((r) => setTimeout(r, 500 * (attempt + 1)));
         }
       }
     }
@@ -139,8 +139,12 @@ class ApiClient {
   }
   async getTableData(tableName, limit, offset) {
     const params = new URLSearchParams();
-    if (limit) params.append("limit", limit);
-    if (offset) params.append("offset", offset);
+    if (limit) {
+      params.append("limit", limit);
+    }
+    if (offset) {
+      params.append("offset", offset);
+    }
     return this.request(`/tables/${tableName}?${params}`);
   }
   async getTableCount(tableName) {
@@ -153,9 +157,15 @@ class ApiClient {
   // Аудит-лог
   async getChangeLog(tableName, action, limit) {
     const params = new URLSearchParams();
-    if (tableName) params.append("table_name", tableName);
-    if (action) params.append("action", action);
-    if (limit) params.append("limit", limit);
+    if (tableName) {
+      params.append("table_name", tableName);
+    }
+    if (action) {
+      params.append("action", action);
+    }
+    if (limit) {
+      params.append("limit", limit);
+    }
     return this.request(`/change-log/?${params}`);
   }
   async getChangeLogDetail(id) {
