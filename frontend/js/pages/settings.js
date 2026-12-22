@@ -38,9 +38,9 @@ export const settings = {
       try {
         await api.setSetting("dns_selected_categories", settingDns.value);
         await api.setSetting("passmark_selected_categories", settingPm.value);
-        showAlert(container, "Настройки сохранены!", "success");
+        window.app.showAlert(container, `Настройки сохранены!`, "success");
       } catch (e) {
-        showAlert(container, `Ошибка сохранения: ${e.message}`);
+        window.app.showAlert(container, `Ошибка сохранения: ${e.message}`);
       }
     });
 
@@ -66,7 +66,7 @@ export const settings = {
           </div>
         `).join("");
       } catch (e) {
-        showAlert(container, `Ошибка загрузки настроек: ${e.message}`);
+        window.app.showAlert(container, `Ошибка загрузки настроек: ${e.message}`);
       }
     }
 

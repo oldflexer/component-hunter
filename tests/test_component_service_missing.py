@@ -154,8 +154,9 @@ class TestComponentServiceMissing:
         self._make_price(product, 5000.0)
         self.db.commit()
 
-        result = self.service.get_all_components_with_products(ComponentType.RAM)
+        result, total = self.service.get_all_components_with_products(ComponentType.RAM)
         assert len(result) == 1
+        assert total == 1
         assert result[0][0].name == "Test RAM Product"
 
     def test_get_all_components_with_products_psu(self):
@@ -166,8 +167,9 @@ class TestComponentServiceMissing:
         self._make_price(product, 8000.0)
         self.db.commit()
 
-        result = self.service.get_all_components_with_products(ComponentType.PSU)
+        result, total = self.service.get_all_components_with_products(ComponentType.PSU)
         assert len(result) == 1
+        assert total == 1
         assert result[0][0].name == "Test PSU Product"
 
     def test_get_all_components_with_products_storage(self):
@@ -178,8 +180,9 @@ class TestComponentServiceMissing:
         self._make_price(product, 6000.0)
         self.db.commit()
 
-        result = self.service.get_all_components_with_products(ComponentType.STORAGE)
+        result, total = self.service.get_all_components_with_products(ComponentType.STORAGE)
         assert len(result) == 1
+        assert total == 1
         assert result[0][0].name == "Test SSD Product"
 
     def test_get_all_components_with_products_case(self):
@@ -190,8 +193,9 @@ class TestComponentServiceMissing:
         self._make_price(product, 5000.0)
         self.db.commit()
 
-        result = self.service.get_all_components_with_products(ComponentType.CASE)
+        result, total = self.service.get_all_components_with_products(ComponentType.CASE)
         assert len(result) == 1
+        assert total == 1
         assert result[0][0].name == "Test Case Product"
 
     def test_get_all_components_with_products_inactive(self):
@@ -202,8 +206,9 @@ class TestComponentServiceMissing:
         self._make_price(product, 10000.0)
         self.db.commit()
 
-        result = self.service.get_all_components_with_products(ComponentType.CPU)
+        result, total = self.service.get_all_components_with_products(ComponentType.CPU)
         assert result == []
+        assert total == 0
 
     def test_get_all_components_with_products_no_recent_price(self):
         """get_all_components_with_products пропускает продукты без недавней цены."""
@@ -219,8 +224,9 @@ class TestComponentServiceMissing:
         self.db.add(old_price)
         self.db.commit()
 
-        result = self.service.get_all_components_with_products(ComponentType.CPU)
+        result, total = self.service.get_all_components_with_products(ComponentType.CPU)
         assert result == []
+        assert total == 0
 
     def test_get_all_components_with_products_recent_price(self):
         """get_all_components_with_products включает продукты с недавней ценой."""
@@ -236,8 +242,9 @@ class TestComponentServiceMissing:
         self.db.add(recent_price)
         self.db.commit()
 
-        result = self.service.get_all_components_with_products(ComponentType.CPU)
+        result, total = self.service.get_all_components_with_products(ComponentType.CPU)
         assert len(result) == 1
+        assert total == 1
         assert result[0][0].name == "Test CPU Product"
 
     def test_get_product_component_case(self):
@@ -287,8 +294,9 @@ class TestComponentServiceMissing:
             self._make_price(product, 10000.0 + i * 1000)
         self.db.commit()
 
-        result = self.service.get_all_components_with_products(ComponentType.CPU)
+        result, total = self.service.get_all_components_with_products(ComponentType.CPU)
         assert len(result) == 3
+        assert total == 3
         names = [r[0].name for r in result]
         assert "Test CPU Product 0" in names
         assert "Test CPU Product 1" in names

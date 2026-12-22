@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from dnsight.core.database import SessionLocal
 from dnsight.core.models import AttributeValue, Model, Product, ProductType
-from dnsight.utils.queries import get_last_benefit, get_last_price, get_last_score
+from dnsight.core.metrics import get_last_benefit, get_last_price, get_last_score
 from dnsight.config.attributes import ATTR_MODEL
 
 router = APIRouter()

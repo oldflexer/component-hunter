@@ -165,7 +165,7 @@ export const assistant = {
           recommended_psu_power: Math.round(summary.total_tdp * 1.5),
         });
         alert("Сборка сохранена!");
-        app.navigateTo("builds");
+        window.app.navigateTo("builds");
       } catch (e) {
         window.app.showAlert(container, `Ошибка сохранения: ${e.message}`);
       }

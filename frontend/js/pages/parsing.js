@@ -47,12 +47,19 @@ export const parsing = {
       div.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
     }
 
+    // Хранилище интервалов опроса статуса по taskId
+    const intervals = {};
+
     function showProgress(div, taskId) {
       div.innerHTML = `
         <div class="progress-bar"><div class="progress-fill" id="progress-${taskId}"></div></div>
         <div id="status-${taskId}">Обработка...</div>
       `;
-      return setInterval(async () => {
+      // Очищаем старый интервал для этого taskId, если есть
+      if (intervals[taskId]) {
+        clearInterval(intervals[taskId]);
+      }
+      const id = setInterval(async () => {
         try {
           const status = await api.getParsingStatus(taskId);
           const fill = document.getElementById(`progress-${taskId}`);
@@ -60,22 +67,24 @@ export const parsing = {
           if (fill) fill.style.width = status.progress + "%";
           if (statusText) statusText.textContent = status.message;
           if (status.status === "completed" || status.status === "error") {
-            clearInterval(interval);
+            clearInterval(id);
+            delete intervals[taskId];
             showStatus(div, status.message, status.status === "error" ? "error" : "success");
           }
         } catch (e) {
-          clearInterval(interval);
+          clearInterval(id);
+          delete intervals[taskId];
         }
       }, 1000);
+      intervals[taskId] = id;
+      return id;
     }
-
-    let interval;
 
     document.getElementById("btn-dns").addEventListener("click", async () => {
       try {
         const result = await api.startDnsParsing();
         showStatus(statusDivs.dns, "Задача создана, запуск...", "info");
-        interval = showProgress(statusDivs.dns, result.task_id);
+        showProgress(statusDivs.dns, result.task_id);
       } catch (e) {
         showStatus(statusDivs.dns, `Ошибка: ${e.message}`, "error");
       }
@@ -87,7 +96,7 @@ export const parsing = {
       try {
         const result = await api.startPassmark(cpu, gpu);
         showStatus(statusDivs.passmark, "Задача создана, запуск...", "info");
-        interval = showProgress(statusDivs.passmark, result.task_id);
+        showProgress(statusDivs.passmark, result.task_id);
       } catch (e) {
         showStatus(statusDivs.passmark, `Ошибка: ${e.message}`, "error");
       }
@@ -97,7 +106,7 @@ export const parsing = {
       try {
         const result = await api.startRecalc();
         showStatus(statusDivs.recalc, "Задача создана, запуск...", "info");
-        interval = showProgress(statusDivs.recalc, result.task_id);
+        showProgress(statusDivs.recalc, result.task_id);
       } catch (e) {
         showStatus(statusDivs.recalc, `Ошибка: ${e.message}`, "error");
       }
@@ -107,7 +116,7 @@ export const parsing = {
       try {
         const result = await api.startFullCycle();
         showStatus(statusDivs.full, "Задача создана, запуск...", "info");
-        interval = showProgress(statusDivs.full, result.task_id);
+        showProgress(statusDivs.full, result.task_id);
       } catch (e) {
         showStatus(statusDivs.full, `Ошибка: ${e.message}`, "error");
       }

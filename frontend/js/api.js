@@ -1,8 +1,13 @@
-"""API клиент для фронтенда Component Hunter."""
+// API клиент для фронтенда Component Hunter.
 
 const API_BASE = "/api";
 
 class ApiClient {
+  constructor() {
+    this.maxRetries = 3;
+    this.timeoutMs = 10000;
+  }
+
   async request(endpoint, options = {}) {
     const url = `${API_BASE}${endpoint}`;
     const config = {
@@ -12,12 +17,37 @@ class ApiClient {
     if (options.body && typeof options.body === "object") {
       config.body = JSON.stringify(options.body);
     }
-    const response = await fetch(url, config);
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({ detail: response.statusText }));
-      throw new Error(error.detail || `HTTP ${response.status}`);
+
+    let lastError;
+    for (let attempt = 0; attempt < this.maxRetries; attempt++) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), this.timeoutMs);
+      config.signal = controller.signal;
+
+      try {
+        const response = await fetch(url, config);
+        clearTimeout(timeoutId);
+        if (!response.ok) {
+          const error = await response.json().catch(() => ({ detail: response.statusText }));
+          throw new Error(error.detail || `HTTP ${response.status}`);
+        }
+        return response.json();
+      } catch (e) {
+        clearTimeout(timeoutId);
+        lastError = e;
+        if (e.name === "AbortError") {
+          throw new Error(`Request timeout after ${this.timeoutMs}ms`);
+        }
+        // Не повторяем запросы при клиентских ошибках (4xx)
+        if (e.message && e.message.startsWith("HTTP 4")) {
+          throw e;
+        }
+        if (attempt < this.maxRetries - 1) {
+          await new Promise(r => setTimeout(r, 500 * (attempt + 1)));
+        }
+      }
     }
-    return response.json();
+    throw lastError;
   }
 
   // Компоненты

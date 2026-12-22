@@ -1,35 +1,49 @@
 """Точка входа FastAPI приложения Component Hunter."""
 
-import sys
+from contextlib import asynccontextmanager
 from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from dnsight.core.database import init_db
+from dnsight.core.logging import get_logger
+
+# Импорт Celery для регистрации задач и настройки воркера
+from app.celery import celery_app  # noqa: F401
+
+logger = get_logger("api_errors", "logs/api_errors.log", mode="a")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Инициализация БД при старте приложения."""
+    init_db()
+    yield
+
 
 app = FastAPI(
     title="Component Hunter API",
     description="API для подбора комплектующих ПК (DNSight)",
     version="1.0.0",
+    lifespan=lifespan,
 )
 
-# CORS для фронтенда
+# CORS для фронтенда — origins из переменной окружения, по умолчанию только localhost
+import os
+
+_allowed_origins = os.environ.get(
+    "ALLOWED_ORIGINS", "http://localhost:8000,http://127.0.0.1:8000"
+).split(",")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # В продакшене ограничить конкретными доменами
+    allow_origins=[o.strip() for o in _allowed_origins if o.strip()],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-# Инициализация БД при старте
-@app.on_event("startup")
-def on_startup():
-    init_db()
 
 # Подключение роутеров
 from app.api import components, builds, assistant, parsing, tables, change_log, settings, queries
@@ -50,9 +64,23 @@ def health():
     return {"status": "ok"}
 
 
+@app.exception_handler(Exception)
+async def global_exception_handler(request, exc):
+    """Глобальный обработчик исключений — возвращает JSON вместо HTML.
+
+    Не раскрывает внутренние детали исключения клиенту.
+    """
+    logger.exception("Необработанное исключение")
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "Внутренняя ошибка сервера"},
+    )
+
+
 @app.get("/favicon.ico")
 def favicon():
     from fastapi.responses import FileResponse
+
     return FileResponse("frontend/favicon.ico")
 
 

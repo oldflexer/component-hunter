@@ -1,5 +1,6 @@
 # saver.py
 import re
+import threading
 from datetime import UTC, datetime
 
 from sqlalchemy.orm import Session
@@ -93,7 +94,6 @@ from ..core.models import (
 
 logger = get_logger("saver", "logs/saver.log", mode="a")
 
-
 def mark_product_seen(product_id: int, seen_ids: set[int] | None = None) -> None:
     """Mark a product as seen during current parsing run.
 
@@ -145,7 +145,7 @@ def mark_unseen_products_inactive(
     if seen_ids is None:
         return
 
-    query = db.query(Product).filter(Product.is_active == True)
+    query = db.query(Product).filter(Product.is_active.is_(True))
 
     if type_name:
         pt = db.query(ProductType).filter_by(name=type_name).first()
