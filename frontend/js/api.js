@@ -202,6 +202,50 @@ class ApiClient {
   async getQueryData(type) {
     return this.request(`/queries/${type}`);
   }
+
+  // Диагностика
+  async getSystemDiagnostics() {
+    return this.request("/diagnostics/");
+  }
+
+  // Формы
+  async getForms() {
+    return this.request("/forms/");
+  }
+  async createFormData(formId, data) {
+    return this.request("/forms/", { method: "POST", body: { form_id: formId, data } });
+  }
+
+  // Графики
+  async getChartData(chartType) {
+    return this.request(`/graphs/${chartType}`);
+  }
+
+  // Аналитика
+  async getAnalytics() {
+    return this.request("/analytics/");
+  }
+
+  // Подбор компонентов
+  async getSelectionOptions(type) {
+    return this.request(`/selection/${type}`);
+  }
+
+  // Тепловые карты
+  async getHeatmap(type) {
+    return this.request(`/heatmaps/${type}`);
+  }
+
+  // Статус товаров
+  async getProductStatuses() {
+    return this.request("/product-status/");
+  }
+  async updateProductStatus(id, isActive) {
+    return this.request(`/product-status/${id}/status`, {
+      method: "POST",
+      body: { is_active: isActive },
+    });
+  }
 }
 
 const api = new ApiClient();
