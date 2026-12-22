@@ -16,28 +16,39 @@ export const summary = {
     try {
       const types = await api.getComponentTypes();
       const emojis = {
-        "CPU": "fa-microchip", "GPU": "fa-vr-cardboard", "Motherboard": "fa-border-all",
-        "RAM": "fa-memory", "Storage": "fa-hdd", "Cooler": "fa-fan",
-        "PSU": "fa-plug", "Case": "fa-desktop",
+        CPU: "fa-microchip",
+        GPU: "fa-vr-cardboard",
+        Motherboard: "fa-border-all",
+        RAM: "fa-memory",
+        Storage: "fa-hdd",
+        Cooler: "fa-fan",
+        PSU: "fa-plug",
+        Case: "fa-desktop",
       };
 
       const cards = [];
       for (const t of types) {
         const name = t.name;
-        if (!emojis[name]) continue;
+        if (!emojis[name]) {
+          continue;
+        }
 
         try {
           const data = await api.getComponents(name);
           const components = data.components;
           const count = components.length;
-          if (count === 0) continue;
+          if (count === 0) {
+            continue;
+          }
 
-          const prices = components.filter(c => c.product_price).map(c => c.product_price);
-          const scores = components.filter(c => c.score).map(c => c.score);
-          const benefits = components.filter(c => c.benefit).map(c => c.benefit);
+          const prices = components.filter((c) => c.product_price).map((c) => c.product_price);
+          const scores = components.filter((c) => c.score).map((c) => c.score);
+          const benefits = components.filter((c) => c.benefit).map((c) => c.benefit);
 
           const median = (arr) => {
-            if (arr.length === 0) return 0;
+            if (arr.length === 0) {
+              return 0;
+            }
             const sorted = [...arr].sort((a, b) => a - b);
             const mid = Math.floor(sorted.length / 2);
             return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
@@ -60,7 +71,7 @@ export const summary = {
       const order = ["CPU", "GPU", "Motherboard", "RAM", "Storage", "PSU", "Case", "Cooler"];
       cards.sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name));
 
-      let html = `<div class="grid grid-cols-4">`;
+      let html = "<div class=\"grid grid-cols-4\">";
       for (const card of cards) {
         html += `
           <div class="card">
@@ -89,7 +100,7 @@ export const summary = {
           </div>
         `;
       }
-      html += `</div>`;
+      html += "</div>";
 
       loading.classList.add("hidden");
       content.classList.remove("hidden");

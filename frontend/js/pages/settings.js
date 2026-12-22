@@ -38,7 +38,7 @@ export const settings = {
       try {
         await api.setSetting("dns_selected_categories", settingDns.value);
         await api.setSetting("passmark_selected_categories", settingPm.value);
-        window.app.showAlert(container, `Настройки сохранены!`, "success");
+        window.app.showAlert(container, "Настройки сохранены!", "success");
       } catch (e) {
         window.app.showAlert(container, `Ошибка сохранения: ${e.message}`);
       }
@@ -51,20 +51,28 @@ export const settings = {
         settingPm.value = JSON.stringify(settings.passmark_selected_categories || [], null, 2);
 
         const dnsCats = await api.getDnsCategories();
-        dnsCatEl.innerHTML = dnsCats.map(c => `
+        dnsCatEl.innerHTML = dnsCats
+          .map(
+            (c) => `
           <div style="display: flex; justify-content: space-between; padding: 0.5rem; border-bottom: 1px solid var(--border);">
             <span>${c.key} → ${c.type}</span>
             <span style="font-size: 0.8rem; opacity: 0.7;">${c.url}</span>
           </div>
-        `).join("");
+        `
+          )
+          .join("");
 
         const pmCats = await api.getPassmarkCategories();
-        pmCatEl.innerHTML = pmCats.map(c => `
+        pmCatEl.innerHTML = pmCats
+          .map(
+            (c) => `
           <div style="display: flex; justify-content: space-between; padding: 0.5rem; border-bottom: 1px solid var(--border);">
             <span>${c.key} → ${c.type}</span>
             <span style="font-size: 0.8rem; opacity: 0.7;">${c.url}</span>
           </div>
-        `).join("");
+        `
+          )
+          .join("");
       } catch (e) {
         window.app.showAlert(container, `Ошибка загрузки настроек: ${e.message}`);
       }

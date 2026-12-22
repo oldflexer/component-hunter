@@ -2,14 +2,16 @@
 
 from contextlib import asynccontextmanager
 from pathlib import Path
+import time
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 from dnsight.core.database import init_db
 from dnsight.core.logging import get_logger
+from app.api.diagnostics import metrics_collector
 
 # Импорт Celery для регистрации задач и настройки воркера
 from app.celery import celery_app  # noqa: F401
@@ -45,8 +47,24 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    """Логирование всех HTTP запросов с временем выполнения."""
+    start_time = time.time()
+    response: Response = await call_next(request)
+    process_time = time.time() - start_time
+    access_logger = get_logger("api_access", "logs/api_access.log", mode="a")
+    access_logger.info(
+        f"{request.method} {request.url.path} - {response.status_code} - {process_time:.3f}s"
+    )
+    metrics_collector.record_request(
+        request.method, request.url.path, response.status_code, process_time * 1000
+    )
+    return response
+
 # Подключение роутеров
-from app.api import components, builds, assistant, parsing, tables, change_log, settings, queries
+from app.api import components, builds, assistant, parsing, tables, change_log, settings, queries, heatmaps, diagnostics, forms, graphs, analytics, product_status, selection
 
 app.include_router(components.router, prefix="/api/components", tags=["components"])
 app.include_router(builds.router, prefix="/api/builds", tags=["builds"])
@@ -56,6 +74,13 @@ app.include_router(tables.router, prefix="/api/tables", tags=["tables"])
 app.include_router(change_log.router, prefix="/api/change-log", tags=["change-log"])
 app.include_router(settings.router, prefix="/api/settings", tags=["settings"])
 app.include_router(queries.router, prefix="/api/queries", tags=["queries"])
+app.include_router(heatmaps.router, prefix="/api/heatmaps", tags=["heatmaps"])
+app.include_router(diagnostics.router, prefix="/api/diagnostics", tags=["diagnostics"])
+app.include_router(forms.router, prefix="/api/forms", tags=["forms"])
+app.include_router(graphs.router, prefix="/api/graphs", tags=["graphs"])
+app.include_router(analytics.router, prefix="/api/analytics", tags=["analytics"])
+app.include_router(product_status.router, prefix="/api/product-status", tags=["product-status"])
+app.include_router(selection.router, prefix="/api/selection", tags=["selection"])
 
 
 @app.get("/health")
