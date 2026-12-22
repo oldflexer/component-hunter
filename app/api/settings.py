@@ -19,15 +19,15 @@ def get_db():
         db.close()
 
 
-@router.get("/")
-def list_settings(db: Session = Depends(get_db)) -> dict[str, Any]:
+@router.get("/", response_model=dict[str, str])
+def list_settings(db: Session = Depends(get_db)):
     """Получить все настройки приложения."""
     settings = db.query(Setting).all()
     return {s.key: s.value for s in settings}
 
 
-@router.get("/{key}")
-def get_setting_value(key: str, db: Session = Depends(get_db)) -> dict[str, Any]:
+@router.get("/{key}", response_model=dict[str, str])
+def get_setting_value(key: str, db: Session = Depends(get_db)):
     """Получить значение настройки по ключу."""
     value = get_setting(key, db=db)
     if value is None:
@@ -45,7 +45,7 @@ def set_setting_value(
     return {"key": key, "value": payload.value, "status": "saved"}
 
 
-@router.get("/dns/categories")
+@router.get("/dns/categories", response_model=list[dict[str, str]])
 def list_dns_categories() -> list[dict[str, str]]:
     """Получить список категорий DNS-Shop для парсинга."""
     return [
@@ -53,10 +53,9 @@ def list_dns_categories() -> list[dict[str, str]]:
     ]
 
 
-@router.get("/passmark/categories")
+@router.get("/passmark/categories", response_model=list[dict[str, str]])
 def list_passmark_categories() -> list[dict[str, str]]:
     """Получить список категорий PassMark для обновления скоров."""
     return [
-        {"key": key, "type": key, "url": url}
-        for key, url in PASSMARK_CATEGORIES.items()
+        {"key": key, "type": key, "url": url} for key, url in PASSMARK_CATEGORIES.items()
     ]

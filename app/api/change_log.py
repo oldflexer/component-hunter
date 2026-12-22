@@ -3,7 +3,7 @@
 import json
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from dnsight.core.database import SessionLocal
@@ -30,11 +30,11 @@ def _safe_json_loads(val: str | None) -> dict | list | None:
         return None
 
 
-@router.get("/")
+@router.get("/", response_model=list[dict[str, Any]])
 def get_change_log(
-    table_name: str | None = None,
-    action: str | None = None,
-    limit: int = 100,
+    table_name: str | None = Query(default=None),
+    action: str | None = Query(default=None),
+    limit: int = Query(default=100, ge=0, le=1000),
     db: Session = Depends(get_db),
 ):
     """Получить записи аудит-лога с фильтрами."""
@@ -61,7 +61,7 @@ def get_change_log(
     ]
 
 
-@router.get("/{log_id}")
+@router.get("/{log_id}", response_model=dict[str, Any])
 def get_change_log_detail(log_id: int, db: Session = Depends(get_db)):
     """Получить детали записи аудит-лога."""
     log = db.query(ChangeLog).filter_by(id=log_id).first()
@@ -79,14 +79,14 @@ def get_change_log_detail(log_id: int, db: Session = Depends(get_db)):
     }
 
 
-@router.get("/tables")
+@router.get("/tables", response_model=list[str])
 def get_log_tables(db: Session = Depends(get_db)):
     """Получить список таблиц в аудит-логе."""
     tables = db.query(ChangeLog.table_name).distinct().all()
     return [t[0] for t in tables]
 
 
-@router.get("/actions")
+@router.get("/actions", response_model=list[str])
 def get_log_actions(db: Session = Depends(get_db)):
     """Получить список действий в аудит-логе."""
     actions = db.query(ChangeLog.action).distinct().all()
