@@ -46,7 +46,7 @@ app.add_middleware(
 )
 
 # Подключение роутеров
-from app.api import components, builds, assistant, parsing, tables, change_log, settings, queries
+from app.api import components, builds, assistant, parsing, tables, change_log, settings, queries, heatmaps
 
 app.include_router(components.router, prefix="/api/components", tags=["components"])
 app.include_router(builds.router, prefix="/api/builds", tags=["builds"])
