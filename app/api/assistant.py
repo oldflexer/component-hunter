@@ -1,18 +1,21 @@
 """API для ассистента подбора ПК."""
 
+import json
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from dnsight.core.database import SessionLocal
+from dnsight.core.database import SessionLocal, set_setting, get_setting
 from dnsight.assistants.build_assistant import BuildAssistant, BuildStep, RECOMMENDED_STEPS
+from dnsight.core.models import Product
 from dnsight.services.component_service import ComponentService
 from dnsight.utils.queries import get_last_price
 
 router = APIRouter()
 
-# Временное хранилище состояний ассистента (в продакшене использовать Redis/БД)
+# Состояние ассистента хранится в таблице Setting (ключ: assistant_state_{session_id}),
+# чтобы не теряться при перезапуске сервера. В памяти keep только текущую сессию.
 _assistant_states: dict[int, BuildAssistant] = {}
 
 
@@ -24,11 +27,70 @@ def get_db():
         db.close()
 
 
+def _assistant_setting_key(session_id: int) -> str:
+    return f"assistant_state_{session_id}"
+
+
+def _save_assistant_state(session_id: int, assistant: BuildAssistant) -> None:
+    """Сохранить состояние ассистента в таблицу Setting."""
+    state = assistant.get_state()
+    data = {
+        "current_step": state.current_step.value if state.current_step else None,
+        "selected_components": {
+            k.value: {"id": v.id, "name": v.name, "type_id": v.type_id}
+            for k, v in state.selected_components.items()
+        },
+        "total_price": state.total_price,
+        "total_tdp": state.total_tdp,
+    }
+    set_setting(_assistant_setting_key(session_id), json.dumps(data, ensure_ascii=False))
+
+
+def _load_assistant_state(session_id: int, db: Session, service: ComponentService) -> BuildAssistant | None:
+    """Загрузить состояние ассистента из таблицы Setting."""
+    raw = get_setting(_assistant_setting_key(session_id))
+    if not raw:
+        return None
+    try:
+        data = json.loads(raw)
+    except (json.JSONDecodeError, TypeError):
+        return None
+
+    assistant = BuildAssistant(db, service)
+    assistant.start_build()
+
+    if data.get("current_step"):
+        try:
+            assistant.state.current_step = BuildStep(data["current_step"])
+        except ValueError:
+            pass
+
+    for ct_str, comp_data in data.get("selected_components", {}).items():
+        from dnsight.config.settings import ComponentType
+        try:
+            ct = ComponentType(ct_str)
+        except ValueError:
+            continue
+        product = db.query(Product).filter_by(id=comp_data["id"]).first()
+        if product:
+            assistant.state.selected_components[ct] = product
+
+    assistant._recalculate_totals()
+    return assistant
+
+
 def _get_assistant(session_id: int, db: Session) -> BuildAssistant:
-    if session_id not in _assistant_states:
-        service = ComponentService(db)
-        _assistant_states[session_id] = BuildAssistant(db, service)
-    return _assistant_states[session_id]
+    if session_id in _assistant_states:
+        return _assistant_states[session_id]
+
+    service = ComponentService(db)
+    assistant = _load_assistant_state(session_id, db, service)
+    if assistant is None:
+        assistant = BuildAssistant(db, service)
+        assistant.start_build()
+
+    _assistant_states[session_id] = assistant
+    return assistant
 
 
 @router.post("/start")
@@ -47,6 +109,7 @@ def start_build(
         assistant.start_build_with(step.value)
     else:
         assistant.start_build()
+    _save_assistant_state(session_id, assistant)
     return _assistant_state_to_dict(assistant)
 
 
@@ -74,6 +137,7 @@ def select_component(
         assistant.select_component(ctype, product_id)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    _save_assistant_state(session_id, assistant)
     return _assistant_state_to_dict(assistant)
 
 
@@ -90,6 +154,7 @@ def deselect_component(
     except (ValueError, ImportError):
         raise HTTPException(status_code=400, detail=f"Invalid component type: {component_type}")
     assistant.deselect_component(ctype)
+    _save_assistant_state(session_id, assistant)
     return _assistant_state_to_dict(assistant)
 
 
@@ -98,6 +163,7 @@ def reset_build(session_id: int, db: Session = Depends(get_db)):
     """Сбросить сборку."""
     assistant = _get_assistant(session_id, db)
     assistant.reset()
+    _save_assistant_state(session_id, assistant)
     return _assistant_state_to_dict(assistant)
 
 
