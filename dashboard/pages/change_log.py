@@ -74,8 +74,14 @@ def render(db: Session):
     # Таблица логов
     rows = []
     for log in logs:
-        old_vals = json.loads(log.old_values) if log.old_values else {}
-        new_vals = json.loads(log.new_values) if log.new_values else {}
+        try:
+            old_vals = json.loads(log.old_values) if log.old_values else {}
+        except (json.JSONDecodeError, TypeError):
+            old_vals = {}
+        try:
+            new_vals = json.loads(log.new_values) if log.new_values else {}
+        except (json.JSONDecodeError, TypeError):
+            new_vals = {}
 
         # Краткое описание изменения
         if log.action == "INSERT":
