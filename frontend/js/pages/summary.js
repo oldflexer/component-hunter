@@ -95,7 +95,7 @@ export const summary = {
       content.innerHTML = html;
     } catch (e) {
       loading.classList.add("hidden");
-      showAlert(container, `Ошибка загрузки: ${e.message}`);
+      window.app.showAlert(container, `Ошибка загрузки: ${e.message}`);
     }
   },
 };

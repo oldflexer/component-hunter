@@ -31,7 +31,7 @@ export const components = {
       currentType = types[0]?.name;
       if (currentType) typeSelect.value = currentType;
     } catch (e) {
-      showAlert(container, `Ошибка загрузки типов: ${e.message}`);
+      window.app.showAlert(container, `Ошибка загрузки типов: ${e.message}`);
     }
 
     typeSelect.addEventListener("change", (e) => {
@@ -52,7 +52,7 @@ export const components = {
         content.classList.remove("hidden");
       } catch (e) {
         loading.classList.add("hidden");
-        showAlert(container, `Ошибка загрузки компонентов: ${e.message}`);
+        window.app.showAlert(container, `Ошибка загрузки компонентов: ${e.message}`);
       }
     }
 
@@ -70,7 +70,7 @@ export const components = {
           <tr>
             <td>${item.product_name || "—"}</td>
             <td>${item.component_name || "—"}</td>
-            <td>${formatPrice(item.product_price)}</td>
+            <td>${window.app.formatPrice(item.product_price)}</td>
             <td>${item.score ? Math.round(item.score) : "—"}</td>
             <td>${item.benefit ? item.benefit.toFixed(4) : "—"}</td>
             <td>${item.socket || "—"}</td>

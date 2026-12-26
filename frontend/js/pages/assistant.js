@@ -55,7 +55,7 @@ export const assistant = {
     });
 
     async function renderState(state) {
-      document.getElementById("assistant-total-price").textContent = formatPrice(state.total_price);
+      document.getElementById("assistant-total-price").textContent = window.app.formatPrice(state.total_price);
       document.getElementById("assistant-total-tdp").textContent = state.total_tdp + " Вт";
       document.getElementById("assistant-psu").textContent = Math.round(state.total_tdp * 1.5) + " Вт";
 
@@ -103,7 +103,7 @@ export const assistant = {
           html += `<div class="card" style="padding: 1rem;">
             <div class="image-placeholder">${opt.image_url ? `<img src="${opt.image_url}" style="width:100%;height:100%;object-fit:cover;border-radius:0.5rem;">` : "—"}</div>
             <div class="component-name">${opt.name}</div>
-            <div class="component-price">${formatPrice(opt.price)}</div>
+            <div class="component-price">${window.app.formatPrice(opt.price)}</div>
             <button class="btn btn-success btn-sm" style="width: 100%; margin-top: 0.5rem;" onclick="selectComponent('${step}', ${opt.id})">Выбрать</button>
           </div>`;
         }
@@ -117,7 +117,7 @@ export const assistant = {
         const state = await api.selectComponent(this.sessionId, step, productId);
         renderState(state);
       } catch (e) {
-        showAlert(container, `Ошибка выбора компонента: ${e.message}`);
+        window.app.showAlert(container, `Ошибка выбора компонента: ${e.message}`);
       }
     };
 
@@ -143,10 +143,10 @@ export const assistant = {
       let html = `<h3>Итоговая сборка</h3><table>
         <thead><tr><th>Тип</th><th>Название</th><th>Цена</th><th>Benefit</th></tr></thead><tbody>`;
       for (const comp of summary.components) {
-        html += `<tr><td>${comp.type}</td><td>${comp.name}</td><td>${formatPrice(comp.price)}</td><td>${comp.benefit?.toFixed(4) || "—"}</td></tr>`;
+        html += `<tr><td>${comp.type}</td><td>${comp.name}</td><td>${window.app.formatPrice(comp.price)}</td><td>${comp.benefit?.toFixed(4) || "—"}</td></tr>`;
       }
       html += `</tbody></table>`;
-      html += `<div class="metric"><span class="metric-label">Итоговая стоимость</span><span class="metric-value">${formatPrice(summary.total_price)}</span></div>`;
+      html += `<div class="metric"><span class="metric-label">Итоговая стоимость</span><span class="metric-value">${window.app.formatPrice(summary.total_price)}</span></div>`;
       html += `<button class="btn btn-success" onclick="saveBuildFromAssistant()">Сохранить сборку</button>`;
       summaryEl.innerHTML = html;
     }
@@ -167,7 +167,7 @@ export const assistant = {
         alert("Сборка сохранена!");
         app.navigateTo("builds");
       } catch (e) {
-        showAlert(container, `Ошибка сохранения: ${e.message}`);
+        window.app.showAlert(container, `Ошибка сохранения: ${e.message}`);
       }
     };
 
