@@ -143,7 +143,7 @@ def get_storage_data():
             "name": storage.name,
             "score": storage.get_score(),
             "benefit": storage.get_benefit(),
-            "price": get_last_price(db, storage.product_id) if storage.product_id else 0,
+            "price": get_last_price(db, storage._product.id) if storage._product else 0,
         } for storage in storages]
     finally:
         db.close()
