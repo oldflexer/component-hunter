@@ -1,0 +1,169 @@
+"""
+Тесты для dashboard/pages/builds.py — сравнение сборок (Эпик 12.2).
+"""
+
+import sys
+from pathlib import Path
+from unittest.mock import MagicMock, patch
+
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
+from dashboard.pages.builds import render_build_comparison_tab
+
+
+def _make_build(build_id, name, total_price, total_benefit, total_tdp, recommended_psu_power, components_dict):
+    import json
+    build = MagicMock()
+    build.id = build_id
+    build.name = name
+    build.total_price = total_price
+    build.total_benefit = total_benefit
+    build.total_tdp = total_tdp
+    build.recommended_psu_power = recommended_psu_power
+    build.components_json = json.dumps(components_dict, ensure_ascii=False)
+    build.created_at = None
+    return build
+
+
+class TestRenderBuildComparisonTab:
+    """Тесты для вкладки сравнения сборок."""
+
+    def test_no_builds_shows_info(self):
+        db = MagicMock()
+        with patch("dashboard.pages.builds.load_saved_builds", return_value=[]), \
+             patch("dashboard.pages.builds.st") as mock_st:
+            mock_st.info = MagicMock()
+            render_build_comparison_tab(db)
+            mock_st.info.assert_called()
+
+    def test_one_build_shows_info(self):
+        db = MagicMock()
+        build = _make_build(
+            1, "Сборка 1", 50000, 0.5, 300, 500,
+            {"CPU": {"name": "CPU 1", "price": 20000, "benefit": 0.5}},
+        )
+        with patch("dashboard.pages.builds.load_saved_builds", return_value=[build]), \
+             patch("dashboard.pages.builds.st") as mock_st:
+            mock_st.info = MagicMock()
+            render_build_comparison_tab(db)
+            mock_st.info.assert_called()
+            mock_st.info.assert_called()
+
+    def test_two_builds_comparison(self):
+        db = MagicMock()
+        build1 = _make_build(
+            1, "Сборка 1", 50000, 0.5, 300, 500,
+            {"CPU": {"name": "Intel i5", "price": 20000, "benefit": 0.5},
+             "GPU": {"name": "RTX 3060", "price": 30000, "benefit": 0.6}},
+        )
+        build2 = _make_build(
+            2, "Сборка 2", 70000, 0.7, 450, 650,
+            {"CPU": {"name": "AMD Ryzen 7", "price": 30000, "benefit": 0.6},
+             "GPU": {"name": "RTX 3070", "price": 40000, "benefit": 0.8}},
+        )
+        with patch("dashboard.pages.builds.load_saved_builds", return_value=[build1, build2]), \
+             patch("dashboard.pages.builds.st") as mock_st:
+            mock_st.columns.return_value = [MagicMock(), MagicMock(), MagicMock()]
+            mock_st.selectbox.side_effect = ["Сборка 1 (50,000 ₽)", "Сборка 2 (70,000 ₽)", "—"]
+            mock_st.warning = MagicMock()
+            mock_st.error = MagicMock()
+            mock_st.subheader = MagicMock()
+            mock_st.dataframe = MagicMock()
+            mock_st.markdown = MagicMock()
+            mock_st.header = MagicMock()
+
+            render_build_comparison_tab(db)
+
+            assert mock_st.dataframe.call_count >= 1
+
+    def test_three_builds_comparison(self):
+        db = MagicMock()
+        build1 = _make_build(
+            1, "Сборка 1", 50000, 0.5, 300, 500,
+            {"CPU": {"name": "CPU 1", "price": 20000, "benefit": 0.5}},
+        )
+        build2 = _make_build(
+            2, "Сборка 2", 70000, 0.7, 450, 650,
+            {"CPU": {"name": "CPU 2", "price": 30000, "benefit": 0.6}},
+        )
+        build3 = _make_build(
+            3, "Сборка 3", 90000, 0.9, 600, 800,
+            {"CPU": {"name": "CPU 3", "price": 40000, "benefit": 0.7}},
+        )
+        with patch("dashboard.pages.builds.load_saved_builds", return_value=[build1, build2, build3]), \
+             patch("dashboard.pages.builds.st") as mock_st:
+            mock_st.columns.return_value = [MagicMock(), MagicMock(), MagicMock()]
+            mock_st.selectbox.side_effect = [
+                "Сборка 1 (50,000 ₽)",
+                "Сборка 2 (70,000 ₽)",
+                "Сборка 3 (90,000 ₽)",
+            ]
+            mock_st.warning = MagicMock()
+            mock_st.error = MagicMock()
+            mock_st.subheader = MagicMock()
+            mock_st.dataframe = MagicMock()
+            mock_st.markdown = MagicMock()
+            mock_st.header = MagicMock()
+
+            render_build_comparison_tab(db)
+
+            assert mock_st.dataframe.call_count >= 1
+
+    def test_duplicate_selection_warning(self):
+        db = MagicMock()
+        build1 = _make_build(
+            1, "Сборка 1", 50000, 0.5, 300, 500,
+            {"CPU": {"name": "CPU 1", "price": 20000, "benefit": 0.5}},
+        )
+        build2 = _make_build(
+            2, "Сборка 2", 70000, 0.7, 450, 650,
+            {"CPU": {"name": "CPU 2", "price": 30000, "benefit": 0.6}},
+        )
+        with patch("dashboard.pages.builds.load_saved_builds", return_value=[build1, build2]), \
+             patch("dashboard.pages.builds.st") as mock_st:
+            mock_st.columns.return_value = [MagicMock(), MagicMock(), MagicMock()]
+            mock_st.selectbox.side_effect = ["Сборка 1 (50,000 ₽)", "Сборка 1 (50,000 ₽)", "—"]
+            mock_st.warning = MagicMock()
+            mock_st.error = MagicMock()
+            mock_st.subheader = MagicMock()
+            mock_st.dataframe = MagicMock()
+            mock_st.markdown = MagicMock()
+            mock_st.header = MagicMock()
+
+            render_build_comparison_tab(db)
+
+            mock_st.warning.assert_called()
+
+    def test_comparison_table_columns(self):
+        db = MagicMock()
+        build1 = _make_build(
+            1, "Тестовая сборка", 50000, 0.5, 300, 500,
+            {"CPU": {"name": "CPU 1", "price": 20000, "benefit": 0.5}},
+        )
+        build2 = _make_build(
+            2, "Тестовая сборка 2", 70000, 0.7, 450, 650,
+            {"CPU": {"name": "CPU 2", "price": 30000, "benefit": 0.6}},
+        )
+        captured_dfs = []
+
+        def capture_dataframe(df, *args, **kwargs):
+            captured_dfs.append(df)
+
+        with patch("dashboard.pages.builds.load_saved_builds", return_value=[build1, build2]), \
+             patch("dashboard.pages.builds.st") as mock_st:
+            mock_st.columns.return_value = [MagicMock(), MagicMock(), MagicMock()]
+            mock_st.selectbox.side_effect = ["Тестовая сборка (50,000 ₽)", "Тестовая сборка 2 (70,000 ₽)", "—"]
+            mock_st.warning = MagicMock()
+            mock_st.error = MagicMock()
+            mock_st.subheader = MagicMock()
+            mock_st.dataframe = capture_dataframe
+            mock_st.markdown = MagicMock()
+            mock_st.header = MagicMock()
+
+            render_build_comparison_tab(db)
+
+            assert len(captured_dfs) >= 1
+            first_df = captured_dfs[0]
+            assert "Название" in first_df.columns
+            assert "Стоимость (₽)" in first_df.columns
+            assert "Benefit" in first_df.columns
