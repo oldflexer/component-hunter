@@ -131,12 +131,12 @@ def test_settings_page_render():
 - [ ] settings.py — тесты настроек DNS/PassMark, бэкапа
 - [ ] build_assistant.py — тесты состояний ассистента, совместимости
 - [ ] selection.py — тесты подбора по бюджету
-- [ ] tables.py — тесты таблиц БД, пагинации, удаления
+- [x] tables.py — исправлены баги (unbound variable id_col_name), тесты таблиц БД, пагинации, удаления
 
 ### Приоритет 2 (дополнение существующих)
 - [ ] diagnostics.py — render_problem_table, поток удаления
 - [ ] heatmaps.py — compute_heatmap_power, combined_cpu_mb, сортировка сокетов
-- [ ] product_status.py — массовые действия, data_editor
+- [x] product_status.py — исправлен баг (unbound variable product_ids_with_price), массовые действия, data_editor
 - [ ] forms.py — редактирование характеристик, скоров, ошибки
 - [ ] dashboard/utils.py — safe_image, normalize_matrix, цены
 
@@ -153,7 +153,7 @@ def test_settings_page_render():
 - [ ] psu.py — мощность БП (дополнить)
 - [ ] cpu.py — граничные случаи (дополнить)
 - [ ] logging.py — get_logger с режимами w/a
-- [ ] backup.py — граничные случаи бэкапа (дополнить)
+- [x] backup.py — исправлены баги (VACUUM string literal, порядок импортов, возвращаемое значение), граничные случаи бэкапа (дополнить)
 - [ ] component_service.py — получение компонентов (дополнить)
 - [ ] recalc.py — пересчёт скоров (дополнить)
 - [ ] saver.py — сохранение товаров (дополнить)
