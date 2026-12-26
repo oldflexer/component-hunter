@@ -119,7 +119,7 @@ export const summary = {
                 <span style="font-size: 1.5rem; font-weight: bold;">${card.count}</span>
               </div>
             </div>
-            <a href="#" class="btn-link" onclick="window.app.navigateTo('components'); return false;">
+            <a href="#" class="btn-link" onclick="window.app.openComponents('${card.name}'); return false;">
               Открыть в компонентах →
             </a>
           </div>
