@@ -364,6 +364,7 @@ class TestComputeHeatmapPowerExtended:
         with patch("dashboard.pages.heatmaps.get_cpu_socket_pcie", return_value=[{"name": "CPU1", "socket": "A", "benefit": 1.0, "score": 1000, "pcie": 4.0, "tdp": 65}]):
             with patch("dashboard.pages.heatmaps.get_mb_socket_pcie", return_value=[{"name": "MB1", "socket": "A", "benefit": 1.0, "score": 1000, "pcie": 4.0, "phase": 10}]):
                 result = compute_heatmap_power(db)
+                assert result is not None
                 assert result[0] == ["CPU1"]
                 assert result[1] == ["MB1"]
                 assert result[2][0][0] > 0
