@@ -398,6 +398,7 @@ class BuildAssistant:
                     "name": product.name,
                     "price": last_price,
                     "benefit": component.get_benefit() if component else 0,
+                    "image_url": product.image_url,
                 })
 
         return {

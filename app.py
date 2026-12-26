@@ -130,7 +130,10 @@ def run_dns_parsing(progress_bar=None, text_callback=None, categories=None) -> s
             for idx_prod, prod in enumerate(products, 1):
                 try:
                     specs = parser.parse_product_details(prod['url'])
-                    save_product_and_attributes(db, type_name, prod['name'], prod['url'], prod['price'], specs)
+                    save_product_and_attributes(
+                        db, type_name, prod['name'], prod['url'], prod['price'], specs,
+                        image_url=prod.get('image_url'),
+                    )
                 except ValueError as ve:
                     dashboard_logger.warning(f"Пропуск продукта {prod.get('name', 'unknown')}: {ve}")
                     if text_callback:

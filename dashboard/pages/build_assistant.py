@@ -123,6 +123,8 @@ def render_selected_components(assistant, component_service):
             spec_str = ' • '.join(specs) if specs else '—'
             benefit = component.get_benefit() if component else 0
             benefit_str = f"{benefit:.4f}" if benefit > 0 else "—"
+            if product.image_url:
+                st.image(product.image_url, width=100, caption=product.name)
             st.markdown(
                 f"""
                 <div class=\"component-card selected\">
@@ -298,6 +300,8 @@ def render_current_step_options(assistant, component_service):
         benefit_str = f"{benefit:.4f}" if benefit > 0 else "—"
         price_str = format_price(price)
 
+        if product.image_url:
+            st.image(product.image_url, width=80, caption=product.name)
         st.markdown(
             f"""
             <div class=\"component-card\">
@@ -406,13 +410,21 @@ def render_build_summary(assistant, component_service):
         df_data.append({
             "Компонент": comp["type"],
             "Модель": comp["name"],
+            "Изображение": comp.get("image_url"),
             "Цена": format_price(comp["price"]),
             "Benefit": f"{comp['benefit']:.4f}",
         })
 
     if df_data:
         df = pd.DataFrame(df_data)
-        st.dataframe(df, use_container_width=True, hide_index=True)
+        st.dataframe(
+            df,
+            use_container_width=True,
+            hide_index=True,
+            column_config={
+                "Изображение": st.column_config.ImageColumn("Изображение", width="small"),
+            },
+        )
 
     col1, col2, col3 = st.columns(3)
     with col1:

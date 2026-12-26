@@ -21,6 +21,12 @@ def edit_attributes(db: Session, component_type: str):
     selected_id = product_names[selected_name]
     product = db.query(Product).filter_by(id=selected_id).first()
 
+    # ----- Изображение товара -----
+    if product.image_url:
+        st.image(product.image_url, width=150, caption=product.name)
+    else:
+        st.caption("Изображение не найдено")
+
     # ----- Управление ценой -----
     current_price = get_last_price(db, selected_id)
     st.markdown("<h3><i class='fas fa-coins'></i> Цена</h3>", unsafe_allow_html=True)

@@ -238,10 +238,20 @@ class DNSParser:
                         if price > ANOMALY_THRESHOLD:
                             self.logger.warning(f"Аномальная цена {price} для {name}, игнорируем")
                             price = None
+                # Извлечение URL изображения товара
+                image_url = None
+                image_elem = card.select_one('div.catalog-product__image img')
+                if image_elem:
+                    image_url = image_elem.get('src') or image_elem.get('data-src')
+                    if image_url and not image_url.startswith('http'):
+                        from urllib.parse import urljoin
+                        image_url = urljoin(self.base_url, image_url)
+
                 products.append({
                     'name': name,
                     'url': product_url,
-                    'price': price
+                    'price': price,
+                    'image_url': image_url,
                 })
                 new_count += 1
                 if max_items and len(products) >= max_items:
