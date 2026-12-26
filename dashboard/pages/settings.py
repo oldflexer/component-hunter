@@ -2,7 +2,7 @@ import streamlit as st
 from datetime import datetime
 from dnsight.core.database import get_setting_json, set_setting_json
 from dnsight.config.settings import DNS_CATEGORIES, CATEGORY_MAPPING as CATEGORY_TO_TYPE, PASSMARK_CATEGORY_TO_TYPE
-from scripts.backup_db import create_backup, safe_create_backup
+from dnsight.core.backup import create_backup, safe_create_backup
 
 
 def render(db):
