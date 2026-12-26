@@ -1,9 +1,12 @@
 import streamlit as st
 import pandas as pd
+import json
+from datetime import datetime, timezone
 from sqlalchemy.orm import Session
 from concurrent.futures import ThreadPoolExecutor
 from dnsight.core.database import SessionLocal
 from dnsight.services.component_service import ComponentService
+from dnsight.core.models import SavedBuild
 from dnsight.config.settings import GPU_TARGET_MULTIPLIER, TDP_PHASE_RATIO, INF_REPLACEMENT, CACHE_TTL
 from dashboard.utils import get_last_price
 
@@ -477,7 +480,56 @@ def _select_best_by_criterion(components, max_price, exclude_names=None, criteri
         return max(candidates, key=lambda x: x.get("benefit", 0) or 0)
 
 
-def render_budget_tab(cpu_data, gpu_data, mb_data, ram_data, case_data, cooler_data, psu_data, storage_data):
+def save_build(db: Session, name: str, variant: dict):
+    """Сохраняет сборку в БД."""
+    components_serializable = {}
+    for comp_type, comp in variant["components"].items():
+        components_serializable[comp_type] = {
+            "name": comp.get("name", ""),
+            "price": comp.get("price", 0),
+            "benefit": comp.get("benefit", 0),
+            "score": comp.get("score", 0),
+        }
+
+    existing = db.query(SavedBuild).filter_by(name=name).first()
+    if existing:
+        existing.total_price = variant["total_price"]
+        existing.total_benefit = variant["total_benefit"]
+        existing.total_tdp = variant.get("total_tdp", 0)
+        existing.recommended_psu_power = variant.get("recommended_psu_power", 0)
+        existing.components_json = json.dumps(components_serializable, ensure_ascii=False)
+        existing.updated_at = datetime.now(timezone.utc)
+    else:
+        new_build = SavedBuild(
+            name=name,
+            total_price=variant["total_price"],
+            total_benefit=variant["total_benefit"],
+            total_tdp=variant.get("total_tdp", 0),
+            recommended_psu_power=variant.get("recommended_psu_power", 0),
+            components_json=json.dumps(components_serializable, ensure_ascii=False),
+        )
+        db.add(new_build)
+    db.commit()
+
+
+def load_saved_builds(db: Session):
+    """Загружает все сохраненные сборки."""
+    return db.query(SavedBuild).order_by(SavedBuild.created_at.desc()).all()
+
+
+def delete_saved_build(db: Session, build_id: int):
+    """Удаляет сохраненную сборку."""
+    db.query(SavedBuild).filter_by(id=build_id).delete()
+    db.commit()
+
+
+def get_build_components_from_saved(build: SavedBuild):
+    """Возвращает компоненты из сохраненной сборки в формате для ассистента."""
+    components = json.loads(build.components_json)
+    return components
+
+
+def render_budget_tab(db: Session, cpu_data, gpu_data, mb_data, ram_data, case_data, cooler_data, psu_data, storage_data):
     st.header("Подбор сборки по бюджету")
     st.markdown(
         "Укажите общий бюджет сборки, и система подберет оптимальные варианты "
@@ -559,6 +611,22 @@ def render_budget_tab(cpu_data, gpu_data, mb_data, ram_data, case_data, cooler_d
                     st.session_state["build_from_budget"] = variant["components"]
                     st.switch_page("pages/build_assistant.py")
 
+                if st.button(
+                    f"💾 Сохранить сборку",
+                    key=f"save_build_{i}",
+                    use_container_width=True,
+                ):
+                    default_name = f"Сборка {i} ({variant['total_price']:,.0f} ₽)"
+                    save_name = st.text_input(
+                        "Название сборки",
+                        value=default_name,
+                        key=f"save_name_{i}",
+                    )
+                    if st.button("Подтвердить сохранение", key=f"confirm_save_{i}"):
+                        save_build(db, save_name, variant)
+                        st.success(f"Сборка '{save_name}' сохранена!")
+                        st.rerun()
+
 
 def render(db: Session):
     st.markdown("<h2><i class='fas fa-circle-check'></i> ПК-подбор</h2>", unsafe_allow_html=True)
@@ -582,10 +650,62 @@ def render(db: Session):
         psu_data = future_psu.result()
         storage_data = future_storage.result()
 
-    tabs = st.tabs(["CPU+GPU", "CPU+MB", "Подбор по бюджету"])
+    tabs = st.tabs(["CPU+GPU", "CPU+MB", "Подбор по бюджету", "Сохранённые сборки"])
     with tabs[0]:
         render_cpu_gpu_tab(cpu_data, gpu_data)
     with tabs[1]:
         render_cpu_mb_tab(cpu_data, mb_data)
     with tabs[2]:
-        render_budget_tab(cpu_data, gpu_data, mb_data, ram_data, case_data, cooler_data, psu_data, storage_data)
+        render_budget_tab(db, cpu_data, gpu_data, mb_data, ram_data, case_data, cooler_data, psu_data, storage_data)
+    with tabs[3]:
+        render_saved_builds_tab(db)
+
+
+def render_saved_builds_tab(db: Session):
+    """Вкладка с сохраненными сборками."""
+    st.header("Сохранённые сборки")
+    builds = load_saved_builds(db)
+
+    if not builds:
+        st.info("Нет сохраненных сборок. Подберите сборку во вкладке «Подбор по бюджету» и сохраните её.")
+        return
+
+    for build in builds:
+        with st.expander(
+            f"{build.name} — {build.total_price:,.0f} ₽, "
+            f"Benefit {build.total_benefit:.2f}, "
+            f"TDP {build.total_tdp} Вт, "
+            f"создана {build.created_at.strftime('%d.%m.%Y %H:%M') if build.created_at else '—'}"
+        ):
+            col1, col2, col3 = st.columns(3)
+            with col1:
+                st.metric("Стоимость", f"{build.total_price:,.0f} ₽")
+                st.metric("Benefit", f"{build.total_benefit:.2f}")
+            with col2:
+                st.metric("TDP", f"{build.total_tdp} Вт")
+                st.metric("Реком. БП", f"{build.recommended_psu_power} Вт")
+            with col3:
+                if st.button(
+                    "🔧 Редактировать в ассистенте",
+                    key=f"edit_saved_{build.id}",
+                    use_container_width=True,
+                ):
+                    components = get_build_components_from_saved(build)
+                    st.session_state["build_from_budget"] = components
+                    st.switch_page("pages/build_assistant.py")
+                if st.button(
+                    "🗑️ Удалить",
+                    key=f"delete_saved_{build.id}",
+                    use_container_width=True,
+                ):
+                    delete_saved_build(db, build.id)
+                    st.success("Сборка удалена")
+                    st.rerun()
+
+            st.write("**Комплектующие:**")
+            components = json.loads(build.components_json)
+            for comp_type, comp in components.items():
+                st.write(
+                    f"• **{comp_type}:** {comp.get('name', '—')} — "
+                    f"{comp.get('price', 0):,.0f} ₽ (Benefit {comp.get('benefit', 0):.2f})"
+                )
