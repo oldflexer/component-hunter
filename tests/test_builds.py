@@ -7,9 +7,10 @@ import uuid
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from dnsight.core.database import SessionLocal
-from dnsight.core.models import ProductType, Model
-from sqlalchemy import text
+from dnsight.core.database import SessionLocal, Base
+from dnsight.core.models import ProductType, Model, Product, PriceHistory, ModelScore
+from sqlalchemy import create_engine, text
+from sqlalchemy.orm import sessionmaker
 
 from dashboard.pages.builds import (
     select_builds_by_budget,
@@ -20,8 +21,13 @@ from dashboard.pages.builds import (
     load_saved_builds,
     delete_saved_build,
     get_build_components_from_saved,
+    get_all_last_prices,
+    get_cpu_data, get_gpu_data, get_mb_data, get_ram_data,
+    get_case_data, get_cooler_data, get_psu_data, get_storage_data,
+    calculate_combined_gpu, calculate_combined_mb,
 )
 from dnsight.core.models import SavedBuild
+from dnsight.config.settings import GPU_TARGET_MULTIPLIER, TDP_PHASE_RATIO, INF_REPLACEMENT
 
 
 def _create_test_db():
@@ -318,3 +324,218 @@ class TestSaveLoadDeleteBuild:
         assert len(builds) == 1
         assert builds[0].total_price == 60000
         assert builds[0].total_benefit == 20.0
+
+
+class TestGetAllLastPrices:
+    """Тесты для get_all_last_prices."""
+
+    def setup_method(self):
+        self.engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        Base.metadata.create_all(bind=self.engine)
+        SessionFactory = sessionmaker(bind=self.engine)
+        self.db = SessionFactory()
+
+        self.pt = ProductType(name="CPU")
+        self.db.add(self.pt)
+        self.db.flush()
+        self.model = Model(name="Test Model", type_id=self.pt.id)
+        self.db.add(self.model)
+        self.db.flush()
+        self.product1 = Product(type_id=self.pt.id, model_id=self.model.id, name="Product 1", url="https://example.com/1")
+        self.product2 = Product(type_id=self.pt.id, model_id=self.model.id, name="Product 2", url="https://example.com/2")
+        self.db.add(self.product1)
+        self.db.add(self.product2)
+        self.db.flush()
+        self.db.add(PriceHistory(product_id=self.product1.id, price=1000.0))
+        self.db.add(PriceHistory(product_id=self.product1.id, price=1500.0))
+        self.db.add(PriceHistory(product_id=self.product2.id, price=2000.0))
+        self.db.commit()
+
+    def teardown_method(self):
+        self.db.close()
+        self.engine.dispose()
+
+    def test_get_all_last_prices(self):
+        result = get_all_last_prices(self.db, [self.product1.id, self.product2.id])
+        assert result[self.product1.id] == 1500.0
+        assert result[self.product2.id] == 2000.0
+
+    def test_get_all_last_prices_empty(self):
+        result = get_all_last_prices(self.db, [])
+        assert result == {}
+
+
+class TestCalculateCombinedGpu:
+    """Тесты для calculate_combined_gpu."""
+
+    def test_normal_case(self):
+        result = calculate_combined_gpu(
+            cpu_benefit=1.0, gpu_benefit=1.0,
+            cpu_delta=1.0, gpu_delta=1.0,
+            cpu_score=10000, gpu_score=12500
+        )
+        assert result >= 0.0
+        assert isinstance(result, float)
+
+    def test_none_scores(self):
+        result = calculate_combined_gpu(
+            cpu_benefit=1.0, gpu_benefit=1.0,
+            cpu_delta=1.0, gpu_delta=1.0,
+            cpu_score=None, gpu_score=12500
+        )
+        assert result == 0.0
+
+    def test_zero_scores(self):
+        result = calculate_combined_gpu(
+            cpu_benefit=1.0, gpu_benefit=1.0,
+            cpu_delta=1.0, gpu_delta=1.0,
+            cpu_score=0, gpu_score=12500
+        )
+        assert result > 0  # cpu_score=0 doesn't trigger early return, only None does
+
+
+class TestCalculateCombinedMb:
+    """Тесты для calculate_combined_mb."""
+
+    def test_normal_case(self):
+        result = calculate_combined_mb(
+            cpu_benefit=1.0, mb_benefit=1.0,
+            cpu_tdp=65, mb_phase=10
+        )
+        assert result >= 0.0
+        assert isinstance(result, float)
+
+    def test_zero_tdp_or_phase(self):
+        assert calculate_combined_mb(cpu_benefit=1.0, mb_benefit=1.0, cpu_tdp=0, mb_phase=10) == 0.0
+        assert calculate_combined_mb(cpu_benefit=1.0, mb_benefit=1.0, cpu_tdp=65, mb_phase=0) == 0.0
+
+
+class TestGetCpuData:
+    """Тесты для get_cpu_data."""
+
+    def setup_method(self):
+        self.engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        Base.metadata.create_all(bind=self.engine)
+        SessionFactory = sessionmaker(bind=self.engine)
+        self.db = SessionFactory()
+
+        self.pt = ProductType(name="CPU")
+        self.db.add(self.pt)
+        self.db.flush()
+        self.model = Model(name="Test CPU", type_id=self.pt.id)
+        self.db.add(self.model)
+        self.db.flush()
+        self.product = Product(type_id=self.pt.id, model_id=self.model.id, name="Test CPU Product", url="https://example.com/cpu")
+        self.db.add(self.product)
+        self.db.flush()
+        self.db.add(ModelScore(model_id=self.model.id, score=5000.0, source="test"))
+        self.db.add(PriceHistory(product_id=self.product.id, price=10000.0))
+        self.db.commit()
+
+    def teardown_method(self):
+        self.db.close()
+        self.engine.dispose()
+
+    def test_get_cpu_data(self):
+        result = get_cpu_data(self.db)
+        assert len(result) == 1
+        assert result[0]["name"] == "Test CPU"
+        assert result[0]["score"] == 5000.0
+        assert result[0]["price"] == 10000.0
+
+
+class TestGetGpuData:
+    """Тесты для get_gpu_data."""
+
+    def setup_method(self):
+        self.engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        Base.metadata.create_all(bind=self.engine)
+        SessionFactory = sessionmaker(bind=self.engine)
+        self.db = SessionFactory()
+
+        self.pt = ProductType(name="GPU")
+        self.db.add(self.pt)
+        self.db.flush()
+        self.model = Model(name="Test GPU", type_id=self.pt.id)
+        self.db.add(self.model)
+        self.db.flush()
+        self.product = Product(type_id=self.pt.id, model_id=self.model.id, name="Test GPU Product", url="https://example.com/gpu")
+        self.db.add(self.product)
+        self.db.flush()
+        self.db.add(ModelScore(model_id=self.model.id, score=8000.0, source="test"))
+        self.db.add(PriceHistory(product_id=self.product.id, price=20000.0))
+        self.db.commit()
+
+    def teardown_method(self):
+        self.db.close()
+        self.engine.dispose()
+
+    def test_get_gpu_data(self):
+        result = get_gpu_data(self.db)
+        assert len(result) == 1
+        assert result[0]["name"] == "Test GPU"
+        assert result[0]["score"] == 8000.0
+        assert result[0]["price"] == 20000.0
+
+
+class TestGetMbData:
+    """Тесты для get_mb_data."""
+
+    def setup_method(self):
+        self.engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        Base.metadata.create_all(bind=self.engine)
+        SessionFactory = sessionmaker(bind=self.engine)
+        self.db = SessionFactory()
+
+        self.pt = ProductType(name="Motherboard")
+        self.db.add(self.pt)
+        self.db.flush()
+        self.model = Model(name="Test MB Model", type_id=self.pt.id)
+        self.db.add(self.model)
+        self.db.flush()
+        self.product = Product(type_id=self.pt.id, model_id=self.model.id, name="Test MB Product", url="https://example.com/mb")
+        self.db.add(self.product)
+        self.db.commit()
+
+    def teardown_method(self):
+        self.db.close()
+        self.engine.dispose()
+
+    def test_get_mb_data(self):
+        result = get_mb_data(self.db)
+        assert len(result) == 1
+        assert result[0]["name"] == "Test MB Model"
+
+
+class TestGetRamData:
+    """Тесты для get_ram_data."""
+
+    def setup_method(self):
+        self.engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        Base.metadata.create_all(bind=self.engine)
+        SessionFactory = sessionmaker(bind=self.engine)
+        self.db = SessionFactory()
+
+        self.pt = ProductType(name="RAM")
+        self.db.add(self.pt)
+        self.db.flush()
+        self.model = Model(name="Test RAM", type_id=self.pt.id)
+        self.db.add(self.model)
+        self.db.flush()
+        self.product = Product(type_id=self.pt.id, model_id=self.model.id, name="Test RAM Product", url="https://example.com/ram")
+        self.db.add(self.product)
+        self.db.flush()
+        self.db.add(ModelScore(model_id=self.model.id, score=3000.0, source="test"))
+        self.db.add(PriceHistory(product_id=self.product.id, price=5000.0))
+        self.db.commit()
+
+    def teardown_method(self):
+        self.db.close()
+        self.engine.dispose()
+
+    def test_get_ram_data(self):
+        result = get_ram_data(self.db)
+        assert len(result) == 1
+        assert result[0]["name"] == "Test RAM"
+        assert result[0]["score"] == 3000.0
+        assert result[0]["price"] == 5000.0
