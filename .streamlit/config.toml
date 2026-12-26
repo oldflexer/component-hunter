@@ -1,3 +1,7 @@
+[server]
+# Раздавать файлы из папки static/ по URL /app/static/... (self-hosted ассеты: Font Awesome, Inter)
+enableStaticServing = true
+
 [theme]
 primaryColor = "#00d94d"
 backgroundColor = "#0a0a0a"
