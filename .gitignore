@@ -1,0 +1,9 @@
+.venv
+.VSCodeCounter
+chromedriver/*
+*pycache*
+*.db
+*.log
+.env
+backups/*
+.coverage

@@ -1,0 +1,270 @@
+{
+  "generated": "2026-12-22",
+  "source_branch": "html-migration",
+  "api_endpoints": [
+    {
+      "method": "GET",
+      "path": "/health",
+      "description": "Проверка работоспособности API",
+      "router": "app/main.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/components/",
+      "description": "Получить список всех типов компонентов",
+      "router": "app/api/components.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/components/{component_type}",
+      "description": "Получить все компоненты заданного типа с пагинацией",
+      "router": "app/api/components.py",
+      "query_params": ["limit", "offset"]
+    },
+    {
+      "method": "GET",
+      "path": "/api/components/{component_type}/{product_id}",
+      "description": "Получить детальную информацию о конкретном компоненте",
+      "router": "app/api/components.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/builds/",
+      "description": "Получить список всех сохраненных сборок",
+      "router": "app/api/builds.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/builds/",
+      "description": "Создать новую сохраненную сборку",
+      "router": "app/api/builds.py",
+      "body_schema": "BuildCreate"
+    },
+    {
+      "method": "GET",
+      "path": "/api/builds/{build_id}",
+      "description": "Получить детали сборки по ID",
+      "router": "app/api/builds.py"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/builds/{build_id}",
+      "description": "Удалить сохраненную сборку",
+      "router": "app/api/builds.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/builds/{build_id}/export",
+      "description": "Экспорт сборки в JSON",
+      "router": "app/api/builds.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/assistant/start",
+      "description": "Начать новую сборку ассистента",
+      "router": "app/api/assistant.py",
+      "query_params": ["session_id", "first_component_type"]
+    },
+    {
+      "method": "GET",
+      "path": "/api/assistant/state/{session_id}",
+      "description": "Получить текущее состояние сборки",
+      "router": "app/api/assistant.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/assistant/select/{session_id}",
+      "description": "Выбрать компонент для сборки",
+      "router": "app/api/assistant.py",
+      "body_params": ["component_type", "product_id"]
+    },
+    {
+      "method": "POST",
+      "path": "/api/assistant/deselect/{session_id}",
+      "description": "Убрать компонент из сборки",
+      "router": "app/api/assistant.py",
+      "body_params": ["component_type"]
+    },
+    {
+      "method": "POST",
+      "path": "/api/assistant/reset/{session_id}",
+      "description": "Сбросить сборку",
+      "router": "app/api/assistant.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/assistant/options/{session_id}/{component_type}",
+      "description": "Получить доступные варианты для типа компонента",
+      "router": "app/api/assistant.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/assistant/summary/{session_id}",
+      "description": "Получить сводку текущей сборки",
+      "router": "app/api/assistant.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/assistant/steps",
+      "description": "Получить рекомендуемый порядок шагов сборки",
+      "router": "app/api/assistant.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/parsing/dns",
+      "description": "Запустить парсинг DNS-Shop для выбранных категорий",
+      "router": "app/api/parsing.py",
+      "body_params": ["categories"]
+    },
+    {
+      "method": "POST",
+      "path": "/api/parsing/passmark",
+      "description": "Запустить обновление скоров PassMark для CPU и GPU",
+      "router": "app/api/parsing.py",
+      "body_params": ["update_cpu", "update_gpu"]
+    },
+    {
+      "method": "POST",
+      "path": "/api/parsing/recalc",
+      "description": "Запустить пересчёт скоров и benefit для всех компонентов",
+      "router": "app/api/parsing.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/parsing/full-cycle",
+      "description": "Запустить полный цикл: DNS парсинг → PassMark → пересчёт benefit",
+      "router": "app/api/parsing.py",
+      "body_params": ["categories"]
+    },
+    {
+      "method": "GET",
+      "path": "/api/parsing/status/{task_id}",
+      "description": "Получить статус выполнения задачи парсинга",
+      "router": "app/api/parsing.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/tables/",
+      "description": "Получить список таблиц БД",
+      "router": "app/api/tables.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/tables/{table_name}",
+      "description": "Получить данные таблицы с пагинацией",
+      "router": "app/api/tables.py",
+      "query_params": ["limit", "offset"]
+    },
+    {
+      "method": "GET",
+      "path": "/api/tables/{table_name}/count",
+      "description": "Получить количество строк таблицы",
+      "router": "app/api/tables.py"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/tables/{table_name}",
+      "description": "Удалить строки таблицы по ID",
+      "router": "app/api/tables.py",
+      "body_params": ["ids"]
+    },
+    {
+      "method": "GET",
+      "path": "/api/change-log/",
+      "description": "Получить аудит-лог изменений",
+      "router": "app/api/change_log.py",
+      "query_params": ["table_name", "action", "limit"]
+    },
+    {
+      "method": "GET",
+      "path": "/api/change-log/{id}",
+      "description": "Получить детальную запись аудит-лога по ID",
+      "router": "app/api/change_log.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/change-log/tables",
+      "description": "Получить список отслеживаемых таблиц",
+      "router": "app/api/change_log.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/change-log/actions",
+      "description": "Получить список действий аудит-лога",
+      "router": "app/api/change_log.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/",
+      "description": "Получить все настройки приложения",
+      "router": "app/api/settings.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/{key}",
+      "description": "Получить значение настройки по ключу",
+      "router": "app/api/settings.py"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/settings/{key}",
+      "description": "Сохранить значение настройки по ключу",
+      "router": "app/api/settings.py",
+      "body_schema": "SettingUpdate"
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/dns/categories",
+      "description": "Получить список категорий DNS-Shop для парсинга",
+      "router": "app/api/settings.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/passmark/categories",
+      "description": "Получить список категорий PassMark для обновления скоров",
+      "router": "app/api/settings.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/queries/",
+      "description": "Получить типы запросов к данным",
+      "router": "app/api/queries.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/queries/{type}",
+      "description": "Получить данные запроса по типу",
+      "router": "app/api/queries.py"
+    },
+    {
+      "method": "GET",
+      "path": "/openapi.json",
+      "description": "OpenAPI спецификация API",
+      "router": "app/main.py"
+    },
+    {
+      "method": "GET",
+      "path": "/docs",
+      "description": "Swagger UI документация",
+      "router": "app/main.py"
+    },
+    {
+      "method": "GET",
+      "path": "/favicon.ico",
+      "description": "Фavicon иконка",
+      "router": "app/main.py"
+    }
+  ],
+  "routers_count": 8,
+  "routers": [
+    "components",
+    "builds",
+    "assistant",
+    "parsing",
+    "tables",
+    "change_log",
+    "settings",
+    "queries"
+  ],
+  "total_endpoints": 38
+}
