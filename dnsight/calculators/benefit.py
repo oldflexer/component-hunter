@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Session
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 from ..core.models import Product, PriceHistory, ModelScore, BenefitHistory
 from sqlalchemy import desc
@@ -33,7 +33,7 @@ def update_benefit_for_product(product: Product, db: Session) -> None:
     benefit_history = BenefitHistory(
         product_id=product.id,
         benefit=benefit,
-        timestamp=datetime.utcnow()
+        timestamp=datetime.now(timezone.utc)
     )
     db.add(benefit_history)
     db.commit()
