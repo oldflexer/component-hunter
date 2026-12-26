@@ -4,8 +4,10 @@ import plotly.express as px
 from datetime import datetime, timedelta
 from sqlalchemy.orm import Session
 from dnsight.core.models import ProductType, Product, PriceHistory, ModelScore, BenefitHistory
+from dnsight.config.settings import CACHE_TTL
 
 
+@st.cache_data(ttl=CACHE_TTL)
 def plot_product_history(db: Session, component_type: str):
     type_obj = db.query(ProductType).filter_by(name=component_type).first()
     if not type_obj:
