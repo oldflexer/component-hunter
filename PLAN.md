@@ -25,7 +25,7 @@
 | 9.3 | Ленивая загрузка в queries.py | Загружать данные только для выбранного таба типа компонента, а не для всех сразу | `dashboard/pages/queries.py` |
 | 9.4 | Кэширование get_available_options в BuildAssistant | Добавить кэш на уровне сессии для результатов проверки совместимости | `dnsight/assistants/build_assistant.py` |
 | 9.5 | Отложенная инициализация BuildAssistant | Создавать экземпляр только при первом переходе на страницу ассистента | `dashboard/pages/build_assistant.py`, `app.py` |
-| 9.6 | Оптимизация SQL-запросов (индексы) | Проверить и добавить индексы на часто запрашиваемые поля (`product_id`, `model_id`, `type_id`, `timestamp`) | `dnsight/core/database.py`, `migrations/` |
+| 9.6 | Оптимизация SQL-запросов (индексы) | ✅ Завершён | Добавлены индексы на attribute_values(product_id, attribute_id), products(type_id, model_id), models(type_id), model_scores(model_id). get_mb_components: 118s→1.8s, get_case_components: 143s→1.9s | `dnsight/core/database.py`, `migrations/`, `dnsight/services/component_service.py` |
 | 9.7 | Кэширование тепловых карт на более длительный срок | Увеличить TTL для `compute_heatmap_*` функций или добавить постоянное кэширование на диск | `dashboard/pages/heatmaps.py` |
 
 ### 4. Бэклог (опционально, не в приоритете)
@@ -51,10 +51,10 @@
 4. ⏭️ 8.4 — Отображение вариантов сборок
 5. ⏭️ 8.5 — Сохранение и загрузка сборок
 6. ⏭️ 8.6 — Тесты для эпика 8
-7. ⏭️ 9.1 — Аудит производительности загрузки страниц
-8. ⏭️ 9.2 — Ленивая загрузка в tables.py
-9. ⏭️ 9.3 — Ленивая загрузка в queries.py
-10. ⏭️ 9.4 — Кэширование get_available_options в BuildAssistant
-11. ⏭️ 9.5 — Отложенная инициализация BuildAssistant
-12. ⏭️ 9.6 — Оптимизация SQL-запросов (индексы)
+7. ✅ 9.1 — Аудит производительности загрузки страниц
+8. ✅ 9.6 — Оптимизация SQL-запросов (индексы)
+9. 🔄 9.4 — Кэширование get_available_options в BuildAssistant
+10. ⏭️ 9.5 — Отложенная инициализация BuildAssistant
+11. ⏭️ 9.2 — Ленивая загрузка в tables.py
+12. ⏭️ 9.3 — Ленивая загрузка в queries.py
 13. ⏭️ 9.7 — Кэширование тепловых карт на более длительный срок

@@ -76,11 +76,18 @@ class BuildAssistant:
         self.component_service = component_service
         self.compatibility_service = CompatibilityService(db)
         self.state = BuildState()
+        self._available_options_cache: dict[ComponentType, list[Product]] = {}
+        self._cache_key: frozenset | None = None
+
+    def _get_cache_key(self) -> frozenset:
+        """Ключ кэша на основе выбранных компонентов."""
+        return frozenset((ct, p.id) for ct, p in self.state.selected_components.items())
 
     def start_build(self) -> BuildState:
         """Начать новую сборку."""
         self.state = BuildState()
         self.state.current_step = RECOMMENDED_STEPS[0]
+        self._cache_key = None  # Инвалидировать кэш
         self._update_compatible_options()
         return self.state
 
@@ -89,6 +96,7 @@ class BuildAssistant:
         self.state = BuildState()
         # Convert ComponentType to BuildStep enum
         self.state.current_step = BuildStep(first_component_type)
+        self._cache_key = None  # Инвалидировать кэш
         self._update_compatible_options()
         return self.state
 
@@ -166,6 +174,7 @@ class BuildAssistant:
         # Добавить компонент в сборку
         self.state.selected_components[component_type] = product
         self._recalculate_totals()
+        self._cache_key = None  # Инвалидировать кэш
         self._update_compatible_options()
 
         # Автоматически перейти к следующему шагу, если текущий завершён
@@ -179,6 +188,7 @@ class BuildAssistant:
         if component_type in self.state.selected_components:
             del self.state.selected_components[component_type]
             self._recalculate_totals()
+            self._cache_key = None  # Инвалидировать кэш
             self._update_compatible_options()
         return self.state
 
@@ -361,9 +371,19 @@ class BuildAssistant:
         self.state.total_tdp = total_tdp
 
     def _update_compatible_options(self) -> None:
-        """Обновить кэш совместимых вариантов для всех типов."""
-        for step in RECOMMENDED_STEPS:
-            self.get_available_options(step.value)
+        """Обновить кэш совместимых вариантов для текущего этапа."""
+        current_key = self._get_cache_key()
+        if self._cache_key == current_key and self._available_options_cache:
+            # Кэш актуален, не пересчитываем
+            self.state.compatible_options = dict(self._available_options_cache)
+            return
+
+        # Вычисляем опции только для текущего этапа (ленивая загрузка)
+        if self.state.current_step:
+            self.state.compatible_options[self.state.current_step.value] = self.get_available_options(self.state.current_step.value)
+
+        self._available_options_cache = dict(self.state.compatible_options)
+        self._cache_key = current_key
 
     def get_build_summary(self) -> dict:
         """Получить сводку текущей сборки."""
