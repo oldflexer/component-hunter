@@ -106,7 +106,6 @@ class TestUpdateModelScoresAndBenefit:
         with patch("dnsight.workers.update_passmark.update_benefit_for_product"):
             update_model_scores_and_benefit(db, [1, 2, 3], 85.0)
 
-            # Проверяем что ModelScore был создан для каждой модели
             assert db.add.call_count >= 3
             assert db.flush.call_count >= 3
 
@@ -130,3 +129,95 @@ class TestUpdateModelScoresAndBenefit:
             with patch("dnsight.workers.update_passmark.update_benefit_for_product"):
                 update_model_scores_and_benefit(db, [1], 85.0)
                 mock_logger.info.assert_called()
+
+
+class TestUpdatePassmarkScores:
+    """Тесты для update_passmark_scores."""
+
+    def setup_method(self):
+        self.db = MagicMock()
+
+    def test_update_passmark_scores_driver_none(self):
+        """Ранний возврат если драйвер не инициализирован."""
+        with patch("dnsight.workers.update_passmark.get_db", return_value=self.db), \
+             patch("dnsight.workers.update_passmark.PassMarkParser") as mock_parser_class, \
+             patch("dnsight.workers.update_passmark.logger") as mock_logger:
+            mock_parser = MagicMock()
+            mock_parser.ensure_driver.return_value = None
+            mock_parser_class.return_value = mock_parser
+
+            from dnsight.workers.update_passmark import update_passmark_scores
+            update_passmark_scores()
+
+            mock_logger.error.assert_called_with("Не удалось инициализировать драйвер Chrome. Обновление PassMark невозможно.")
+            self.db.close.assert_called_once()
+
+    def test_update_passmark_scores_no_categories(self):
+        """Пропуск когда нет выбранных категорий."""
+        with patch("dnsight.workers.update_passmark.get_db", return_value=self.db), \
+             patch("dnsight.workers.update_passmark.PassMarkParser") as mock_parser_class, \
+             patch("dnsight.workers.update_passmark.get_setting_json", return_value=[]), \
+             patch("dnsight.workers.update_passmark.logger"):
+            mock_parser = MagicMock()
+            mock_parser.ensure_driver.return_value = MagicMock()
+            mock_parser_class.return_value = mock_parser
+
+            from dnsight.workers.update_passmark import update_passmark_scores
+            update_passmark_scores(update_cpu=False, update_gpu=False)
+
+            mock_parser.close.assert_called_once()
+
+    def test_update_passmark_scores_cpu_type_not_found(self):
+        """Предупреждение если тип CPU не найден в БД."""
+        with patch("dnsight.workers.update_passmark.get_db", return_value=self.db), \
+             patch("dnsight.workers.update_passmark.PassMarkParser") as mock_parser_class, \
+             patch("dnsight.workers.update_passmark.get_setting_json", return_value=["cpu"]), \
+             patch("dnsight.workers.update_passmark.logger") as mock_logger:
+            mock_parser = MagicMock()
+            mock_parser.ensure_driver.return_value = MagicMock()
+            mock_parser_class.return_value = mock_parser
+            self.db.query.return_value.filter_by.return_value.first.return_value = None
+
+            from dnsight.workers.update_passmark import update_passmark_scores
+            update_passmark_scores()
+
+            mock_logger.warning.assert_called_with("Тип CPU не найден в БД")
+            mock_parser.close.assert_called_once()
+
+    def test_update_passmark_scores_no_cpu_models(self):
+        """Инфо если нет CPU моделей."""
+        with patch("dnsight.workers.update_passmark.get_db", return_value=self.db), \
+             patch("dnsight.workers.update_passmark.PassMarkParser") as mock_parser_class, \
+             patch("dnsight.workers.update_passmark.get_setting_json", return_value=["cpu", "gpu"]), \
+             patch("dnsight.workers.update_passmark.logger") as mock_logger:
+            mock_parser = MagicMock()
+            mock_parser.ensure_driver.return_value = MagicMock()
+            mock_parser_class.return_value = mock_parser
+
+            mock_cpu_type = MagicMock()
+            mock_cpu_type.id = 1
+            self.db.query.return_value.filter_by.return_value.first.return_value = mock_cpu_type
+            self.db.query.return_value.filter_by.return_value.all.return_value = []
+
+            from dnsight.workers.update_passmark import update_passmark_scores
+            update_passmark_scores()
+
+            mock_logger.info.assert_any_call("Нет CPU моделей в БД")
+            mock_parser.close.assert_called_once()
+
+    def test_update_passmark_scores_gpu_value_error(self):
+        """Обработка ValueError при получении ID атрибута GPU."""
+        with patch("dnsight.workers.update_passmark.get_db", return_value=self.db), \
+             patch("dnsight.workers.update_passmark.PassMarkParser") as mock_parser_class, \
+             patch("dnsight.workers.update_passmark.get_setting_json", return_value=["gpu"]), \
+             patch("dnsight.workers.update_passmark.logger") as mock_logger, \
+             patch("dnsight.workers.update_passmark.get_gpu_attribute_id", side_effect=ValueError("Attr not found")):
+            mock_parser = MagicMock()
+            mock_parser.ensure_driver.return_value = MagicMock()
+            mock_parser_class.return_value = mock_parser
+
+            from dnsight.workers.update_passmark import update_passmark_scores
+            update_passmark_scores(update_cpu=False)
+
+            mock_logger.warning.assert_called()
+            mock_parser.close.assert_called_once()

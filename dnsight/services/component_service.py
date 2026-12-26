@@ -349,11 +349,11 @@ class ComponentService:
                 name = attrs.get(ATTR_MODEL, product.name)
             
             if type_name == ComponentType.MOTHERBOARD:
-                return MotherboardComponent(self.db, product.id, name, product.model_id)
+                return MotherboardComponent(self.db, product.model_id, name, product_id=product.id, product=product, attrs=attrs)
             elif type_name == ComponentType.CASE:
-                return CaseComponent(self.db, product.id, name, product.model_id)
+                return CaseComponent(self.db, product.model_id, name, product_id=product.id, product=product, attrs=attrs)
             elif type_name == ComponentType.COOLER:
-                return CoolerComponent(self.db, product.id, name, product.model_id)
+                return CoolerComponent(self.db, product.model_id, name, product_id=product.id, product=product, attrs=attrs)
         
         return None
     

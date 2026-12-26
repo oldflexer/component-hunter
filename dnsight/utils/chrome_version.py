@@ -133,10 +133,15 @@ def detect_chrome_version() -> int:
     )
 
 
-if __name__ == "__main__":
+def main():
+    """Точка входа для запуска из командной строки."""
     logging.basicConfig(level=logging.DEBUG)
     try:
         version = detect_chrome_version()
         print(f"Detected Chrome major version: {version}")
     except RuntimeError as e:
         print(f"Error: {e}")
+
+
+if __name__ == "__main__":
+    main()
