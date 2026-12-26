@@ -140,11 +140,16 @@ def render(db: Session):  # db используется только для по
     # Пользовательский порядок категорий для отображения
     CATEGORY_ORDER = ["CPU", "GPU", "Motherboard", "RAM", "Storage", "PSU", "Case", "Cooler"]
 
+    # Отфильтровываем только известные типы компонентов (исключаем артефакты типа TestType_*)
+    component_types = [ct for ct in component_types if ct in CATEGORY_ORDER]
+
     # Сортируем категории по пользовательскому порядку
     order_map = {name: i for i, name in enumerate(CATEGORY_ORDER)}
     component_types.sort(key=lambda x: order_map.get(x, 999))
 
-    # Разбиваем категории на 2 ряда
+    if not component_types:
+        st.info("В базе данных нет известных типов компонентов с продуктами.")
+        return
     mid = (len(component_types) + 1) // 2
     row1 = component_types[:mid]
     row2 = component_types[mid:]

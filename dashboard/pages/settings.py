@@ -15,6 +15,8 @@ def render(db):
     # Загружаем текущие настройки
     current_dns = st.session_state.get("selected_categories", 
         [k for k in CATEGORY_TO_TYPE if k in DNS_CATEGORIES])
+    # Оставляем только категории, которые есть в доступных опциях
+    current_dns = [c for c in current_dns if c in available_categories]
 
     col_sel1, col_sel2 = st.columns(2)
     with col_sel1:
@@ -46,6 +48,8 @@ def render(db):
     available_passmark = list(PASSMARK_CATEGORY_TO_TYPE.keys())
 
     current_pm = st.session_state.get("selected_passmark_categories", list(PASSMARK_CATEGORY_TO_TYPE.keys()))
+    # Оставляем только категории, которые есть в доступных опциях
+    current_pm = [c for c in current_pm if c in available_passmark]
 
     col_pm1, col_pm2 = st.columns(2)
     with col_pm1:
