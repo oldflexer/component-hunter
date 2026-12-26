@@ -61,6 +61,7 @@ class ComponentType(str, Enum):
     CASE = "Case"
     COOLER = "Cooler"
     STORAGE = "Storage"
+    MOTHERBOARD = "Motherboard"
 
 # Формулы расчёта скора материнской платы (весовые коэффициенты)
 MB_SCORE_WEIGHTS = {
