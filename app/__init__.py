@@ -1,0 +1,1 @@
+"""Component Hunter FastAPI application package."""

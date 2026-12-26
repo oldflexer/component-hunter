@@ -1,0 +1,7 @@
+Inter (variable font, subsets: cyrillic, cyrillic-ext, latin, latin-ext)
+https://github.com/rsms/inter
+
+License: SIL Open Font License 1.1 (https://scripts.sil.org/OFL)
+Copyright (c) 2016-2020 The Inter Project Authors (https://github.com/rsms/inter)
+
+Downloaded from: https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap
