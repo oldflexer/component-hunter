@@ -330,7 +330,8 @@ html, body, [class*="st"] {
 }
 
 /* Кнопки управления — как кнопки разделов: прозрачные, без скруглений, с зелеными акцентами */
-.stSidebar .stButton > button[key^="mgmt_"] {
+/* Target via stElementContainer class st-key-mgmt_* since key is on container, not button */
+.stSidebar [class*="st-key-mgmt_"] .stButton > button {
     width: 100% !important;
     padding: 4px 8px !important;
     margin: 0 !important;
@@ -358,7 +359,7 @@ html, body, [class*="st"] {
 }
 
 /* Градиентный индикатор выбора слева (скрыт по умолчанию) */
-.stSidebar .stButton > button[key^="mgmt_"]::before {
+.stSidebar [class*="st-key-mgmt_"] .stButton > button::before {
     content: '' !important;
     position: absolute !important;
     left: 0 !important;
@@ -371,7 +372,7 @@ html, body, [class*="st"] {
 }
 
 /* Текст внутри кнопки управления */
-.stSidebar .stButton > button[key^="mgmt_"] span {
+.stSidebar [class*="st-key-mgmt_"] .stButton > button span {
     position: relative !important;
     z-index: 2 !important;
     margin-left: 0 !important;
@@ -379,18 +380,18 @@ html, body, [class*="st"] {
 }
 
 /* Состояние наведения — подсветка как у кнопок разделов */
-.stSidebar .stButton > button[key^="mgmt_"]:hover:not([kind="primary"]) {
+.stSidebar [class*="st-key-mgmt_"] .stButton > button:hover:not([kind="primary"]) {
     background-color: #1a1a1a !important;
     background: #1a1a1a !important;
     color: #e0e0e0 !important;
 }
 
-.stSidebar .stButton > button[key^="mgmt_"]:hover:not([kind="primary"]) span {
+.stSidebar [class*="st-key-mgmt_"] .stButton > button:hover:not([kind="primary"]) span {
     color: #e0e0e0 !important;
 }
 
 /* Активная кнопка управления горит зеленым — как у разделов */
-.stSidebar .stButton > button[key^="mgmt_"][kind="primary"] {
+.stSidebar [class*="st-key-mgmt_"] .stButton > button[kind="primary"] {
     background-color: #00d94d !important;
     background: #00d94d !important;
     color: #0a0a0a !important;
@@ -399,13 +400,13 @@ html, body, [class*="st"] {
     padding-left: 10px !important;
 }
 
-.stSidebar .stButton > button[key^="mgmt_"][kind="primary"] span {
+.stSidebar [class*="st-key-mgmt_"] .stButton > button[kind="primary"] span {
     color: #0a0a0a !important;
     margin-left: 10px !important;
 }
 
 /* Убрать фокус-контур */
-.stSidebar .stButton > button[key^="mgmt_"]:focus {
+.stSidebar [class*="st-key-mgmt_"] .stButton > button:focus {
     outline: none !important;
     box-shadow: none !important;
 }
