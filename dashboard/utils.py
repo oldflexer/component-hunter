@@ -1,65 +1,24 @@
-from datetime import datetime, timedelta
-
 import pandas as pd
 import streamlit as st
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from dnsight.core.models import BenefitHistory, ModelScore, PriceHistory
+from dnsight.core.metrics import (
+    get_delta_ratio,
+    get_last_benefit,
+    get_last_price,
+    get_last_score,
+)
 
-
-def get_last_price(db: Session, product_id: int):
-    ph = (
-        db.query(PriceHistory)
-        .filter_by(product_id=product_id)
-        .order_by(PriceHistory.timestamp.desc())
-        .first()
-    )
-    return ph.price if ph else None
-
-
-def get_last_score(db: Session, model_id: int):
-    ms = (
-        db.query(ModelScore)
-        .filter_by(model_id=model_id)
-        .order_by(ModelScore.updated_at.desc())
-        .first()
-    )
-    return ms.score if ms else None
-
-
-def get_last_benefit(db: Session, product_id: int):
-    bh = (
-        db.query(BenefitHistory)
-        .filter_by(product_id=product_id)
-        .order_by(BenefitHistory.timestamp.desc())
-        .first()
-    )
-    return bh.benefit if bh else None
-
-
-def get_delta_ratio(db: Session, product_id: int, days: int = 7) -> float:
-    now = datetime.now()
-    cutoff = now - timedelta(days=days)
-    last = (
-        db.query(BenefitHistory)
-        .filter_by(product_id=product_id)
-        .order_by(BenefitHistory.timestamp.desc())
-        .first()
-    )
-    if not last or last.benefit == 0:
-        return 1.0
-    prev = (
-        db.query(BenefitHistory)
-        .filter(
-            BenefitHistory.product_id == product_id, BenefitHistory.timestamp <= cutoff
-        )
-        .order_by(BenefitHistory.timestamp.desc())
-        .first()
-    )
-    if not prev or prev.benefit == 0:
-        return 1.0
-    return last.benefit / prev.benefit
+__all__ = [
+    "get_last_price",
+    "get_last_score",
+    "get_last_benefit",
+    "get_delta_ratio",
+    "render_delete_confirmation",
+    "safe_image",
+    "normalize_matrix",
+]
 
 
 def render_delete_confirmation(

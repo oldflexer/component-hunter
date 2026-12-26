@@ -1,12 +1,12 @@
-"""API для настроек приложения."""
-
+"""API для работы с настройками приложения."""
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from dnsight.core.database import SessionLocal, get_setting, get_setting_json, set_setting, set_setting_json
-from dnsight.config.settings import DNS_CATEGORIES, PASSMARK_CATEGORY_TO_TYPE, CATEGORY_MAPPING as CATEGORY_TO_TYPE
+from dnsight.core.database import SessionLocal, get_setting, set_setting, Setting
+from dnsight.config.settings import DNS_CATEGORIES, PASSMARK_CATEGORIES
+from dnsight.core.schemas import SettingUpdate
 
 router = APIRouter()
 
@@ -20,37 +20,43 @@ def get_db():
 
 
 @router.get("/")
-def list_settings(db: Session = Depends(get_db)):
-    """Получить все настройки."""
-    return {
-        "dns_selected_categories": get_setting_json("dns_selected_categories", [k for k in CATEGORY_TO_TYPE if k in DNS_CATEGORIES]),
-        "passmark_selected_categories": get_setting_json("passmark_selected_categories", ["cpu", "gpu"]),
-    }
+def list_settings(db: Session = Depends(get_db)) -> dict[str, Any]:
+    """Получить все настройки приложения."""
+    settings = db.query(Setting).all()
+    return {s.key: s.value for s in settings}
 
 
 @router.get("/{key}")
-def get_setting_value(key: str, db: Session = Depends(get_db)):
+def get_setting_value(key: str, db: Session = Depends(get_db)) -> dict[str, Any]:
     """Получить значение настройки по ключу."""
-    value = get_setting(key)
+    value = get_setting(key, db=db)
     if value is None:
-        raise HTTPException(status_code=404, detail=f"Setting {key} not found")
+        raise HTTPException(status_code=404, detail=f"Setting '{key}' not found")
     return {"key": key, "value": value}
 
 
 @router.put("/{key}")
-def set_setting_value(key: str, value: str, db: Session = Depends(get_db)):
-    """Установить значение настройки."""
-    set_setting(key, value)
-    return {"key": key, "value": value, "message": "Setting updated"}
+def set_setting_value(
+    key: str, payload: SettingUpdate, db: Session = Depends(get_db)
+) -> dict[str, Any]:
+    """Сохранить значение настройки по ключу."""
+    set_setting(key, payload.value, db=db)
+    db.commit()
+    return {"key": key, "value": payload.value, "status": "saved"}
 
 
 @router.get("/dns/categories")
-def get_dns_categories():
-    """Получить доступные категории DNS."""
-    return [{"key": k, "url": v, "type": CATEGORY_TO_TYPE.get(k, "")} for k, v in DNS_CATEGORIES.items()]
+def list_dns_categories() -> list[dict[str, str]]:
+    """Получить список категорий DNS-Shop для парсинга."""
+    return [
+        {"key": key, "type": key, "url": url} for key, url in DNS_CATEGORIES.items()
+    ]
 
 
 @router.get("/passmark/categories")
-def get_passmark_categories():
-    """Получить доступные категории PassMark."""
-    return [{"key": k, "url": v, "type": PASSMARK_CATEGORY_TO_TYPE.get(k, "")} for k, v in PASSMARK_CATEGORY_TO_TYPE.items()]
+def list_passmark_categories() -> list[dict[str, str]]:
+    """Получить список категорий PassMark для обновления скоров."""
+    return [
+        {"key": key, "type": key, "url": url}
+        for key, url in PASSMARK_CATEGORIES.items()
+    ]

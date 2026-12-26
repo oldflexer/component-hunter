@@ -47,7 +47,8 @@ export const components = {
       content.classList.add("hidden");
       try {
         const data = await api.getComponents(currentType);
-        renderTable(data);
+        const components = data.components;
+        renderTable(components);
         loading.classList.add("hidden");
         content.classList.remove("hidden");
       } catch (e) {

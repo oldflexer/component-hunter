@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from dnsight.core.database import SessionLocal, log_change
 from dnsight.core.models import SavedBuild
+from dnsight.core.schemas import BuildCreate
 from dnsight.services.component_service import ComponentService
 
 router = APIRouter()
@@ -41,26 +42,21 @@ def list_builds(db: Session = Depends(get_db)):
 
 @router.post("/")
 def create_build(
-    name: str,
-    components_json: dict[str, Any],
-    total_price: float,
-    total_benefit: float,
-    total_tdp: int,
-    recommended_psu_power: int,
+    build: BuildCreate,
     db: Session = Depends(get_db),
 ):
     """Создать новую сохраненную сборку."""
-    existing = db.query(SavedBuild).filter_by(name=name).first()
+    existing = db.query(SavedBuild).filter_by(name=build.name).first()
     if existing:
         raise HTTPException(status_code=400, detail="Build with this name already exists")
 
     new_build = SavedBuild(
-        name=name,
-        total_price=total_price,
-        total_benefit=total_benefit,
-        total_tdp=total_tdp,
-        recommended_psu_power=recommended_psu_power,
-        components_json=json.dumps(components_json, ensure_ascii=False),
+        name=build.name,
+        total_price=build.total_price,
+        total_benefit=build.total_benefit,
+        total_tdp=build.total_tdp,
+        recommended_psu_power=build.recommended_psu_power,
+        components_json=json.dumps(build.components_json, ensure_ascii=False),
     )
     db.add(new_build)
     db.flush()
@@ -70,11 +66,11 @@ def create_build(
         record_id=new_build.id,
         action="INSERT",
         new_values={
-            "name": name,
-            "total_price": total_price,
-            "total_benefit": total_benefit,
-            "total_tdp": total_tdp,
-            "recommended_psu_power": recommended_psu_power,
+            "name": build.name,
+            "total_price": build.total_price,
+            "total_benefit": build.total_benefit,
+            "total_tdp": build.total_tdp,
+            "recommended_psu_power": build.recommended_psu_power,
         },
     )
     db.commit()

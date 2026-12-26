@@ -72,7 +72,7 @@ class Product(Base):
     __tablename__ = "products"
     id = Column(Integer, primary_key=True)
     type_id = Column(Integer, ForeignKey("product_types.id"), nullable=False)
-    model_id = Column(Integer, ForeignKey("models.id"), nullable=True)
+    model_id = Column(Integer, ForeignKey("models.id"), nullable=True, index=True)
     name = Column(String(200), nullable=False)
     url = Column(String(500), unique=True)  # dns_url
     image_url = Column(String(500), nullable=True)  # ссылка на изображение товара
@@ -133,7 +133,7 @@ class PriceHistory(Base):
 
     __tablename__ = "price_history"
     id = Column(Integer, primary_key=True)
-    product_id = Column(Integer, ForeignKey("products.id"), nullable=False)
+    product_id = Column(Integer, ForeignKey("products.id"), nullable=False, index=True)
     price = Column(Float, nullable=False)
     timestamp = Column(DateTime, default=lambda: datetime.now(UTC), index=True)
 
@@ -145,7 +145,7 @@ class BenefitHistory(Base):
 
     __tablename__ = "benefit_history"
     id = Column(Integer, primary_key=True)
-    product_id = Column(Integer, ForeignKey("products.id"), nullable=False)
+    product_id = Column(Integer, ForeignKey("products.id"), nullable=False, index=True)
     benefit = Column(Float, nullable=False)
     timestamp = Column(DateTime, default=lambda: datetime.now(UTC), index=True)
 

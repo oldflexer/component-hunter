@@ -136,7 +136,7 @@ def render(db: Session):
     st.markdown("---")
     st.subheader("Массовые действия")
 
-    selected_mask = edited_df[""] == True
+    selected_mask = edited_df[""].astype(bool)
     selected_ids = edited_df.loc[selected_mask, "ID"].tolist()
 
     if selected_ids:

@@ -40,7 +40,7 @@ export const changelog = {
         tableSelect.innerHTML = `<option value="">Все таблицы</option>` + tables.map(t => `<option value="${t}">${t}</option>`).join("");
         actionSelect.innerHTML = `<option value="">Все действия</option>` + actions.map(a => `<option value="${a}">${a}</option>`).join("");
       } catch (e) {
-        showAlert(container, `Ошибка загрузки фильтров: ${e.message}`);
+        window.app.showAlert(container, `Ошибка загрузки фильтров: ${e.message}`);
       }
     }
 
@@ -54,7 +54,7 @@ export const changelog = {
         content.classList.remove("hidden");
       } catch (e) {
         loading.classList.add("hidden");
-        showAlert(container, `Ошибка загрузки лога: ${e.message}`);
+        window.app.showAlert(container, `Ошибка загрузки лога: ${e.message}`);
       }
     }
 

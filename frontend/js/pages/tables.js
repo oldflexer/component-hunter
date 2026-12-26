@@ -43,7 +43,7 @@ export const tables = {
         if (currentTable) tableSelect.value = currentTable;
         loadData();
       } catch (e) {
-        showAlert(container, `Ошибка загрузки таблиц: ${e.message}`);
+        window.app.showAlert(container, `Ошибка загрузки таблиц: ${e.message}`);
       }
     }
 
@@ -62,7 +62,7 @@ export const tables = {
         content.classList.remove("hidden");
       } catch (e) {
         loading.classList.add("hidden");
-        showAlert(container, `Ошибка загрузки данных: ${e.message}`);
+        window.app.showAlert(container, `Ошибка загрузки данных: ${e.message}`);
       }
     }
 

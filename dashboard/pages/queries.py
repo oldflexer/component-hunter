@@ -84,6 +84,18 @@ def render(db: Session):
         st.info("В базе данных нет типов продуктов.")
         return
 
+    # Кнопка инвалидации кэша для всех типов
+    col1, col2 = st.columns([3, 1])
+    with col1:
+        st.subheader("Данные по типам компонентов")
+    with col2:
+        if st.button("🔄 Обновить все данные", key="refresh_all_queries"):
+            for pt in product_types:
+                key = f"queries_data_{pt.name}"
+                if key in st.session_state:
+                    del st.session_state[key]
+            st.rerun()
+
     # Создаём вкладки для каждого типа
     tabs = st.tabs([pt.name for pt in product_types])
 
@@ -94,3 +106,9 @@ def render(db: Session):
                 st.session_state[data_key] = get_component_data(db, pt.name)
             component_data = st.session_state[data_key]
             render_table(component_data, pt.name)
+
+            # Кнопка инвалидации кэша для текущего типа
+            if st.button("🔄 Обновить", key=f"refresh_{pt.name}"):
+                if data_key in st.session_state:
+                    del st.session_state[data_key]
+                st.rerun()

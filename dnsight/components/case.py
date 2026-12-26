@@ -14,7 +14,6 @@ import re
 
 from sqlalchemy.orm import Session
 
-from dnsight.utils.queries import get_last_benefit, get_last_score
 from dnsight.config.attributes import (
     ATTR_CASE_CPU_COOLER_HEIGHT,
     ATTR_CASE_FANS,
@@ -22,6 +21,7 @@ from dnsight.config.attributes import (
     ATTR_CASE_GPU_LENGTH,
     ATTR_CASE_SUPPORTED_FF,
 )
+from dnsight.core.metrics import get_last_benefit, get_last_score
 from dnsight.core.models import AttributeValue, Product
 
 from .base import BaseComponent
@@ -169,7 +169,7 @@ class CaseComponent(BaseComponent):
 
     def get_supported_form_factors(self) -> list[str]:
         """Возвращает список поддерживаемых форм-факторов плат."""
-        raw = self._attrs.get(ATTR_CASE_SUPPORTED_FF, "")
+        raw = self._attrs.get(ATTR_CASE_SUPPORTED_FF)
         if not raw:
             return []
-        return [s.strip().lower() for s in raw.split(",") if s.strip()]
+        return [s.strip().lower() for s in str(raw).split(",") if s.strip()]

@@ -1,5 +1,5 @@
 import time
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 from ..calculators.benefit import update_benefit_for_product
 from ..config.settings import PSU_POWER_DEFAULT_TARGET
@@ -18,16 +18,11 @@ from ..workers.saver import (
 logger = get_logger("recalc", "logs/recalc.log", mode="a")
 
 
-def recalculate_scores(db, status=None, progress_bar=None, text_callback=None):
+def recalculate_scores(db) -> None:
     """Пересчитать скоры для всех моделей компонентов.
 
     Пересчитывает скоры для Motherboard, RAM, PSU, Storage, Case, Cooler
     на основе их характеристик и обновляет Benefit для всех продуктов.
-
-    Args:
-        status: Объект статуса Streamlit (опционально).
-        progress_bar: Объект прогресс-бара Streamlit (опционально).
-        text_callback: Функция обратного вызова для текстовых уведомлений (опционально).
     """
     try:
         type_functions = [
@@ -51,14 +46,10 @@ def recalculate_scores(db, status=None, progress_bar=None, text_callback=None):
                 model_count = db.query(Model).filter_by(type_id=type_obj.id).count()
                 total_models += model_count
 
-        if text_callback:
-            text_callback(f"Всего моделей для пересчёта: {total_models}")
+        logger.info(f"Всего моделей для пересчёта: {total_models}")
 
         for idx_type, (type_name, calc_func) in enumerate(type_functions, 1):
-            if text_callback:
-                text_callback(f"Пересчёт {type_name} ({idx_type}/{total_types})")
-            elif status:
-                status.update(label=f"Пересчёт {type_name} ({idx_type}/{total_types})")
+            logger.info(f"Пересчёт {type_name} ({idx_type}/{total_types})")
 
             type_obj = db.query(ProductType).filter_by(name=type_name).first()
             if not type_obj:
@@ -106,6 +97,7 @@ def recalculate_scores(db, status=None, progress_bar=None, text_callback=None):
                     updated_at=datetime.now(UTC),
                 )
                 db.add(new_score)
+                db.flush()  # .flush() чтобы score был виден get_current_score ниже
                 updated += 1
 
                 # Пересчитываем Benefit для всех продуктов этой модели
@@ -115,49 +107,20 @@ def recalculate_scores(db, status=None, progress_bar=None, text_callback=None):
                 for prod_model in products_for_model:
                     update_benefit_for_product(prod_model, db)
 
-                # Обновление прогресса (каждые 5 моделей или последняя)
-                total_models_processed += 1
-                if progress_bar and (idx_model % 5 == 0 or idx_model == len(models)):
-                    progress = (
-                        total_models_processed / total_models if total_models > 0 else 0
-                    )
-                    progress = min(progress, 1.0)
-                    elapsed = time.time() - start_time
-                    avg_time = (
-                        elapsed / total_models_processed
-                        if total_models_processed > 0
-                        else 0
-                    )
-                    remaining = total_models - total_models_processed
-                    eta_seconds = avg_time * remaining
-                    eta_str = (
-                        str(timedelta(seconds=int(eta_seconds)))
-                        if eta_seconds > 0
-                        else "< 1 сек"
-                    )
-                    progress_bar.progress(progress)
-                    if text_callback:
-                        text_callback(
-                            f"{type_name}: {total_models_processed}/{total_models}, ETA: {eta_str}"
-                        )
-
             db.commit()
             logger.info(f"Обновлено {updated} скоров для {type_name}")
 
-        if text_callback:
-            text_callback("✅ Пересчёт завершён!")
-        elif status:
-            status.update(label="✅ Пересчёт завершён!", state="complete")
+        logger.info("✅ Пересчёт завершён!")
 
     except Exception as e:
         logger.exception("Ошибка пересчёта")
-        if text_callback:
-            text_callback(f"❌ Ошибка: {e}")
-        elif status:
-            status.update(label=f"❌ Ошибка: {e}", state="error")
         db.rollback()
         raise
 
 
 if __name__ == "__main__":
-    recalculate_scores(db=get_db())
+    db = get_db()
+    try:
+        recalculate_scores(db=db)
+    finally:
+        db.close()

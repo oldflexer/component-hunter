@@ -301,17 +301,16 @@ class TestInitDb:
         engine = create_engine(
             "sqlite:///:memory:", connect_args={"check_same_thread": False}
         )
-        init_db()
-
-        from dnsight.core.database import SessionLocal
-
-        db = SessionLocal()
+        Base.metadata.create_all(bind=engine)
+        SessionFactory = sessionmaker(bind=engine)
+        db = SessionFactory()
         try:
-            dns_cats = get_setting_json("dns_selected_categories")
+            init_db(engine=engine)
+            dns_cats = get_setting_json("dns_selected_categories", db=db)
             assert isinstance(dns_cats, list)
             assert len(dns_cats) > 0
 
-            pm_cats = get_setting_json("passmark_selected_categories")
+            pm_cats = get_setting_json("passmark_selected_categories", db=db)
             assert isinstance(pm_cats, list)
             assert len(pm_cats) > 0
         finally:

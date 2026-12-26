@@ -27,7 +27,8 @@ export const summary = {
         if (!emojis[name]) continue;
 
         try {
-          const components = await api.getComponents(name);
+          const data = await api.getComponents(name);
+          const components = data.components;
           const count = components.length;
           if (count === 0) continue;
 
@@ -82,7 +83,7 @@ export const summary = {
                 <span style="font-size: 1.5rem; font-weight: bold;">${card.count}</span>
               </div>
             </div>
-            <button class="btn btn-secondary" style="margin-top: 1rem; width: 100%;" onclick="app.navigateTo('components')">
+            <button class="btn btn-secondary" style="margin-top: 1rem; width: 100%;" onclick="window.app.navigateTo('components')">
               Открыть в компонентах →
             </button>
           </div>
