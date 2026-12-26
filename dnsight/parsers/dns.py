@@ -61,16 +61,16 @@ class DNSParser:
         url = DNS_CATEGORIES[category_key]
         driver = self._get_driver()
 
-        for attempt in range(4):
+        for attempt in range(2):
             try:
                 driver.get(url)
                 if self._handle_error_page(driver):
                     continue
                 break
             except Exception as e:
-                self.logger.warning(f"Ошибка загрузки {url}, попытка {attempt+1}/4: {e}")
-                if attempt == 3:
-                    self.logger.error(f"Не удалось загрузить {url} после 4 попыток")
+                self.logger.warning(f"Ошибка загрузки {url}, попытка {attempt+1}/2: {e}")
+                if attempt == 1:
+                    self.logger.error(f"Не удалось загрузить {url} после 2 попыток")
                     return []
                 time.sleep(random.uniform(5, 10))
         else:
@@ -202,7 +202,7 @@ class DNSParser:
         else:
             characteristics_url = product_url.rstrip('/') + '/characteristics/'
 
-        for attempt in range(4):
+        for attempt in range(2):
             try:
                 driver.get(characteristics_url)
                 if self._handle_error_page(driver):
@@ -213,7 +213,7 @@ class DNSParser:
                 break
             except Exception as e:
                 self.logger.warning(f"Ошибка загрузки {characteristics_url}: {e}, попытка {attempt+1}/4")
-                if attempt == 3:
+                if attempt == 1:
                     return {}
                 time.sleep(random.uniform(5, 10))
         else:

@@ -16,6 +16,7 @@ CACHE_TTL = int(os.getenv("CACHE_TTL", "3600"))
 
 GPU_TARGET_MULTIPLIER = float(os.getenv("GPU_TARGET_MULTIPLIER", "1.25"))
 TDP_PHASE_RATIO = float(os.getenv("TDP_PHASE_RATIO", "10.58"))
+PHASE_TDP_RATIO = float(os.getenv("PHASE_TDP_RATIO", "35"))
 INF_REPLACEMENT = float(os.getenv("INF_REPLACEMENT", "0.0"))
 
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
@@ -24,7 +25,7 @@ LOG_FILE = os.getenv("LOG_FILE", "logs/app.log")
 # --- DNS категории (можно переопределить через .env) ---
 DNS_CATEGORIES = {
     "cpu": os.getenv("DNS_CPU_URL", "https://www.dns-shop.ru/catalog/17a899cd16404e77/processory/"),
-    "gpu": os.getenv("DNS_GPU_URL", "https://www.dns-shop.ru/catalog/17a89aab16404e77/videokarty/"),
+    # "gpu": os.getenv("DNS_GPU_URL", "https://www.dns-shop.ru/catalog/17a89aab16404e77/videokarty/"),
     # "motherboard": os.getenv("DNS_MOTHERBOARD_URL", "https://www.dns-shop.ru/catalog/17a89a0416404e77/materinskie-platy/"),
     # "ram_dimm": os.getenv("DNS_RAM_DIMM_URL", "https://www.dns-shop.ru/catalog/17a89a3916404e77/operativnaa-pamat-dimm/"),
     # "ram_sodimm": os.getenv("DNS_RAM_SODIMM_URL", "https://www.dns-shop.ru/catalog/17a9b91b16404e77/operativnaa-pamat-so-dimm/"),
