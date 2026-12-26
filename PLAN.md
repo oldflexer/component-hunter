@@ -1,7 +1,7 @@
 # План по доработке покрытия тестами
 
 ## Текущее состояние
-- **Всего тестов:** 489 (все проходят ✅)
+- **Всего тестов:** 517 (все проходят ✅)
 - **Общее покрытие кода:** 58%
 - **Целевое покрытие:** 70%+
 
@@ -140,7 +140,7 @@ def test_settings_page_render():
 - [ ] build_assistant.py — тесты состояний ассистента, совместимости
 - [ ] selection.py — тесты подбора по бюджету
 - [x] tables.py — исправлены баги (unbound variable id_col_name), тесты таблиц БД, пагинации, удаления
-- [ ] builds.py — тесты подборки сборок, save_build, select_builds_by_budget, render_cpu_gpu_tab, render_cpu_mb_tab, render_budget_tab
+- [x] builds.py — тесты подборки сборок, save_build, select_builds_by_budget, render_cpu_gpu_tab, render_cpu_mb_tab, render_budget_tab
 
 ### Приоритет 2 (дополнение существующих)
 - [ ] diagnostics.py — render_problem_table, поток удаления
