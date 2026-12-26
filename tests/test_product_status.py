@@ -18,12 +18,22 @@ class TestProductStatusPage:
 
     def setup_method(self):
         self.db = SessionLocal()
+        self.db.execute(text("PRAGMA busy_timeout = 30000"))
         init_db()
         self._setup_test_data()
 
     def teardown_method(self):
+        # Удаляем тестовые товары и связанные данные по суффиксу
+        test_suffix = getattr(self, 'suffix', None)
+        if test_suffix:
+            self.db.execute(text("DELETE FROM price_history WHERE product_id IN (SELECT id FROM products WHERE url LIKE :suffix)"), {'suffix': f'%{test_suffix}%'})
+            self.db.execute(text("DELETE FROM benefit_history WHERE product_id IN (SELECT id FROM products WHERE url LIKE :suffix)"), {'suffix': f'%{test_suffix}%'})
+            self.db.execute(text("DELETE FROM attribute_values WHERE product_id IN (SELECT id FROM products WHERE url LIKE :suffix)"), {'suffix': f'%{test_suffix}%'})
+            self.db.execute(text("DELETE FROM products WHERE url LIKE :suffix"), {'suffix': f'%{test_suffix}%'})
+            self.db.commit()
         self.db.rollback()
         self.db.close()
+        self.db.engine.dispose()
 
     def _setup_test_data(self):
         """Создаёт тестовые данные."""

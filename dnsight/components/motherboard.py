@@ -9,7 +9,23 @@ from dnsight.config.attributes import ATTR_SOCKET, ATTR_MB_PCIE, ATTR_MB_PHASES,
 
 
 class MotherboardComponent(BaseComponent):
+    """Компонент материнской платы (Motherboard).
+
+    Предоставляет доступ к характеристикам материнской платы и вычисляет benefit.
+    Скор хранится в БД и рассчитывается через calculate_motherboard_score.
+    """
+
     def __init__(self, db: Session, model_id: Optional[int] = None, name: str = "", product_id: Optional[int] = None, product=None, attrs=None):
+        """Инициализация компонента материнской платы.
+
+        Args:
+            db: Активная сессия SQLAlchemy.
+            model_id: ID модели материнской платы (опционально).
+            name: Название материнской платы.
+            product_id: ID продукта в таблице Product (опционально).
+            product: Опциональный объект Product (для оптимизации).
+            attrs: Опциональный словарь атрибутов (для оптимизации).
+        """
         super().__init__(db, model_id, name)
         self.product_id = product_id or (product.id if product else None)
         if product is not None:
@@ -24,6 +40,11 @@ class MotherboardComponent(BaseComponent):
             self._attrs = self._load_attrs()
 
     def _load_attrs(self) -> dict:
+        """Загрузить атрибуты продукта из базы данных.
+
+        Returns:
+            Словарь с именами и значениями атрибутов.
+        """
         if not self._product:
             return {}
         pid = self._product.id
@@ -35,18 +56,34 @@ class MotherboardComponent(BaseComponent):
         return result
 
     def get_score(self) -> Optional[float]:
+        """Возвращает скор материнской платы.
+
+        Скор рассчитывается через calculate_motherboard_score и сохраняется в ModelScore.
+
+        Returns:
+            Скор в диапазоне [0, 100] или 0.0 если модель не найдена.
+        """
         if self.model_id:
             return get_last_score(self.db, self.model_id)
         return 0.0
 
     def get_benefit(self) -> float:
+        """Возвращает benefit (выгодность) материнской платы.
+
+        Benefit = Score / Price. Рассчитывается автоматически при обновлении цен/скоров.
+
+        Returns:
+            Значение Benefit или 0.0.
+        """
         benefit = get_last_benefit(self.db, self.product_id)
         return benefit if benefit is not None else 0.0
 
     def get_socket(self) -> str:
+        """Возвращает сокет материнской платы."""
         return self._attrs.get(ATTR_SOCKET, "").strip()
 
     def get_pcie_version(self) -> float:
+        """Возвращает версию PCIe материнской платы."""
         raw = self._attrs.get(ATTR_MB_PCIE, "")
         if not raw:
             return 0.0
@@ -54,6 +91,7 @@ class MotherboardComponent(BaseComponent):
         return float(match.group(1)) if match else 0.0
 
     def get_phase(self) -> int:
+        """Возвращает количество фаз питания материнской платы."""
         raw = self._attrs.get(ATTR_MB_PHASES, "")
         if not raw:
             return 0

@@ -13,8 +13,12 @@ engine = create_engine(
 )
 SessionLocal = sessionmaker(bind=engine)
 
-def _init_default_settings():
-    """Инициализация настроек по умолчанию."""
+def _init_default_settings() -> None:
+    """Инициализация настроек по умолчанию при первом запуске.
+
+    Создаёт типы продуктов (CPU, GPU, Motherboard, RAM, Case, Cooler, PSU, Storage)
+    и базовые настройки для категорий парсинга DNS и PassMark.
+    """
     from dnsight.config.settings import DNS_CATEGORIES, CATEGORY_MAPPING
     from dnsight.config.settings import PASSMARK_CATEGORIES, PASSMARK_CATEGORY_TO_TYPE
     from dnsight.config.settings import ComponentType
@@ -46,8 +50,15 @@ def _init_default_settings():
     finally:
         db.close()
 
-def _set_setting_if_not_exists(db, key: str, value: str, description: str = None):
-    """Установить настройку, если её ещё нет."""
+def _set_setting_if_not_exists(db: Session, key: str, value: str, description: str = None) -> None:
+    """Установить настройку, если её ещё нет в базе.
+
+    Args:
+        db: Активная сессия SQLAlchemy.
+        key: Ключ настройки.
+        value: Значение настройки (строка).
+        description: Описание настройки (опционально).
+    """
     existing = db.query(Setting).filter_by(key=key).first()
     if not existing:
         setting = Setting(key=key, value=value, description=description)
@@ -56,7 +67,15 @@ def _set_setting_if_not_exists(db, key: str, value: str, description: str = None
 # --- Helper функции для работы с настройками ---
 
 def get_setting(key: str, default: str = None) -> str:
-    """Получить значение настройки по ключу."""
+    """Получить значение настройки по ключу.
+
+    Args:
+        key: Ключ настройки.
+        default: Значение по умолчанию, если настройка не найдена.
+
+    Returns:
+        Значение настройки или default, если настройка отсутствует.
+    """
     db = SessionLocal()
     try:
         setting = db.query(Setting).filter_by(key=key).first()
@@ -65,7 +84,16 @@ def get_setting(key: str, default: str = None) -> str:
         db.close()
 
 def set_setting(key: str, value: str, description: str = None) -> None:
-    """Установить значение настройки."""
+    """Установить значение настройки.
+
+    Если настройка с таким ключом уже существует — обновляет её значение.
+    В противном случае создаёт новую запись.
+
+    Args:
+        key: Ключ настройки.
+        value: Значение настройки (строка).
+        description: Описание настройки (опционально).
+    """
     db = SessionLocal()
     try:
         setting = db.query(Setting).filter_by(key=key).first()
@@ -84,7 +112,15 @@ def set_setting(key: str, value: str, description: str = None) -> None:
         db.close()
 
 def get_setting_json(key: str, default: list = None) -> list:
-    """Получить значение настройки как JSON-список."""
+    """Получить значение настройки как JSON-список.
+
+    Args:
+        key: Ключ настройки.
+        default: Значение по умолчанию, если настройка не найдена или некорректна.
+
+    Returns:
+        Список значений из JSON или default, если настройка отсутствует.
+    """
     import json
     value = get_setting(key)
     if value:
@@ -95,19 +131,40 @@ def get_setting_json(key: str, default: list = None) -> list:
     return default or []
 
 def set_setting_json(key: str, value: list, description: str = None) -> None:
-    """Установить значение настройки как JSON-список."""
+    """Установить значение настройки как JSON-список.
+
+    Args:
+        key: Ключ настройки.
+        value: Список значений для сохранения в формате JSON.
+        description: Описание настройки (опционально).
+    """
     import json
     set_setting(key, json.dumps(value), description)
 
 def get_db() -> Session:
+    """Создать и вернуть новую сессию SQLAlchemy.
+
+    Returns:
+        Экземпляр сессии SQLAlchemy для работы с базой данных.
+    """
     return SessionLocal()
 
-def init_db():
+def init_db() -> None:
+    """Инициализировать базу данных.
+
+    Создаёт все таблицы по моделям SQLAlchemy и заполняет настройки по умолчанию.
+    """
     Base.metadata.create_all(bind=engine)
     _init_default_settings()
 
 @event.listens_for(engine, "connect")
 def set_sqlite_pragma(dbapi_connection, connection_record):
+    """Включить поддержку внешних ключей в SQLite при каждом подключении.
+
+    Args:
+        dbapi_connection: Соединение DBAPI (sqlite3).
+        connection_record: Запись соединения SQLAlchemy.
+    """
     cursor = dbapi_connection.cursor()
     cursor.execute("PRAGMA foreign_keys=ON;")
     cursor.close()

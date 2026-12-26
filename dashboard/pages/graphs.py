@@ -7,7 +7,7 @@ from dnsight.core.models import ProductType, Product, PriceHistory, ModelScore, 
 from dnsight.config.settings import CACHE_TTL
 
 
-@st.cache_data(ttl=CACHE_TTL)
+@st.cache_data(ttl=CACHE_TTL, hash_funcs={Session: lambda _: None})
 def plot_product_history(db: Session, component_type: str):
     type_obj = db.query(ProductType).filter_by(name=component_type).first()
     if not type_obj:
