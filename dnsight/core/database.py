@@ -18,7 +18,7 @@ engine = create_engine(
     connect_args=_connect_args,
     poolclass=NullPool
 )
-SessionLocal = sessionmaker(bind=engine)
+SessionLocal = sessionmaker(bind=engine, autoflush=False)
 
 def _init_default_settings() -> None:
     """Инициализация настроек по умолчанию при первом запуске.

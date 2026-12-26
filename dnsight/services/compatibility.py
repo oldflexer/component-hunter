@@ -245,6 +245,7 @@ class CompatibilityService:
                     message=f"Форм-фактор памяти не поддерживается материнской платой: RAM={ram_ff}, MB поддерживает={', '.join(mb_supported_ffs)}",
                     suggestion=f"Выберите память с форм-фактором из: {', '.join(mb_supported_ffs)} или материнскую плату с поддержкой {ram_ff}"
                 ))
+        # Если MB не указывает поддерживаемые форм-факторы, не флажить нарушение (неизвестно)
 
         return violations
 
