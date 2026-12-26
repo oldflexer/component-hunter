@@ -74,7 +74,7 @@ def render(db):
 
     # --- Ручной бэкап ---
     st.divider()
-    st.subheader("💾 Бэкап базы данных")
+    st.subheader("[Сохранить] Бэкап базы данных")
     if st.button("[Пакет] Создать бэкап сейчас", width='stretch'):
         with st.spinner("Создание бэкапа..."):
             success = safe_create_backup()
