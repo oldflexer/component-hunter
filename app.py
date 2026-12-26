@@ -230,6 +230,22 @@ st.markdown("""
     .stContainer, .stMarkdown, .stDataFrame {
         animation: fadeIn 0.3s ease forwards;
     }
+    /* Мультиселект-теги - цифровой зеленый вместо оранжевого */
+    .stMultiSelect [data-baseweb="tag"] {
+        background-color: #00ff41 !important;
+        color: #0a0a0a !important;
+        border: none !important;
+    }
+    .stMultiSelect [data-baseweb="tag"]:hover {
+        background-color: #00cc33 !important;
+    }
+    /* Переключатель toggle - цифровой зеленый вместо оранжевого */
+    .stSwitch [data-baseweb="switch"] > div[data-checked="true"] {
+        background-color: #00ff41 !important;
+    }
+    .stSwitch [data-baseweb="switch"] > div[data-checked="true"] + div {
+        background-color: #00ff41 !important;
+    }
 </style>
 """, unsafe_allow_html=True)
 
