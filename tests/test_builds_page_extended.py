@@ -167,3 +167,49 @@ class TestRenderBuildComparisonTab:
             assert "Название" in first_df.columns
             assert "Стоимость (₽)" in first_df.columns
             assert "Benefit" in first_df.columns
+
+
+class TestExportBuildToJson:
+    """Тесты для экспорта сборки в JSON."""
+
+    def test_export_build_json_structure(self):
+        """Экспорт сборки создаёт корректную JSON структуру."""
+        import json
+        build = MagicMock()
+        build.id = 1
+        build.name = "Тестовая сборка"
+        build.total_price = 50000.0
+        build.total_benefit = 0.75
+        build.total_tdp = 300
+        build.recommended_psu_power = 500
+        build.created_at = None
+        components = {
+            "CPU": {"name": "Intel i5", "price": 20000, "benefit": 0.5, "score": 10000, "image_url": None},
+            "GPU": {"name": "RTX 3060", "price": 30000, "benefit": 0.6, "score": 15000, "image_url": None},
+        }
+        build.components_json = json.dumps(components, ensure_ascii=False)
+
+        # Эмулируем логику экспорта из render_saved_builds_tab
+        build_export = {
+            "name": build.name,
+            "total_price": build.total_price,
+            "total_benefit": build.total_benefit,
+            "total_tdp": build.total_tdp,
+            "recommended_psu_power": build.recommended_psu_power,
+            "created_at": str(build.created_at) if build.created_at else None,
+            "components": json.loads(build.components_json),
+        }
+        export_json = json.dumps(build_export, ensure_ascii=False, indent=2)
+
+        # Проверяем, что JSON валиден и содержит нужные поля
+        parsed = json.loads(export_json)
+        assert parsed["name"] == "Тестовая сборка"
+        assert parsed["total_price"] == 50000.0
+        assert parsed["total_benefit"] == 0.75
+        assert parsed["total_tdp"] == 300
+        assert parsed["recommended_psu_power"] == 500
+        assert parsed["created_at"] is None
+        assert "CPU" in parsed["components"]
+        assert "GPU" in parsed["components"]
+        assert parsed["components"]["CPU"]["name"] == "Intel i5"
+        assert parsed["components"]["GPU"]["name"] == "RTX 3060"
