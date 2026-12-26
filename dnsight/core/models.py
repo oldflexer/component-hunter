@@ -174,3 +174,17 @@ class SavedBuild(Base):
     components_json = Column(Text, nullable=False)  # JSON с компонентами сборки
     created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     updated_at = Column(DateTime, onupdate=lambda: datetime.now(UTC))
+
+
+class ChangeLog(Base):
+    """Аудит-лог изменений в БД (кто/когда/что изменил)."""
+
+    __tablename__ = "change_log"
+    id = Column(Integer, primary_key=True, index=True)
+    table_name = Column(String(50), nullable=False, index=True)
+    record_id = Column(Integer, nullable=False, index=True)
+    action = Column(String(10), nullable=False, index=True)  # INSERT, UPDATE, DELETE
+    old_values = Column(Text, nullable=True)  # JSON со старыми значениями
+    new_values = Column(Text, nullable=True)  # JSON с новыми значениями
+    changed_at = Column(DateTime, default=lambda: datetime.now(UTC), index=True)
+    changed_by = Column(String(100), nullable=True)  # кем изменено (для будущей системы пользователей)
