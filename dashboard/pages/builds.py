@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from concurrent.futures import ThreadPoolExecutor
 from dnsight.core.database import SessionLocal
 from dnsight.services.component_service import ComponentService
-from dnsight.core.models import SavedBuild
+from dnsight.core.models import Product, SavedBuild
 from dnsight.config.settings import GPU_TARGET_MULTIPLIER, TDP_PHASE_RATIO, INF_REPLACEMENT, CACHE_TTL
 from dashboard.utils import get_last_price
 
@@ -55,6 +55,12 @@ def get_mb_data():
     try:
         service = ComponentService(db)
         mbs = service.get_mb_components()
+        # Пакетная загрузка изображений для всех материнских плат (избегаем N+1)
+        mb_product_ids = [mb.product_id for mb in mbs if mb.product_id]
+        mb_image_map = {}
+        if mb_product_ids:
+            mb_products = db.query(Product).filter(Product.id.in_(mb_product_ids)).all()
+            mb_image_map = {p.id: p.image_url for p in mb_products}
         return [{
             "name": mb.name,
             "benefit": mb.get_benefit(),
@@ -62,7 +68,7 @@ def get_mb_data():
             "price": get_last_price(db, mb.product_id) if mb.product_id else 0,
             "phase": mb.get_phase() if hasattr(mb, "get_phase") else 0,
             "score": mb.get_score() or 0,
-            "image_url": (db.query(Product).filter_by(id=mb.product_id).first().image_url if mb.product_id else None),
+            "image_url": mb_image_map.get(mb.product_id) if mb.product_id else None,
         } for mb in mbs]
     finally:
         db.close()
@@ -91,6 +97,12 @@ def get_case_data():
     try:
         service = ComponentService(db)
         cases = service.get_case_components()
+        # Пакетная загрузка изображений для всех корпусов (избегаем N+1)
+        case_product_ids = [case.product_id for case in cases if case.product_id]
+        case_image_map = {}
+        if case_product_ids:
+            case_products = db.query(Product).filter(Product.id.in_(case_product_ids)).all()
+            case_image_map = {p.id: p.image_url for p in case_products}
         return [{
             "name": case.name,
             "score": case.get_score(),
@@ -98,7 +110,7 @@ def get_case_data():
             "price": get_last_price(db, case.product_id) if case.product_id else 0,
             "gpu_length_max": case.get_gpu_length_max(),
             "cooler_height_max": case.get_cooler_height_max(),
-            "image_url": (db.query(Product).filter_by(id=case.product_id).first().image_url if case.product_id else None),
+            "image_url": case_image_map.get(case.product_id) if case.product_id else None,
         } for case in cases]
     finally:
         db.close()
@@ -110,13 +122,19 @@ def get_cooler_data():
     try:
         service = ComponentService(db)
         coolers = service.get_cooler_components()
+        # Пакетная загрузка изображений для всех кулеров (избегаем N+1)
+        cooler_product_ids = [cooler.product_id for cooler in coolers if cooler.product_id]
+        cooler_image_map = {}
+        if cooler_product_ids:
+            cooler_products = db.query(Product).filter(Product.id.in_(cooler_product_ids)).all()
+            cooler_image_map = {p.id: p.image_url for p in cooler_products}
         return [{
             "name": cooler.name,
             "score": cooler.get_score(),
             "benefit": cooler.get_benefit(),
             "price": get_last_price(db, cooler.product_id) if cooler.product_id else 0,
             "tdp": cooler.get_tdp(),
-            "image_url": (db.query(Product).filter_by(id=cooler.product_id).first().image_url if cooler.product_id else None),
+            "image_url": cooler_image_map.get(cooler.product_id) if cooler.product_id else None,
         } for cooler in coolers]
     finally:
         db.close()
