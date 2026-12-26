@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from dnsight.core.database import SessionLocal
 from dnsight.assistants.build_assistant import BuildAssistant, BuildStep, RECOMMENDED_STEPS
 from dnsight.services.component_service import ComponentService
+from dnsight.utils.queries import get_last_price
 
 router = APIRouter()
 
@@ -122,6 +123,7 @@ def get_options(
             "url": p.url,
             "image_url": p.image_url,
             "is_active": p.is_active,
+            "price": get_last_price(db, p.id),
         }
         for p in products
     ]

@@ -9,6 +9,7 @@ from dnsight.config.settings import ComponentType
 from dnsight.core.database import SessionLocal
 from dnsight.core.models import ProductType
 from dnsight.services.component_service import ComponentService
+from dnsight.utils.queries import get_last_price
 
 router = APIRouter()
 
@@ -47,10 +48,12 @@ def get_components(
 
     components = []
     for product, component in result:
+        price = get_last_price(db, product.id)
         components.append(
             {
                 "product_id": product.id,
                 "product_name": product.name,
+                "product_price": price,
                 "product_url": product.url,
                 "image_url": product.image_url,
                 "is_active": product.is_active,
@@ -86,9 +89,12 @@ def get_component_detail(
     if not component:
         raise HTTPException(status_code=404, detail="Component not found")
 
+    price = get_last_price(db, product.id)
+
     return {
         "product_id": product.id,
         "product_name": product.name,
+        "product_price": price,
         "product_url": product.url,
         "image_url": product.image_url,
         "is_active": product.is_active,
