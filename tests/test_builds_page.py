@@ -1106,7 +1106,7 @@ class TestRender:
     @patch("dashboard.pages.builds.ThreadPoolExecutor")
     def test_render(self, mock_executor, mock_st):
         """Основная функция рендерит вкладки."""
-        mock_st.tabs.return_value = [MagicMock(), MagicMock(), MagicMock(), MagicMock()]
+        mock_st.tabs.return_value = [MagicMock() for _ in range(5)]
         mock_st.markdown = MagicMock()
 
         mock_future = MagicMock()
@@ -1119,6 +1119,7 @@ class TestRender:
             patch("dashboard.pages.builds.render_cpu_mb_tab"),
             patch("dashboard.pages.builds.render_budget_tab"),
             patch("dashboard.pages.builds.render_saved_builds_tab"),
+            patch("dashboard.pages.builds.render_build_comparison_tab"),
         ):
                         render(db)
                         mock_st.tabs.assert_called()
