@@ -33,7 +33,18 @@ export const components = {
         .join("");
       currentType = types[0]?.name;
 
+      // Если передан тип из сводки (UI.9), выбираем его
+      if (window.app.pendingComponentType) {
+        const matchingType = types.find((t) => t.name === window.app.pendingComponentType);
+        if (matchingType) {
+          currentType = matchingType.name;
+          window.app.pendingComponentType = null;
+        }
+      }
+
       tabsContainer.querySelectorAll(".tab-button").forEach((btn) => {
+        const isActive = btn.dataset.type === currentType;
+        if (isActive) btn.classList.add("active");
         btn.addEventListener("click", (e) => {
           tabsContainer.querySelectorAll(".tab-button").forEach((b) => b.classList.remove("active"));
           e.target.classList.add("active");

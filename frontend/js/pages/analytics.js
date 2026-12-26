@@ -158,4 +158,110 @@ export const analytics = {
   },
 };
 
+
+async function drawCharts(api) {
+  const typeOrder = ["CPU", "GPU", "Motherboard", "RAM", "Storage", "PSU", "Case", "Cooler"];
+  const pricesByType = {};
+  const benefitsByType = {};
+
+  for (const type of typeOrder) {
+    try {
+      const data = await api.getComponents(type);
+      const components = data.components || [];
+      const prices = components.filter((c) => c.product_price).map((c) => c.product_price);
+      const benefits = components.filter((c) => c.benefit).map((c) => c.benefit);
+      pricesByType[type] = prices.length > 0 ? prices.reduce((a, b) => a + b, 0) / prices.length : 0;
+      benefitsByType[type] = benefits.length > 0 ? benefits.reduce((a, b) => a + b, 0) / benefits.length : 0;
+    } catch (e) {
+      pricesByType[type] = 0;
+      benefitsByType[type] = 0;
+    }
+  }
+
+  const priceCtx = document.getElementById("chart-price-by-type");
+  if (priceCtx) {
+    new Chart(priceCtx.getContext("2d"), {
+      type: "bar",
+      data: {
+        labels: typeOrder.filter((t) => pricesByType[t] > 0),
+        datasets: [{
+          label: "Средняя цена (₽)",
+          data: typeOrder.filter((t) => pricesByType[t] > 0).map((t) => Math.round(pricesByType[t])),
+          backgroundColor: "rgba(0, 210, 106, 0.7)",
+          borderColor: "#00D26A",
+          borderWidth: 1,
+        }],
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { beginAtZero: true, title: { display: true, text: "₽" } },
+          x: { title: { display: true, text: "Тип компонента" } },
+        },
+      },
+    });
+  }
+
+  const benefitCtx = document.getElementById("chart-benefit-by-type");
+  if (benefitCtx) {
+    new Chart(benefitCtx.getContext("2d"), {
+      type: "bar",
+      data: {
+        labels: typeOrder.filter((t) => benefitsByType[t] > 0),
+        datasets: [{
+          label: "Средний Benefit",
+          data: typeOrder.filter((t) => benefitsByType[t] > 0).map((t) => benefitsByType[t].toFixed(2)),
+          backgroundColor: "rgba(56, 189, 248, 0.7)",
+          borderColor: "#38bdf8",
+          borderWidth: 1,
+        }],
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { beginAtZero: true, title: { display: true, text: "Benefit" } },
+          x: { title: { display: true, text: "Тип компонента" } },
+        },
+      },
+    });
+  }
+
+  try {
+    const cpuData = await api.getComponents("CPU");
+    const cpuComponents = (cpuData.components || [])
+      .filter((c) => c.product_price)
+      .sort((a, b) => a.product_price - b.product_price);
+    const cpuCtx = document.getElementById("chart-cpu-prices");
+    if (cpuCtx && cpuComponents.length > 0) {
+      new Chart(cpuCtx.getContext("2d"), {
+        type: "line",
+        data: {
+          labels: cpuComponents.map((c, i) => `Модель ${i + 1}`),
+          datasets: [{
+            label: "Цена CPU (₽)",
+            data: cpuComponents.map((c) => c.product_price),
+            borderColor: "#00D26A",
+            backgroundColor: "rgba(0, 210, 106, 0.1)",
+            fill: false,
+            tension: 0.4,
+            pointRadius: 2,
+          }],
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, title: { display: true, text: "Цена (₽)" } },
+            x: { title: { display: true, text: "Модель (от дешёвой к дорогой)" } },
+          },
+        },
+      });
+    }
+  } catch (e) {
+    console.error("Ошибка загрузки данных CPU для графика:", e);
+  }
+}
+
 window.app.pages.analytics = analytics;

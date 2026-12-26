@@ -128,7 +128,19 @@ function formatPrice(price) {
   return new Intl.NumberFormat("ru-RU").format(price) + " ₽";
 }
 
-window.app = { navigateTo, showAlert, formatPrice, pages, api, setParsingStatus };
+window.app = {
+  navigateTo,
+  showAlert,
+  formatPrice,
+  pages,
+  api,
+  setParsingStatus,
+  pendingComponentType: null,
+  openComponents(type) {
+    this.pendingComponentType = type;
+    navigateTo("components");
+  },
+};
 
 window.app.init = () => {
   setParsingStatus("dns", "idle");
