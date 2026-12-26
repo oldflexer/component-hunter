@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 import time
 from datetime import timedelta
 
-logger = get_logger("recalc", "logs/recalc.log", mode='w')
+logger = get_logger("recalc", "logs/recalc.log", mode='a')
 
 def recalculate_scores(status=None, progress_bar=None, text_callback=None):
     db = get_db()
