@@ -21,12 +21,11 @@ def test_health():
 
 
 def test_root():
-    """Проверка корневого эндпоинта."""
+    """Проверка корневого эндпоинта — отдаёт HTML фронтенда."""
     resp = client.get("/")
     assert resp.status_code == 200
-    data = resp.json()
-    assert "message" in data
-    assert "docs" in data
+    assert "text/html" in resp.headers.get("content-type", "")
+    assert "Component Hunter" in resp.text
 
 
 def test_list_component_types():

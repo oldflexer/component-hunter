@@ -56,12 +56,6 @@ def favicon():
     return FileResponse("frontend/favicon.ico")
 
 
-@app.get("/")
-def root():
-    """Корневой endpoint — информация о API."""
-    return {"message": "Component Hunter API", "docs": "/docs", "frontend": "/"}
-
-
 # Обслуживание статики фронтенда (должно быть ПОСЛЕ всех маршрутов API)
 app.mount("/css", StaticFiles(directory="frontend/css"), name="frontend_css")
 app.mount("/js", StaticFiles(directory="frontend/js"), name="frontend_js")
