@@ -360,10 +360,11 @@ def render(db):
     if "build_assistant" not in st.session_state:
         component_service = ComponentService(db)
         st.session_state.build_assistant = BuildAssistant(db, component_service)
+        st.session_state.build_component_service = component_service
         st.session_state.build_started = False
 
     assistant = st.session_state.build_assistant
-    component_service = ComponentService(db)
+    component_service = st.session_state.build_component_service
 
     # Check if build has started
     if not st.session_state.get('build_started', False):
