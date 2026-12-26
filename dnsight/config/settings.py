@@ -190,6 +190,79 @@ STORAGE_TBW_THRESHOLDS = {
     3000: 1.0
 }
 
+# Пороговые значения для DWPD
+STORAGE_DWPD_THRESHOLDS = {
+    0.1: 0.2,
+    0.3: 0.5,
+    0.5: 0.7,
+    1.0: 1.0,
+    3.0: 1.0,
+    10.0: 1.0,
+}
+
+# Маппинги для RAM
+RAM_ECC_MAPPING = {
+    'нет': 1.0,
+    'no': 1.0,
+    'да': 1.5,
+    'yes': 1.5,
+}
+
+RAM_HEATSINK_MAPPING = {
+    'нет': 0.5,
+    'no': 0.5,
+    'да': 1.0,
+    'yes': 1.0,
+}
+
+# Маппинги для PSU
+PSU_CERT_MAPPING = {
+    'нет': 0.0,
+    'standard': 0.3,
+    'bronze': 0.5,
+    'silver': 0.7,
+    'gold': 0.85,
+    'platinum': 0.95,
+    'titanium': 1.0,
+}
+
+PSU_CABLES_MAPPING = {
+    'нет': 0.0,
+    'no': 0.0,
+    'частично': 0.5,
+    'semi': 0.5,
+    'полностью': 1.0,
+    'full': 1.0,
+    'модульный': 1.0,
+    'modular': 1.0,
+}
+
+# Маппинги для Storage
+STORAGE_INTERFACE_MAPPING = {
+    'pcie 5.0': 1.0,
+    'pci-e 5.0': 1.0,
+    'pci express 5.0': 1.0,
+    'gen5': 1.0,
+    'nvme 5.0': 1.0,
+    'pcie 4.0': 0.8,
+    'pci-e 4.0': 0.8,
+    'pci express 4.0': 0.8,
+    'gen4': 0.8,
+    'nvme 4.0': 0.8,
+    'pcie 3.0': 0.6,
+    'pci-e 3.0': 0.6,
+    'pci express 3.0': 0.6,
+    'gen3': 0.6,
+    'nvme': 0.6,
+    'nvme 3.0': 0.6,
+    'sata': 0.4,
+    'sata ssd': 0.4,
+    'ssd sata': 0.4,
+    'hdd': 0.2,
+    'hard drive': 0.2,
+    'жёсткий диск': 0.2
+}
+
 # Формулы расчёта скора Case (весовые коэффициенты)
 CASE_SCORE_WEIGHTS = {
     "form_factor": 0.30,
@@ -285,18 +358,6 @@ RAM_FREQ_MAX = 6400
 # Пороговые значения для CL
 RAM_CL_MIN = 14
 RAM_CL_MAX = 40
-
-# Пороговые значения для VRM фаз
-MB_PHASES_MAX = 16
-
-# Пороговые значения для M.2 слотов
-MB_M2_SLOTS_MAX = 4
-
-# Пороговые значения для слотов RAM
-MB_RAM_SLOTS_MAPPING = {
-    2: 0.5,
-    4: 1.0
-}
 
 # Конфигурация для дашборда (маппинг ключей категорий на типы)
 CATEGORY_MAPPING = {
