@@ -46,7 +46,7 @@ st.markdown("""
     [data-testid="stMainBlockContainer"] {
         padding-top: 16px !important;
     }
-    /* Темная тема - цифровой зеленый акцент */
+    /* Темная тема */
     .stApp {
         background-color: #0a0a0a;
         color: #e0e0e0;
@@ -54,123 +54,6 @@ st.markdown("""
     .stSidebar {
         background-color: #121212;
         border-right: 1px solid #2a2a2a;
-    }
-    .stSidebar .stSelectbox > div > div {
-        background-color: #1a1a1a;
-        color: #e0e0e0;
-        border: 1px solid #2a2a2a;
-    }
-    .stButton > button {
-        background-color: #1a1a1a;
-        color: #e0e0e0;
-        border: 1px solid #2a2a2a;
-        border-radius: 4px;
-    }
-    .stButton > button:hover {
-        background-color: #222222;
-        border-color: #00ff41;
-        color: #00ff41;
-    }
-    .stButton > button[kind="primary"] {
-        background-color: #00ff41;
-        color: #0a0a0a;
-        border: none;
-    }
-    .stButton > button[kind="primary"]:hover {
-        background-color: #00cc33;
-    }
-    .stTextInput > div > div > input {
-        background-color: #1a1a1a;
-        color: #e0e0e0;
-        border: 1px solid #2a2a2a;
-        border-radius: 4px;
-    }
-    .stSelectbox > div > div {
-        background-color: #1a1a1a;
-        color: #e0e0e0;
-        border: 1px solid #2a2a2a;
-    }
-    .stNumberInput > div > div > input {
-        background-color: #1a1a1a;
-        color: #e0e0e0;
-        border: 1px solid #2a2a2a;
-    }
-    .stDataFrame {
-        background-color: #121212;
-    }
-    .stDataFrame table {
-        background-color: #121212;
-        color: #e0e0e0;
-    }
-    .stDataFrame th {
-        background-color: #1a1a1a;
-        color: #e0e0e0;
-        border-bottom: 1px solid #2a2a2a;
-    }
-    .stDataFrame td {
-        background-color: #121212;
-        color: #e0e0e0;
-        border-bottom: 1px solid #1f1f1f;
-    }
-    .stMetric {
-        background-color: #121212;
-        border: 1px solid #2a2a2a;
-        border-radius: 4px;
-        padding: 12px;
-    }
-    .stMetric > div {
-        color: #e0e0e0;
-    }
-    .stMetric [data-testid="stMetricValue"] {
-        color: #00ff41;
-        font-size: 1.5rem;
-    }
-    .stExpander {
-        background-color: #121212;
-        border: 1px solid #2a2a2a;
-        border-radius: 4px;
-    }
-    .stExpander > div > div {
-        background-color: #121212;
-        color: #e0e0e0;
-    }
-    .stTabs [data-baseweb="tab-list"] {
-        background-color: #121212;
-        border-bottom: 1px solid #2a2a2a;
-    }
-    .stTabs [data-baseweb="tab"] {
-        background-color: transparent;
-        color: #888888;
-        border-bottom: 2px solid transparent;
-    }
-    .stTabs [data-baseweb="tab"][aria-selected="true"] {
-        color: #00ff41;
-        border-bottom: 2px solid #00ff41;
-    }
-    .stAlert {
-        background-color: #1a1a1a;
-        border: 1px solid #2a2a2a;
-        border-radius: 4px;
-    }
-    .stSuccess {
-        background-color: rgba(16, 185, 129, 0.1);
-        border: 1px solid #10b981;
-        color: #e0e0e0;
-    }
-    .stError {
-        background-color: rgba(239, 68, 68, 0.1);
-        border: 1px solid #ef4444;
-        color: #e0e0e0;
-    }
-    .stWarning {
-        background-color: rgba(245, 158, 11, 0.1);
-        border: 1px solid #f59e0b;
-        color: #e0e0e0;
-    }
-    .stInfo {
-        background-color: rgba(6, 182, 212, 0.1);
-        border: 1px solid #06b6d4;
-        color: #e0e0e0;
     }
     h1, h2, h3, h4, h5, h6 {
         color: #e0e0e0;
@@ -190,86 +73,46 @@ st.markdown("""
         font-weight: 600;
         letter-spacing: -0.02em;
     }
-    .stMarkdown, .stText, .stCaption {
-        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    /* Адаптивность для мобильных устройств */
+    @media (max-width: 768px) {
+        .stSidebar {
+            width: 280px !important;
+        }
+        .stDataFrame {
+            font-size: 0.8rem;
+        }
+        .stButton > button {
+            width: 100%;
+            margin-bottom: 4px;
+        }
+        .stColumns > div {
+            width: 100% !important;
+            flex: 1 1 100% !important;
+        }
+        .component-card {
+            padding: 10px;
+        }
+        .stMetric {
+            padding: 8px;
+        }
+        .stMetric [data-testid="stMetricValue"] {
+            font-size: 1.2rem;
+        }
     }
-    .stButton > button {
-        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        font-weight: 500;
+    @media (max-width: 480px) {
+        .stSidebar {
+            width: 240px !important;
+        }
+        .stDataFrame {
+            font-size: 0.7rem;
+        }
+        .stMetric [data-testid="stMetricValue"] {
+            font-size: 1rem;
+        }
     }
-    .stSelectbox > div > div {
-        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    }
-    .stTextInput > div > div > input {
-        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    }
-    /* Анимации и переходы */
-    .stButton > button {
-        transition: all 0.2s ease;
-    }
-    .stSelectbox > div > div {
-        transition: all 0.2s ease;
-    }
-    .component-card {
-        transition: all 0.2s ease;
-    }
-    .stMetric {
-        transition: all 0.2s ease;
-    }
-    .stExpander {
-        transition: all 0.2s ease;
-    }
-    .stTabs [data-baseweb="tab"] {
-        transition: all 0.2s ease;
-    }
-    /* Плавное появление элементов */
-    @keyframes fadeIn {
-        from { opacity: 0; transform: translateY(4px); }
-        to { opacity: 1; transform: translateY(0); }
-    }
-    .stContainer, .stMarkdown, .stDataFrame {
-        animation: fadeIn 0.3s ease forwards;
-    }
-    /* Мультиселект-теги - цифровой зеленый вместо оранжевого */
-    .stMultiSelect [data-baseweb="tag"] {
-        background-color: #00ff41 !important;
-        color: #0a0a0a !important;
-        border: none !important;
-    }
-    .stMultiSelect [data-baseweb="tag"]:hover {
-        background-color: #00cc33 !important;
-    }
-    /* Переключатель toggle - цифровой зеленый вместо оранжевого */
-    .stSwitch [data-baseweb="switch"] > div[data-checked="true"] {
-        background-color: #00ff41 !important;
-    }
-    .stSwitch [data-baseweb="switch"] > div[data-checked="true"] + div {
-        background-color: #00ff41 !important;
-    }
-    /* Радио-кнопки - цифровой зеленый вместо оранжевого */
-    .stRadio [data-baseweb="radio"] > div[data-checked="true"] > div:first-child {
-        background-color: #00ff41 !important;
-        border-color: #00ff41 !important;
-    }
-    .stRadio input[type="radio"]:checked + div {
-        background-color: #00ff41 !important;
-        border-color: #00ff41 !important;
-    }
-    .stRadio div[data-checked="true"] > div:first-child {
-        background-color: #00ff41 !important;
-        border-color: #00ff41 !important;
-    }
-    /* Убрать фон за текстом выбранного раздела */
+    /* Убрать фон за текстом выбранного раздела в радио-кнопках */
     .stRadio [data-baseweb="radio"] > div[data-checked="true"] {
         background-color: transparent !important;
-    }
-    /* Вкладки - цифровое зеленое подчеркивание вместо оранжевого */
-    .stTabs [data-baseweb="tab-list"] {
-        border-bottom: none !important;
-    }
-    .stTabs [data-baseweb="tab"][aria-selected="true"] {
-        border-bottom: 2px solid #00ff41 !important;
-        color: #00ff41 !important;
     }
 </style>
 """, unsafe_allow_html=True)
