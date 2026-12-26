@@ -35,10 +35,14 @@ def edit_attributes(db: Session, component_type: str):
     )
     if new_image_url != product.image_url:
         if st.button("Обновить изображение", key=f"update_image_{component_type}_{selected_id}"):
-            product.image_url = new_image_url if new_image_url else None
-            db.commit()
-            st.success("URL изображения обновлён!")
-            st.rerun()
+            # Валидация URL
+            if new_image_url and not new_image_url.startswith(("http://", "https://")):
+                st.error("URL изображения должен начинаться с http:// или https://")
+            else:
+                product.image_url = new_image_url if new_image_url else None
+                db.commit()
+                st.success("URL изображения обновлён!")
+                st.rerun()
 
     # ----- Управление ценой -----
     current_price = get_last_price(db, selected_id)

@@ -8,7 +8,6 @@ from dnsight.config.settings import GPU_TARGET_MULTIPLIER, CACHE_TTL
 from dashboard.utils import get_last_price
 
 
-@st.cache_data(ttl=CACHE_TTL)
 def get_cpu_list():
     db = SessionLocal()
     try:
@@ -19,7 +18,6 @@ def get_cpu_list():
         db.close()
 
 
-@st.cache_data(ttl=CACHE_TTL)
 def get_gpu_list():
     db = SessionLocal()
     try:
@@ -30,7 +28,6 @@ def get_gpu_list():
         db.close()
 
 
-@st.cache_data(ttl=CACHE_TTL)
 def get_mb_list():
     db = SessionLocal()
     try:

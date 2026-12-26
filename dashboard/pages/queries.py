@@ -8,7 +8,6 @@ from dnsight.config.attributes import ATTR_MODEL
 from dnsight.config.settings import CACHE_TTL
 
 
-@st.cache_data(ttl=CACHE_TTL)
 def get_component_data(component_type: str):
     db = SessionLocal()
     try:
@@ -45,15 +44,15 @@ def get_component_data(component_type: str):
                 continue
             benefit = get_last_benefit(db, prod.id) or 0.0
             data.append({
-                "product_name": prod.name,
-                "model_name": model_name,
-                "score": score,
-                "price": price,
-                "benefit": benefit,
+            "product_name": prod.name,
+            "model_name": model_name,
+            "score": score,
+            "price": price,
+            "benefit": benefit,
             })
-        return data
     finally:
         db.close()
+
 
 
 def render_table(component_data: list, component_type: str):
