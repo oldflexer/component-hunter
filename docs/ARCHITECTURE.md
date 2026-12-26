@@ -172,3 +172,16 @@
 | Хеш в названиях компонентов | Некоторые товары с DNS имеют хеш в названии | Удалены из БД, парсер оставляет как есть |
 | Отсутствие Chrome при парсинге (H.3, C.5) | Парсер не запускался: проверка `parser.driver is None` до ленивой инициализации всегда истинна | Исправлено: публичный `ensure_driver()` в `DNSParser`/`PassMarkParser`; все точки входа используют его (см. `docs/BUG_AUDIT.md`) |
 | Устаревание кэша API | Кэш может показывать устаревшие данные после обновления БД | Исправлено: очистка кэша после парсинга/пересчёта через BackgroundTasks; фронтенд кэширует данные в localStorage |
+
+## 8. Мониторинг и логирование
+
+### Ротация логов
+- `dnsight/core/logging.py` использует `RotatingFileHandler` вместо `FileHandler`
+- Параметры ротации: `max_bytes=10 MB`, `backup_count=5` (по умолчанию)
+- Настраиваются через аргументы `setup_logging()` и `get_logger()`
+
+### Метрики API
+- `MetricsCollector` в `app/api/diagnostics.py` собирает метрики API в реальном времени
+- `GET /api/diagnostics/metrics` — получить все метрики
+- `GET /api/diagnostics/health/db` — проверка подключения к БД (`SELECT 1`)
+- Middleware логирования в `app/main.py` записывает каждый запрос (метод, путь, статус, время выполнения) в `logs/api_access.log` и в `MetricsCollector`
