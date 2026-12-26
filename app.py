@@ -14,7 +14,7 @@ from dnsight.parsers.dns import DNSParser
 from dnsight.workers.saver import save_product_and_attributes
 from dnsight.workers.update_passmark import update_passmark_scores
 from dnsight.workers.recalc import recalculate_scores
-from dnsight.config.settings import DNS_CATEGORIES
+from dnsight.config.settings import DNS_CATEGORIES, PASSMARK_CATEGORY_TO_TYPE
 from dashboard.pages import summary, tables, diagnostics, forms, graphs, analytics, queries, selection, heatmaps, builds, settings
 from dnsight.config.settings import CATEGORY_MAPPING as CATEGORY_TO_TYPE
 
@@ -243,61 +243,155 @@ with st.sidebar:
     </div>
     """, unsafe_allow_html=True)
 
+    # Индикатор выбранных категорий
+    dns_count = len(st.session_state.get("selected_categories", []))
+    dns_total = len([k for k in CATEGORY_TO_TYPE if k in DNS_CATEGORIES])
+    pm_count = len(st.session_state.get("selected_passmark_categories", []))
+    pm_total = len(list(PASSMARK_CATEGORY_TO_TYPE.keys()))
+    
+    st.caption(f"🌐 DNS: {dns_count}/{dns_count} категорий" if dns_count == dns_total else f"🌐 DNS: {dns_count}/{dns_total} категорий")
+    st.caption(f"📊 PassMark: {pm_count}/{pm_total} категорий")
+    
+    # Ссылка на страницу настроек
+    if st.button("⚙️ Настроить категории", width='stretch', key="sidebar_settings_link"):
+        st.session_state.selected_page = "Настройки"
+        st.rerun()
+
+    # Инициализация флагов подтверждения для деструктивных действий
+    if "confirm_full_cycle" not in st.session_state:
+        st.session_state.confirm_full_cycle = False
+    if "confirm_dns_only" not in st.session_state:
+        st.session_state.confirm_dns_only = False
+    if "confirm_passmark_only" not in st.session_state:
+        st.session_state.confirm_passmark_only = False
+    if "confirm_recalc_only" not in st.session_state:
+        st.session_state.confirm_recalc_only = False
+
+    # Функция для отображения диалога подтверждения
+    def show_confirm_dialog(action_name: str, action_key: str, callback):
+        if st.session_state.get(action_key, False):
+            st.warning(f"⚠️ Подтвердите запуск: **{action_name}**")
+            col_yes, col_no = st.columns(2)
+            with col_yes:
+                if st.button("✅ Да, запустить", key=f"confirm_yes_{action_key}", width='stretch'):
+                    st.session_state[action_key] = False
+                    callback()
+            with col_no:
+                if st.button("❌ Отмена", key=f"confirm_no_{action_key}", width='stretch'):
+                    st.session_state[action_key] = False
+                    st.rerun()
+            st.stop()
+
+    # Проверка подтверждений перед рендерингом кнопок
+    show_confirm_dialog("Полный цикл", "confirm_full_cycle", run_full_update)
+    show_confirm_dialog("Только DNS", "confirm_dns_only", lambda: None)
+    show_confirm_dialog("Только PassMark", "confirm_passmark_only", lambda: None)
+    show_confirm_dialog("Расчёт баллов", "confirm_recalc_only", lambda: None)
+
     st.header("Управление")
 
+    # Кнопка "Полный цикл"
     if st.button("🔄 Полный цикл", width='stretch', disabled=st.session_state.busy):
-        run_full_update()
+        st.session_state.confirm_full_cycle = True
+        st.rerun()
 
+    # Кнопка "Только DNS"
     if st.button("🔸 Только DNS", width='stretch', disabled=st.session_state.busy):
-        progress_bar = st.progress(0)
-        status_text = st.empty()
-        status_text.text("Начинаем парсинг DNS...")
-        try:
-            st.session_state.busy = True
-            run_dns_parsing(progress_bar=progress_bar, text_callback=status_text.text, categories=st.session_state.selected_categories)
-            progress_bar.progress(1.0)
-            status_text.text("✅ DNS завершён")
-            st.success("✅ Парсинг DNS завершён!")
-        except Exception as e:
-            status_text.text(f"❌ Ошибка: {e}")
-            st.error(f"❌ Ошибка: {e}")
-        finally:
-            st.session_state.busy = False
-            st.rerun()
+        st.session_state.confirm_dns_only = True
+        st.rerun()
+# Обработка подтверждения "Только DNS"
+    if st.session_state.confirm_dns_only:
+        st.warning("⚠️ Подтвердите запуск: **Только DNS**")
+        col_yes, col_no = st.columns(2)
+        with col_yes:
+            if st.button("✅ Да, запустить", key="confirm_yes_dns_only", width='stretch'):
+                st.session_state.confirm_dns_only = False
+                progress_bar = st.progress(0)
+                status_text = st.empty()
+                status_text.text("Начинаем парсинг DNS...")
+                try:
+                    st.session_state.busy = True
+                    run_dns_parsing(progress_bar=progress_bar, text_callback=status_text.text, categories=st.session_state.selected_categories)
+                    progress_bar.progress(1.0)
+                    status_text.text("✅ DNS завершён")
+                    st.success("✅ Парсинг DNS завершён!")
+                except Exception as e:
+                    status_text.text(f"❌ Ошибка: {e}")
+                    st.error(f"❌ Ошибка: {e}")
+                finally:
+                    st.session_state.busy = False
+                    st.rerun()
+        with col_no:
+            if st.button("❌ Отмена", key="confirm_no_dns_only", width='stretch'):
+                st.session_state.confirm_dns_only = False
+                st.rerun()
+        st.stop()
 
+    # Кнопка "Только PassMark"
     if st.button("🔥 Только PassMark", width='stretch', disabled=st.session_state.busy):
-        progress_bar = st.progress(0)
-        status_text = st.empty()
-        status_text.text("Начинаем обновление PassMark...")
-        try:
-            st.session_state.busy = True
-            run_passmark_update(update_cpu=True, update_gpu=True, text_callback=status_text.text)
-            progress_bar.progress(1.0)
-            status_text.text("✅ PassMark обновлён")
-            st.success("✅ PassMark обновлён!")
-        except Exception as e:
-            status_text.text(f"❌ Ошибка: {e}")
-            st.error(f"❌ Ошибка: {e}")
-        finally:
-            st.session_state.busy = False
-            st.rerun()
+        st.session_state.confirm_passmark_only = True
+        st.rerun()
 
+    # Обработка подтверждения "Только PassMark"
+    if st.session_state.confirm_passmark_only:
+        st.warning("⚠️ Подтвердите запуск: **Только PassMark**")
+        col_yes, col_no = st.columns(2)
+        with col_yes:
+            if st.button("✅ Да, запустить", key="confirm_yes_passmark_only", width='stretch'):
+                st.session_state.confirm_passmark_only = False
+                progress_bar = st.progress(0)
+                status_text = st.empty()
+                status_text.text("Начинаем обновление PassMark...")
+                try:
+                    st.session_state.busy = True
+                    run_passmark_update(update_cpu=True, update_gpu=True, text_callback=status_text.text)
+                    progress_bar.progress(1.0)
+                    status_text.text("✅ PassMark обновлён")
+                    st.success("✅ PassMark обновлён!")
+                except Exception as e:
+                    status_text.text(f"❌ Ошибка: {e}")
+                    st.error(f"❌ Ошибка: {e}")
+                finally:
+                    st.session_state.busy = False
+                    st.rerun()
+        with col_no:
+            if st.button("❌ Отмена", key="confirm_no_passmark_only", width='stretch'):
+                st.session_state.confirm_passmark_only = False
+                st.rerun()
+        st.stop()
+
+    # Кнопка "Расчёт баллов"
     if st.button("🧮 Расчёт баллов", width='stretch', disabled=st.session_state.busy):
-        progress_bar = st.progress(0)
-        status_text = st.empty()
-        status_text.text("Начинаем пересчёт...")
-        try:
-            st.session_state.busy = True
-            run_recalc_scores(progress_bar=progress_bar, text_callback=status_text.text)
-            progress_bar.progress(1.0)
-            status_text.text("✅ Пересчёт завершён!")
-            st.success("✅ Пересчёт баллов завершён!")
-        except Exception as e:
-            status_text.text(f"❌ Ошибка: {e}")
-            st.error(f"❌ Ошибка: {e}")
-        finally:
-            st.session_state.busy = False
-            st.rerun()
+        st.session_state.confirm_recalc_only = True
+        st.rerun()
+
+    # Обработка подтверждения "Расчёт баллов"
+    if st.session_state.confirm_recalc_only:
+        st.warning("⚠️ Подтвердите запуск: **Расчёт баллов**")
+        col_yes, col_no = st.columns(2)
+        with col_yes:
+            if st.button("✅ Да, запустить", key="confirm_yes_recalc_only", width='stretch'):
+                st.session_state.confirm_recalc_only = False
+                progress_bar = st.progress(0)
+                status_text = st.empty()
+                status_text.text("Начинаем пересчёт...")
+                try:
+                    st.session_state.busy = True
+                    run_recalc_scores(progress_bar=progress_bar, text_callback=status_text.text)
+                    progress_bar.progress(1.0)
+                    status_text.text("✅ Пересчёт завершён!")
+                    st.success("✅ Пересчёт баллов завершён!")
+                except Exception as e:
+                    status_text.text(f"❌ Ошибка: {e}")
+                    st.error(f"❌ Ошибка: {e}")
+                finally:
+                    st.session_state.busy = False
+                    st.rerun()
+        with col_no:
+            if st.button("❌ Отмена", key="confirm_no_recalc_only", width='stretch'):
+                st.session_state.confirm_recalc_only = False
+                st.rerun()
+        st.stop()
 
     st.markdown("---")
 
