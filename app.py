@@ -348,17 +348,9 @@ with st.sidebar:
     # Навигация по разделам — стандартные кнопки Streamlit без скруглений
     page_names = [name for name, _ in pages_config]
 
-    # Получаем выбранный раздел из query params (для прямой ссылки)
-    query_params = st.query_params
-    selected_page_from_url = query_params.get("page", "Сводка")
-    if selected_page_from_url not in page_names:
-        selected_page_from_url = "Сводка"
-
-    # Инициализация состояния выбранной страницы
+    # Инициализация состояния выбранной страницы (только при первом запуске)
     if "selected_page" not in st.session_state:
-        st.session_state.selected_page = selected_page_from_url
-    elif st.session_state.selected_page != selected_page_from_url:
-        st.session_state.selected_page = selected_page_from_url
+        st.session_state.selected_page = "Сводка"
 
     st.markdown('<div class="section-nav">', unsafe_allow_html=True)
     for name in page_names:
