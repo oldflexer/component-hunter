@@ -2,11 +2,10 @@ import api from "../api.js";
 
 export const components = {
   async render(container, api) {
-    container.innerHTML = `
-      <h1><i class="fas fa-table"></i> Компоненты</h1>
+    container.innerHTML = `<h1><i class="fas fa-table"></i> Компоненты</h1>
       <div class="card" style="margin-bottom: 1rem;">
-        <select id="component-type-select" style="width: auto; display: inline-block; margin-right: 1rem;"></select>
-        <button class="btn" id="refresh-btn"><i class="fas fa-refresh"></i> Обновить</button>
+        <div class="tabs" id="component-tabs"></div>
+        <button class="btn" id="refresh-btn" style="float: right;"><i class="fas fa-refresh"></i> Обновить</button>
       </div>
       <div id="components-loading" class="card">
         <div class="spinner"></div> Загрузка...
@@ -16,7 +15,7 @@ export const components = {
       </div>
     `;
 
-    const typeSelect = document.getElementById("component-type-select");
+    const tabsContainer = document.getElementById("component-tabs");
     const loading = document.getElementById("components-loading");
     const content = document.getElementById("components-content");
     const tableContainer = document.getElementById("components-table-container");
@@ -24,24 +23,41 @@ export const components = {
 
     let currentType = null;
 
-    // Загрузить типы
+    // Загрузить типы и создать вкладки (UI.4)
     try {
       const types = await api.getComponentTypes();
-      typeSelect.innerHTML = types
-        .map((t) => `<option value="${t.name}">${t.name}</option>`)
+      tabsContainer.innerHTML = types
+        .map((t) => `<button class="tab-button${t.name === types[0]?.name ? ' active' : ''}" data-type="${t.name}">
+          <i class="fas fa-${getTypeIcon(t.name)}"></i> ${t.name}
+        </button>`)
         .join("");
       currentType = types[0]?.name;
-      if (currentType) {
-        typeSelect.value = currentType;
-      }
+
+      tabsContainer.querySelectorAll(".tab-button").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          tabsContainer.querySelectorAll(".tab-button").forEach((b) => b.classList.remove("active"));
+          e.target.classList.add("active");
+          currentType = e.target.dataset.type;
+          loadComponents();
+        });
+      });
     } catch (e) {
       window.app.showAlert(container, `Ошибка загрузки типов: ${e.message}`);
     }
 
-    typeSelect.addEventListener("change", (e) => {
-      currentType = e.target.value;
-      loadComponents();
-    });
+    function getTypeIcon(type) {
+      const icons = {
+        CPU: "microchip",
+        GPU: "vr-cardboard",
+        Motherboard: "border-all",
+        RAM: "memory",
+        Storage: "hdd",
+        Cooler: "fan",
+        PSU: "plug",
+        Case: "desktop",
+      };
+      return icons[type] || "table";
+    }
 
     refreshBtn.addEventListener("click", loadComponents);
 
@@ -90,7 +106,6 @@ export const components = {
     }
 
     window.viewComponent = (type, id) => {
-      // Можно добавить модальное окно с деталями
       alert(`Детали компонента: ${type} / ${id}`);
     };
 

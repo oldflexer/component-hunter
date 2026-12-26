@@ -30,12 +30,16 @@
   </script>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <a href="#" class="logo" data-nav="summary">
-        <i class="fas fa-microchip"></i> Component Hunter
-      </a>
-      <nav>
+  <div class="app-layout">
+    <!-- Вертикальный сайдбар навигации -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <a href="#" data-nav="summary" class="sidebar-logo">
+          <i class="fas fa-microchip"></i> Component Hunter
+        </a>
+      </div>
+
+      <nav class="sidebar-nav">
         <a href="#" data-nav="summary" class="nav-link active"><i class="fas fa-chart-simple"></i> Сводка</a>
         <a href="#" data-nav="components" class="nav-link"><i class="fas fa-table"></i> Компоненты</a>
         <a href="#" data-nav="builds" class="nav-link"><i class="fas fa-cube"></i> Сборки</a>
@@ -53,11 +57,50 @@
         <a href="#" data-nav="heatmaps" class="nav-link"><i class="fas fa-th"></i> Тепловые карты</a>
         <a href="#" data-nav="product_status" class="nav-link"><i class="fas fa-tag"></i> Статус товаров</a>
       </nav>
-    </header>
 
-    <div id="app">
-      <!-- Страницы будут вставляться здесь -->
-    </div>
+      <!-- Блок статусов парсинга (UI.2) -->
+      <div class="sidebar-section parsing-status">
+        <h4 class="sidebar-section-title"><i class="fas fa-download"></i> Статус парсинга</h4>
+        <div class="parsing-item">
+          <span class="parsing-label">DNS-Shop</span>
+          <span class="parsing-value" id="sidebar-dns-status">—</span>
+        </div>
+        <div class="parsing-item">
+          <span class="parsing-label">PassMark</span>
+          <span class="parsing-value" id="sidebar-passmark-status">—</span>
+        </div>
+        <div class="parsing-item">
+          <span class="parsing-label">Пересчёт</span>
+          <span class="parsing-value" id="sidebar-recalc-status">—</span>
+        </div>
+      </div>
+
+      <!-- Кнопки быстрого запуска парсинга (UI.3) -->
+      <div class="sidebar-section quick-actions">
+        <h4 class="sidebar-section-title"><i class="fas fa-bolt"></i> Быстрый запуск</h4>
+        <button class="btn btn-sm btn-sidebar" id="btn-sidebar-dns"><i class="fas fa-download"></i> DNS</button>
+        <button class="btn btn-sm btn-sidebar" id="btn-sidebar-passmark"><i class="fas fa-chart-bar"></i> PassMark</button>
+        <button class="btn btn-sm btn-sidebar" id="btn-sidebar-recalc"><i class="fas fa-calculator"></i> Пересчёт</button>
+        <button class="btn btn-sm btn-sidebar btn-success" id="btn-sidebar-full-cycle"><i class="fas fa-sync-alt"></i> Полный цикл</button>
+        <div id="sidebar-quick-status" style="margin-top: 0.5rem; font-size: 0.8rem;"></div>
+      </div>
+    </aside>
+
+    <!-- Основная область контента -->
+    <main class="main-content">
+      <header class="main-header">
+        <a href="#" class="logo" data-nav="summary">
+          <i class="fas fa-microchip"></i> Component Hunter
+        </a>
+        <button class="btn-toggle-sidebar" id="btn-toggle-sidebar">
+          <i class="fas fa-chevron-left"></i>
+        </button>
+      </header>
+
+      <div id="app">
+        <!-- Страницы будут вставляться здесь -->
+      </div>
+    </main>
   </div>
 </body>
 </html>
