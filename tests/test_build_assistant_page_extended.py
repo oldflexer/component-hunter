@@ -201,6 +201,8 @@ class TestRenderBuildSummaryButtons:
         with patch("dashboard.pages.build_assistant.st") as mock_st:
             mock_st.columns.return_value = [MagicMock(), MagicMock(), MagicMock()]
             mock_st.button.side_effect = [False, False, True]
+            # session_state должен быть реальным dict, чтобы .get() работал корректно
+            mock_st.session_state = {}
             render_build_summary(mock_assistant, mock_service)
             mock_assistant.reset.assert_called_once()
 

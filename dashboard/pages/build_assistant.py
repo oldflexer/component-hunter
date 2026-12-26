@@ -509,6 +509,17 @@ def render_build_summary(assistant, component_service):
             if not summary["is_complete"]:
                 st.warning("Сборка неполная — выберите все компоненты перед сохранением.")
             else:
+                st.session_state["show_save_input"] = True
+
+        # Показываем поле ввода и кнопку подтверждения при показе режима сохранения
+        if st.session_state.get("show_save_input", False):
+            default_name = f"Сборка ({summary['total_price']:,.0f} ₽)"
+            save_name = st.text_input(
+                "Название сборки",
+                value=default_name,
+                key="save_assistant_build_name",
+            )
+            if st.button("Подтвердить сохранение", key="confirm_save_assistant_build"):
                 components_serializable = {}
                 for comp in summary["components"]:
                     comp_type = comp["type"]
@@ -526,16 +537,10 @@ def render_build_summary(assistant, component_service):
                     "recommended_psu_power": summary["recommended_psu_power"],
                     "components": components_serializable,
                 }
-                default_name = f"Сборка ({summary['total_price']:,.0f} ₽)"
-                save_name = st.text_input(
-                    "Название сборки",
-                    value=default_name,
-                    key="save_assistant_build_name",
-                )
-                if st.button("Подтвердить сохранение", key="confirm_save_assistant_build"):
-                    save_build(db, save_name, variant)
-                    st.success(f"Сборка '{save_name}' сохранена!")
-                    st.rerun()
+                save_build(db, save_name, variant)
+                st.success(f"Сборка '{save_name}' сохранена!")
+                st.session_state["show_save_input"] = False
+                st.rerun()
     with col2:
         if st.button("Экспорт в CSV", use_container_width=True):
             if not summary["is_complete"]:
@@ -552,12 +557,13 @@ def render_build_summary(assistant, component_service):
                         }
                     )
                 df = pd.DataFrame(df_data)
-                df.loc[len(df)] = {
-                    "Тип": "ИТОГО",
-                    "Модель": "",
-                    "Цена (₽)": summary["total_price"],
-                    "Benefit": sum(c.get("benefit", 0) for c in summary["components"]),
-                }
+                if not df.empty:
+                    df.loc[len(df)] = {
+                        "Тип": "ИТОГО",
+                        "Модель": "",
+                        "Цена (₽)": summary["total_price"],
+                        "Benefit": sum(c.get("benefit", 0) for c in summary["components"]),
+                    }
                 csv = df.to_csv(index=False, encoding="utf-8-sig")
                 st.download_button(
                     label="Скачать CSV",
@@ -569,7 +575,8 @@ def render_build_summary(assistant, component_service):
     with col3:
         if st.button("Начать заново", use_container_width=True):
             assistant.reset()
-            st.session_state.build_assistant_state = assistant.state
+            st.session_state["build_assistant_state"] = assistant.state
+            st.session_state["show_save_input"] = False
             st.rerun()
 
 
@@ -580,10 +587,11 @@ def render(db):
     # но восстанавливаем состояние из session_state
     component_service = ComponentService(db)
     if "build_assistant_state" not in st.session_state:
-        st.session_state.build_assistant_state = BuildAssistant(
+        st.session_state["build_assistant_state"] = BuildAssistant(
             db, component_service
         ).get_state()
-        st.session_state.build_started = False
+        st.session_state["build_started"] = False
+        st.session_state["show_save_input"] = False
 
     assistant = BuildAssistant(db, component_service)
     assistant.state = st.session_state.build_assistant_state
