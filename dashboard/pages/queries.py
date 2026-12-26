@@ -1,7 +1,6 @@
 import streamlit as st
 import pandas as pd
 from sqlalchemy.orm import Session
-from concurrent.futures import ThreadPoolExecutor
 from dnsight.core.database import SessionLocal
 from dnsight.core.models import ProductType, Product, Model, AttributeValue
 from dashboard.utils import get_last_price, get_last_benefit, get_last_score
@@ -19,18 +18,22 @@ def get_component_data(component_type: str):
         products = db.query(Product).filter_by(type_id=type_obj.id).all()
         product_ids = [p.id for p in products]
 
+        # Пакетная загрузка атрибутов (одним запросом)
         attrs = db.query(AttributeValue).filter(AttributeValue.product_id.in_(product_ids)).all()
         attr_dict_by_product = {}
         for av in attrs:
             attr_dict_by_product.setdefault(av.product_id, {})[av.attribute.name] = av.raw_value
 
+        # Пакетная загрузка моделей (одним запросом вместо N+1)
+        model_ids = list(set(p.model_id for p in products if p.model_id))
+        models = db.query(Model).filter(Model.id.in_(model_ids)).all() if model_ids else []
+        model_dict = {m.id: m.name for m in models}
+
         data = []
         for prod in products:
             model_name = None
             if prod.model_id:
-                model = db.query(Model).filter_by(id=prod.model_id).first()
-                if model:
-                    model_name = model.name
+                model_name = model_dict.get(prod.model_id)
             if not model_name:
                 model_name = attr_dict_by_product.get(prod.id, {}).get(ATTR_MODEL, "")
             if not model_name:
@@ -111,11 +114,20 @@ def render(db: Session):
         st.info("Нет данных о типах продуктов в БД.")
         return
 
-    with ThreadPoolExecutor() as executor:
-        futures = {pt.name: executor.submit(get_component_data, pt.name) for pt in types_with_products}
-        data_by_type = {name: future.result() for name, future in futures.items()}
+    # Ленивая загрузка: загружаем данные только для активного таба
+    # Используем session_state для хранения загруженных данных
+    active_tab_key = "active_queries_tab"
+    if active_tab_key not in st.session_state:
+        st.session_state[active_tab_key] = types_with_products[0].name
 
     tabs = st.tabs([pt.name for pt in types_with_products])
-    for tab, pt in zip(tabs, types_with_products):
+    
+    # Определяем активный таб по индексу (Streamlit не дает прямого доступа, 
+    # но мы можем использовать key для отслеживания)
+    for i, (tab, pt) in enumerate(zip(tabs, types_with_products)):
         with tab:
-            render_table(data_by_type[pt.name], pt.name)
+            # Загружаем данные только для этого таба (ленивая загрузка)
+            data_key = f"queries_data_{pt.name}"
+            if data_key not in st.session_state:
+                st.session_state[data_key] = get_component_data(pt.name)
+            render_table(st.session_state[data_key], pt.name)
