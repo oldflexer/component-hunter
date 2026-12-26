@@ -116,6 +116,11 @@ st.markdown("""
         border-color: #00ff41;
         background-color: #161616;
     }
+    /* Контейнер markdown - цифровой зеленый при наведении */
+    .stMarkdownContainer:hover {
+        border-left: 3px solid #00ff41;
+        padding-left: 9px;
+    }
     /* Адаптивность для мобильных устройств */
     @media (max-width: 768px) {
         .stSidebar {
