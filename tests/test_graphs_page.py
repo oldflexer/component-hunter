@@ -71,7 +71,7 @@ class TestPlotProductHistory:
 
     def test_plot_product_history_with_data(self):
         """Возвращает данные о ценах для продукта."""
-        result = plot_product_history(self.db, "CPU", self.product.id)
+        result = plot_product_history(self.db, "CPU", self.product.id)  # noqa: F841
         # Функция не возвращает значение, она рендерит через st
         # Проверяем, что не падает с ошибкой
         assert True  # Если дошли до сюда, значит не упало

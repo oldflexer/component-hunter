@@ -99,7 +99,7 @@ def render_delete_confirmation(
         db.expire_all()
         st.success(success_message.format(count=len(ids_to_delete)))
         return True
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         db.rollback()
         st.error(f"Ошибка удаления: {type(e).__name__}: {e}")
         return False
@@ -148,11 +148,11 @@ def safe_image(image_url: str | None, width: int = 100, caption: str | None = No
             if caption:
                 st.caption(f"{caption} — изображение недоступно (ошибка сети)")
             return
-        except Exception:
+        except Exception:  # noqa: BLE001, S110
             # Если HEAD не поддерживается сервером, пробуем отрендерить изображение
             pass
         st.image(image_url, width=width, caption=caption)
-    except Exception:
+    except Exception:  # noqa: BLE001
         if caption:
             st.caption(f"{caption} — ошибка загрузки изображения")
 

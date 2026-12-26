@@ -154,7 +154,7 @@ def render(db: Session):
                     db.expire_all()
                     st.success(f"Активировано {len(selected_ids)} товаров.")
                     st.rerun()
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001
                     db.rollback()
                     st.error(f"Ошибка активации: {type(e).__name__}: {e}")
 
@@ -170,7 +170,7 @@ def render(db: Session):
                     db.expire_all()
                     st.success(f"Деактивировано {len(selected_ids)} товаров.")
                     st.rerun()
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001
                     db.rollback()
                     st.error(f"Ошибка деактивации: {type(e).__name__}: {e}")
 
@@ -211,7 +211,7 @@ def render(db: Session):
                         st.session_state["ps_show_confirm_delete"] = False
                         st.session_state["ps_delete_ids"] = []
                         st.rerun()
-                    except Exception as e:
+                    except Exception as e:  # noqa: BLE001
                         db.rollback()
                         st.error(f"Ошибка удаления: {type(e).__name__}: {e}")
             with col_del2:
@@ -254,7 +254,7 @@ def render(db: Session):
                             f"Активировано {count} товаров категории '{quick_category}'."
                         )
                         st.rerun()
-                    except Exception as e:
+                    except Exception as e:  # noqa: BLE001
                         db.rollback()
                         st.error(f"Ошибка: {type(e).__name__}: {e}")
 
@@ -278,6 +278,6 @@ def render(db: Session):
                             f"Деактивировано {count} товаров категории '{quick_category}'."
                         )
                         st.rerun()
-                    except Exception as e:
+                    except Exception as e:  # noqa: BLE001
                         db.rollback()
                         st.error(f"Ошибка: {type(e).__name__}: {e}")

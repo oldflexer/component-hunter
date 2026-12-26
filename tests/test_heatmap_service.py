@@ -37,7 +37,7 @@ class TestBuildMatrix:
             calls.append((r.name, c.name))
             return len(r.name) + len(c.name)
 
-        row_names, col_names, matrix = HeatmapService.build_matrix(
+        _row_names, _col_names, matrix = HeatmapService.build_matrix(
             rows, cols, value_func
         )
         assert calls == [("R1", "C1"), ("R1", "C2")]

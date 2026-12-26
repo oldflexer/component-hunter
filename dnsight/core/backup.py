@@ -19,7 +19,7 @@ def vacuum_database(db_path: str) -> bool:
         conn.execute("VACUUM")
         conn.commit()
         return True
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         logger.error(f"Ошибка при выполнении VACUUM: {e}")
         return False
     finally:
@@ -56,7 +56,7 @@ def check_db_integrity(db_path: Path) -> bool:
         else:
             logger.error(f"Проверка целостности БД провалена: {result}")
             return False
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         logger.error(f"Ошибка при проверке целостности БД: {e}")
         return False
 
@@ -90,7 +90,7 @@ def rotate_backups():
             try:
                 old_backup.unlink()
                 logger.info(f"Удалён старый бэкап: {old_backup.name}")
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 logger.error(f"Ошибка при удалении бэкапа {old_backup.name}: {e}")
 
 
@@ -136,7 +136,7 @@ def create_backup(vacuum_after: bool = False) -> bool:
             vacuum_database(DB_PATH)
 
         return True
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         logger.error(f"Ошибка при создании бэкапа: {e}")
         return False
 
@@ -164,7 +164,7 @@ def safe_create_backup(text_callback=None, vacuum_after: bool = False) -> bool:
             if text_callback:
                 text_callback(msg)
         return success
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         msg = f"⚠️ Ошибка бэкапа: {e}"
         logger.error(msg)
         if text_callback:

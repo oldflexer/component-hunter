@@ -3,7 +3,7 @@ import os
 import sys
 
 
-def setup_logging(level=logging.INFO, log_file: str = None, mode="a"):
+def setup_logging(level=logging.INFO, log_file: str | None = None, mode="a"):
     """Настройка корневого логгера для всего приложения."""
     root_logger = logging.getLogger()
     root_logger.setLevel(level)
@@ -27,7 +27,7 @@ def setup_logging(level=logging.INFO, log_file: str = None, mode="a"):
         root_logger.addHandler(file_handler)
 
 
-def get_logger(name: str, log_file: str = None, level=logging.INFO, mode="a"):
+def get_logger(name: str, log_file: str | None = None, level=logging.INFO, mode="a"):
     """Создать и настроить логгер с заданным именем.
 
     Args:

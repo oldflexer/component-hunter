@@ -4,9 +4,9 @@ import pandas as pd
 import streamlit as st
 from sqlalchemy.orm import Session
 
-from dnsight.core.database import SessionLocal  # noqa: F401, RUF100
 from dashboard.utils import get_last_price
 from dnsight.config.settings import GPU_TARGET_MULTIPLIER
+from dnsight.core.database import SessionLocal  # noqa: F401, RUF100
 from dnsight.services.component_service import ComponentService
 
 

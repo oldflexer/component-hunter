@@ -69,14 +69,14 @@ def _init_default_settings() -> None:
             "Выбранные категории для обновления PassMark (JSON список)",
         )
         db.commit()
-    except Exception:
+    except Exception:  # noqa: BLE001
         db.rollback()
     finally:
         db.close()
 
 
 def _set_setting_if_not_exists(
-    db: Session, key: str, value: str, description: str = None
+    db: Session, key: str, value: str, description: str | None = None
 ) -> None:
     """Установить настройку, если её ещё нет в базе.
 
@@ -95,7 +95,7 @@ def _set_setting_if_not_exists(
 # --- Helper функции для работы с настройками ---
 
 
-def get_setting(key: str, default: str = None) -> str:
+def get_setting(key: str, default: str | None = None) -> str:
     """Получить значение настройки по ключу.
 
     Args:
@@ -113,7 +113,7 @@ def get_setting(key: str, default: str = None) -> str:
         db.close()
 
 
-def set_setting(key: str, value: str, description: str = None) -> None:
+def set_setting(key: str, value: str, description: str | None = None) -> None:
     """Установить значение настройки.
 
     Если настройка с таким ключом уже существует — обновляет её значение.
@@ -142,7 +142,7 @@ def set_setting(key: str, value: str, description: str = None) -> None:
         db.close()
 
 
-def get_setting_json(key: str, default: list = None) -> list:
+def get_setting_json(key: str, default: list | None = None) -> list:
     """Получить значение настройки как JSON-список.
 
     Args:
@@ -163,7 +163,7 @@ def get_setting_json(key: str, default: list = None) -> list:
     return default or []
 
 
-def set_setting_json(key: str, value: list, description: str = None) -> None:
+def set_setting_json(key: str, value: list, description: str | None = None) -> None:
     """Установить значение настройки как JSON-список.
 
     Args:

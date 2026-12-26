@@ -28,7 +28,7 @@ class TestGetAllLastPrices:
     def test_empty_list(self):
         """Пустой список возвращает пустой dict."""
         db = MagicMock()
-        result = get_all_last_prices(db, [])
+        result = get_all_last_prices(db, [])  # noqa: F841
 
 
 class TestCalculateCombinedGpu:
@@ -58,7 +58,7 @@ class TestCalculateCombinedMb:
 
     def test_zero_values(self):
         """Нулевые значения возвращают 0.0."""
-        result = calculate_combined_mb(0.5, 0.8, 0, 10)
+        result = calculate_combined_mb(0.5, 0.8, 0, 10)  # noqa: F841
 
 
 class TestFilterByBudget:
@@ -179,7 +179,7 @@ class TestLoadSavedBuilds:
 
     def test_load_builds(self):
         """Загрузка сохраненных сборок."""
-        db = MagicMock()
+        db = MagicMock()  # noqa: F841
 
 
 class TestSelectBuildsByBudget:
