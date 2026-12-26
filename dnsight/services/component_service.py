@@ -1,8 +1,8 @@
 # component_service.py
-from typing import List, Optional
+from typing import List, Optional, Dict
 from sqlalchemy.orm import Session
 from datetime import datetime, timedelta
-from dnsight.core.models import ProductType, Model, Product, Attribute, AttributeValue
+from dnsight.core.models import ProductType, Model, Product, Attribute, AttributeValue, ModelScore
 from dnsight.components.cpu import CPUComponent
 from dnsight.components.gpu import GPUComponent
 from dnsight.components.motherboard import MotherboardComponent
@@ -67,6 +67,63 @@ class ComponentService:
             return []
         return self.db.query(Product).filter_by(type_id=type_id).all()
 
+    def _get_latest_scores_for_models(self, model_ids: List[int]) -> Dict[int, float]:
+        """Получить последний скор для каждой модели одним запросом.
+
+        Args:
+            model_ids: Список ID моделей.
+
+        Returns:
+            Словарь model_id -> последний скор.
+        """
+        if not model_ids:
+            return {}
+        scores_query = self.db.query(ModelScore).filter(ModelScore.model_id.in_(model_ids)).all()
+        scores_by_model = {}
+        for ms in scores_query:
+            if ms.model_id not in scores_by_model:
+                scores_by_model[ms.model_id] = ms
+            else:
+                existing = scores_by_model[ms.model_id]
+                if ms.updated_at > existing.updated_at:
+                    scores_by_model[ms.model_id] = ms
+        # Возвращаем только значения скоров
+        return {mid: ms.score for mid, ms in scores_by_model.items()}
+
+    def _get_attributes_for_products(self, product_ids: List[int]) -> Dict[int, Dict[str, str]]:
+        """Получить все атрибуты для списка продуктов одним запросом.
+
+        Args:
+            product_ids: Список ID продуктов.
+
+        Returns:
+            Словарь product_id -> {attribute_name: raw_value}.
+        """
+        if not product_ids:
+            return {}
+        attrs_query = self.db.query(AttributeValue).filter(AttributeValue.product_id.in_(product_ids)).all()
+        attrs_by_product = {}
+        for av in attrs_query:
+            if av.attribute is not None:
+                if av.product_id not in attrs_by_product:
+                    attrs_by_product[av.product_id] = {}
+                attrs_by_product[av.product_id][av.attribute.name] = av.raw_value
+        return attrs_by_product
+
+    def _get_models_by_ids(self, model_ids: List[int]) -> Dict[int, Model]:
+        """Получить модели по их ID одним запросом.
+
+        Args:
+            model_ids: Список ID моделей.
+
+        Returns:
+            Словарь model_id -> Model.
+        """
+        if not model_ids:
+            return {}
+        models = self.db.query(Model).filter(Model.id.in_(model_ids)).all()
+        return {m.id: m for m in models}
+
     def get_cpu_components(self) -> List[CPUComponent]:
         """Получить все компоненты процессоров с доступными скорами.
 
@@ -74,9 +131,13 @@ class ComponentService:
             Список объектов CPUComponent.
         """
         models = self.get_models_by_type(ComponentType.CPU)
+        if not models:
+            return []
+        model_ids = [m.id for m in models]
+        scores_by_model = self._get_latest_scores_for_models(model_ids)
         components = []
         for model in models:
-            score = get_last_score(self.db, model.id)
+            score = scores_by_model.get(model.id)
             if score is not None:
                 components.append(CPUComponent(self.db, model.id, model.name))
         return components
@@ -88,9 +149,13 @@ class ComponentService:
             Список объектов GPUComponent.
         """
         models = self.get_models_by_type(ComponentType.GPU)
+        if not models:
+            return []
+        model_ids = [m.id for m in models]
+        scores_by_model = self._get_latest_scores_for_models(model_ids)
         components = []
         for model in models:
-            score = get_last_score(self.db, model.id)
+            score = scores_by_model.get(model.id)
             if score is not None:
                 components.append(GPUComponent(self.db, model.id, model.name))
         return components
@@ -102,17 +167,21 @@ class ComponentService:
             Список объектов MotherboardComponent.
         """
         products = self.get_products_by_type(ComponentType.MOTHERBOARD)
+        if not products:
+            return []
+        product_ids = [p.id for p in products]
+        attrs_by_product = self._get_attributes_for_products(product_ids)
+        model_ids = [p.model_id for p in products if p.model_id]
+        models_by_id = self._get_models_by_ids(model_ids)
         components = []
         for prod in products:
-            attrs = {av.attribute.name: av.raw_value for av in self.db.query(AttributeValue).filter_by(product_id=prod.id).all()}
+            attrs = attrs_by_product.get(prod.id, {})
             name = None
-            if prod.model_id:
-                model = self.db.query(Model).filter_by(id=prod.model_id).first()
-                if model:
-                    name = model.name
+            if prod.model_id and prod.model_id in models_by_id:
+                name = models_by_id[prod.model_id].name
             if not name:
                 name = attrs.get(ATTR_MODEL, prod.name)
-            components.append(MotherboardComponent(self.db, prod.model_id, name, product_id=prod.id, product=prod))
+            components.append(MotherboardComponent(self.db, prod.model_id, name, product_id=prod.id, product=prod, attrs=attrs))
         return components
 
     def get_case_components(self) -> List[CaseComponent]:
@@ -122,19 +191,24 @@ class ComponentService:
             Список объектов CaseComponent.
         """
         products = self.get_products_by_type(ComponentType.CASE)
+        if not products:
+            return []
+        product_ids = [p.id for p in products]
+        attrs_by_product = self._get_attributes_for_products(product_ids)
+        model_ids = [p.model_id for p in products if p.model_id]
+        models_by_id = self._get_models_by_ids(model_ids)
+        scores_by_model = self._get_latest_scores_for_models(model_ids)
         components = []
         for prod in products:
-            score = get_last_score(self.db, prod.model_id) if prod.model_id else None
+            score = scores_by_model.get(prod.model_id) if prod.model_id else None
             if score is not None:
-                attrs = {av.attribute.name: av.raw_value for av in self.db.query(AttributeValue).filter_by(product_id=prod.id).all()}
+                attrs = attrs_by_product.get(prod.id, {})
                 name = None
-                if prod.model_id:
-                    model = self.db.query(Model).filter_by(id=prod.model_id).first()
-                    if model:
-                        name = model.name
+                if prod.model_id and prod.model_id in models_by_id:
+                    name = models_by_id[prod.model_id].name
                 if not name:
                     name = attrs.get(ATTR_MODEL, prod.name)
-                components.append(CaseComponent(self.db, prod.model_id, name, product_id=prod.id, product=prod))
+                components.append(CaseComponent(self.db, prod.model_id, name, product_id=prod.id, product=prod, attrs=attrs))
         return components
 
     def get_ram_components(self) -> List[RAMComponent]:
@@ -144,9 +218,13 @@ class ComponentService:
             Список объектов RAMComponent.
         """
         models = self.get_models_by_type(ComponentType.RAM)
+        if not models:
+            return []
+        model_ids = [m.id for m in models]
+        scores_by_model = self._get_latest_scores_for_models(model_ids)
         components = []
         for model in models:
-            score = get_last_score(self.db, model.id)
+            score = scores_by_model.get(model.id)
             if score is not None:
                 components.append(RAMComponent(self.db, model.id, model.name))
         return components
@@ -158,9 +236,13 @@ class ComponentService:
             Список объектов PSUComponent.
         """
         models = self.get_models_by_type(ComponentType.PSU)
+        if not models:
+            return []
+        model_ids = [m.id for m in models]
+        scores_by_model = self._get_latest_scores_for_models(model_ids)
         components = []
         for model in models:
-            score = get_last_score(self.db, model.id)
+            score = scores_by_model.get(model.id)
             if score is not None:
                 components.append(PSUComponent(self.db, model.id, model.name))
         return components
@@ -172,9 +254,13 @@ class ComponentService:
             Список объектов StorageComponent.
         """
         models = self.get_models_by_type(ComponentType.STORAGE)
+        if not models:
+            return []
+        model_ids = [m.id for m in models]
+        scores_by_model = self._get_latest_scores_for_models(model_ids)
         components = []
         for model in models:
-            score = get_last_score(self.db, model.id)
+            score = scores_by_model.get(model.id)
             if score is not None:
                 components.append(StorageComponent(self.db, model.id, model.name))
         return components
@@ -186,19 +272,24 @@ class ComponentService:
             Список объектов CoolerComponent.
         """
         products = self.get_products_by_type(ComponentType.COOLER)
+        if not products:
+            return []
+        product_ids = [p.id for p in products]
+        attrs_by_product = self._get_attributes_for_products(product_ids)
+        model_ids = [p.model_id for p in products if p.model_id]
+        models_by_id = self._get_models_by_ids(model_ids)
+        scores_by_model = self._get_latest_scores_for_models(model_ids)
         components = []
         for prod in products:
-            score = get_last_score(self.db, prod.model_id) if prod.model_id else None
+            score = scores_by_model.get(prod.model_id) if prod.model_id else None
             if score is not None:
-                attrs = {av.attribute.name: av.raw_value for av in self.db.query(AttributeValue).filter_by(product_id=prod.id).all()}
+                attrs = attrs_by_product.get(prod.id, {})
                 name = None
-                if prod.model_id:
-                    model = self.db.query(Model).filter_by(id=prod.model_id).first()
-                    if model:
-                        name = model.name
+                if prod.model_id and prod.model_id in models_by_id:
+                    name = models_by_id[prod.model_id].name
                 if not name:
                     name = attrs.get(ATTR_MODEL, prod.name)
-                components.append(CoolerComponent(self.db, prod.model_id, name, product_id=prod.id, product=prod))
+                components.append(CoolerComponent(self.db, prod.model_id, name, product_id=prod.id, product=prod, attrs=attrs))
         return components
 
     def get_product_component(self, product: Product):
