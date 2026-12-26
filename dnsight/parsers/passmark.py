@@ -91,7 +91,7 @@ class PassMarkParser:
 
         search_input.clear()
         search_input.send_keys(model_name)
-        time.sleep(random.uniform(10, 15))
+        time.sleep(random.uniform(2, 4))
 
         try:
             WebDriverWait(driver, 15).until(
@@ -160,7 +160,7 @@ class PassMarkParser:
 
         search_input.clear()
         search_input.send_keys(model_name)
-        time.sleep(random.uniform(10, 15))
+        time.sleep(random.uniform(2, 4))
 
         try:
             WebDriverWait(driver, 15).until(
