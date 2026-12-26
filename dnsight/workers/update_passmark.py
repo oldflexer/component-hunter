@@ -4,6 +4,7 @@
 
 import time
 import pandas as pd
+from datetime import datetime, timezone
 from sqlalchemy.orm import Session
 
 from ..core.database import get_db, get_setting_json
@@ -13,7 +14,7 @@ from ..parsers.passmark import PassMarkParser
 from ..calculators.benefit import update_benefit_for_product
 from ..config.attributes import ATTR_GPU_CHIP
 
-logger = get_logger("passmark_updater", "logs/passmark_updater.log", mode='w')
+logger = get_logger("passmark_updater", "logs/passmark_updater.log", mode='a')
 
 def get_gpu_attribute_id(db: Session) -> int:
     attr = db.query(Attribute).filter_by(name=ATTR_GPU_CHIP).first()
@@ -42,7 +43,7 @@ def update_model_scores_and_benefit(db: Session, model_ids: list, score: float) 
             model_id=model_id,
             score=score,
             source="passmark",
-            updated_at=pd.Timestamp.now()
+            updated_at=datetime.now(timezone.utc)
         )
         db.add(new_score)
         logger.info(f"Обновлён скор для модели ID {model_id}: {score}")
@@ -78,7 +79,7 @@ def update_passmark_scores(headless: bool = True, update_cpu: bool = True, updat
                                 model_id=model.id,
                                 score=score,
                                 source="passmark",
-                                updated_at=pd.Timestamp.now()
+                                updated_at=datetime.now(timezone.utc)
                             )
                             db.add(new_score)
                             db.flush()
@@ -124,7 +125,7 @@ def update_passmark_scores(headless: bool = True, update_cpu: bool = True, updat
                     time.sleep(2)
                     db.commit()
         else:
-                logger.info("Обновление GPU пропущено (не выбрано в настройках)")
+            logger.info("Обновление GPU пропущено (не выбрано в настройках)")
 
     except Exception as e:
         logger.exception("Ошибка при обновлении PassMark")

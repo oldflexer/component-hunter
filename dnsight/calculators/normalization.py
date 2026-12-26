@@ -3,6 +3,7 @@
 # Все функции возвращают значения в диапазоне [0, 1]
 
 import math
+import re
 from typing import Optional, Dict, Any
 
 from dnsight.config.settings import (
@@ -98,7 +99,6 @@ def norm_power_margin(actual_watt: Optional[float], target_watt: float, max_marg
 def extract_number(value: str) -> Optional[float]:
     if not value:
         return None
-    import re
     match = re.search(r'(\d+(?:\.\d+)?)', value.replace(',', '.'))
     return float(match.group(1)) if match else None
 
@@ -106,7 +106,6 @@ def extract_number(value: str) -> Optional[float]:
 def extract_pcie_version(value: str) -> Optional[float]:
     if not value:
         return None
-    import re
     match = re.search(r'(\d+\.?\d*)', value)
     return float(match.group(1)) if match else None
 
@@ -114,7 +113,6 @@ def extract_pcie_version(value: str) -> Optional[float]:
 def extract_lan_speed(value: str) -> Optional[float]:
     if not value:
         return None
-    import re
     match = re.search(r'(\d+\.?\d*)\s*(гбит|гб|gb|gbit|g)', value, re.IGNORECASE)
     if match:
         return float(match.group(1))
@@ -125,7 +123,6 @@ def extract_lan_speed(value: str) -> Optional[float]:
 def sum_phases(value: str) -> int:
     if not value:
         return 0
-    import re
     numbers = re.findall(r'\d+', value)
     return sum(int(n) for n in numbers) if numbers else 0
 
