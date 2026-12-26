@@ -155,28 +155,29 @@ def render(db: Session):  # db используется только для по
     row1 = component_types[:mid]
     row2 = component_types[mid:]
 
-    # Первый ряд — карточки как единые HTML-блоки
+    # Первый ряд — кликабельные карточки
     cols1 = st.columns(len(row1))
     for idx, ct in enumerate(row1):
         with cols1[idx]:
-            stats_data = stats[ct]
-            if stats_data:
-                price_now = stats_data.get("median_price_now", 0)
-                price_prev = stats_data.get("median_price_prev", 0)
-                score_now = stats_data.get("median_score_now", 0)
-                score_prev = stats_data.get("median_score_prev", 0)
-                benefit_now = stats_data.get("median_benefit_now", 0)
-                benefit_prev = stats_data.get("median_benefit_prev", 0)
-                count = stats_data.get("product_count", 0)
-                price_delta = price_now - price_prev
-                score_delta = score_now - score_prev
-                benefit_delta = benefit_now - benefit_prev
-                price_color = "#ff4444" if price_delta > 0 else "#00cc88"
-                score_color = "#00cc88" if score_delta >= 0 else "#ff4444"
-                benefit_color = "#00cc88" if benefit_delta >= 0 else "#ff4444"
-                card_html = f"""
-                <div class="category-card">
-                    <h3>{emojis.get(ct, "")} {ct}</h3>
+            with st.container(key=f"card_{ct}"):
+                stats_data = stats[ct]
+                if stats_data:
+                    price_now = stats_data.get("median_price_now", 0)
+                    price_prev = stats_data.get("median_price_prev", 0)
+                    score_now = stats_data.get("median_score_now", 0)
+                    score_prev = stats_data.get("median_score_prev", 0)
+                    benefit_now = stats_data.get("median_benefit_now", 0)
+                    benefit_prev = stats_data.get("median_benefit_prev", 0)
+                    count = stats_data.get("product_count", 0)
+                    price_delta = price_now - price_prev
+                    score_delta = score_now - score_prev
+                    benefit_delta = benefit_now - benefit_prev
+                    price_color = "#ff4444" if price_delta > 0 else "#00cc88"
+                    score_color = "#00cc88" if score_delta >= 0 else "#ff4444"
+                    benefit_color = "#00cc88" if benefit_delta >= 0 else "#ff4444"
+                    st.markdown(f"""
+                    <div class="card-body">
+                    <h3 style="margin-top: 0;">{emojis.get(ct, "")} {ct}</h3>
                     <div style="display: flex; flex-direction: column; gap: 6px;">
                         <div style="display: flex; justify-content: space-between; align-items: center;">
                             <span style="font-size: 0.85rem; opacity: 0.7;">Медианная цена (₽)</span>
@@ -204,40 +205,44 @@ def render(db: Session):  # db используется только для по
                             <span style="font-size: 1.5rem; font-weight: bold;">{count}</span>
                         </div>
                     </div>
-                </div>
-                """
-            else:
-                card_html = f"""
-                <div class="category-card">
-                    <h3>{emojis.get(ct, "")} {ct}</h3>
+                    </div>
+                    """, unsafe_allow_html=True)
+                else:
+                    st.markdown(f"""
+                    <div class="card-body">
+                    <h3 style="margin-top: 0;">{emojis.get(ct, "")} {ct}</h3>
                     <p style="opacity: 0.7;">Нет данных</p>
-                </div>
-                """
-            st.markdown(card_html, unsafe_allow_html=True)
+                    </div>
+                    """, unsafe_allow_html=True)
+                if st.button("Открыть в запросах →", key=f"nav_to_queries_{ct}", use_container_width=True):
+                    st.session_state.selected_page = "Запросы"
+                    st.session_state.active_queries_tab = ct
+                    st.rerun()
 
-    # Второй ряд — карточки как единые HTML-блоки
+    # Второй ряд — кликабельные карточки
     if row2:
         cols2 = st.columns(len(row2))
         for idx, ct in enumerate(row2):
             with cols2[idx]:
-                stats_data = stats[ct]
-                if stats_data:
-                    price_now = stats_data.get("median_price_now", 0)
-                    price_prev = stats_data.get("median_price_prev", 0)
-                    score_now = stats_data.get("median_score_now", 0)
-                    score_prev = stats_data.get("median_score_prev", 0)
-                    benefit_now = stats_data.get("median_benefit_now", 0)
-                    benefit_prev = stats_data.get("median_benefit_prev", 0)
-                    count = stats_data.get("product_count", 0)
-                    price_delta = price_now - price_prev
-                    score_delta = score_now - score_prev
-                    benefit_delta = benefit_now - benefit_prev
-                    price_color = "#ff4444" if price_delta > 0 else "#00cc88"
-                    score_color = "#00cc88" if score_delta >= 0 else "#ff4444"
-                    benefit_color = "#00cc88" if benefit_delta >= 0 else "#ff4444"
-                    card_html = f"""
-                    <div class="category-card">
-                        <h3>{emojis.get(ct, "")} {ct}</h3>
+                with st.container(key=f"card_{ct}"):
+                    stats_data = stats[ct]
+                    if stats_data:
+                        price_now = stats_data.get("median_price_now", 0)
+                        price_prev = stats_data.get("median_price_prev", 0)
+                        score_now = stats_data.get("median_score_now", 0)
+                        score_prev = stats_data.get("median_score_prev", 0)
+                        benefit_now = stats_data.get("median_benefit_now", 0)
+                        benefit_prev = stats_data.get("median_benefit_prev", 0)
+                        count = stats_data.get("product_count", 0)
+                        price_delta = price_now - price_prev
+                        score_delta = score_now - score_prev
+                        benefit_delta = benefit_now - benefit_prev
+                        price_color = "#ff4444" if price_delta > 0 else "#00cc88"
+                        score_color = "#00cc88" if score_delta >= 0 else "#ff4444"
+                        benefit_color = "#00cc88" if benefit_delta >= 0 else "#ff4444"
+                        st.markdown(f"""
+                        <div class="card-body">
+                        <h3 style="margin-top: 0;">{emojis.get(ct, "")} {ct}</h3>
                         <div style="display: flex; flex-direction: column; gap: 6px;">
                             <div style="display: flex; justify-content: space-between; align-items: center;">
                                 <span style="font-size: 0.85rem; opacity: 0.7;">Медианная цена (₽)</span>
@@ -265,13 +270,16 @@ def render(db: Session):  # db используется только для по
                                 <span style="font-size: 1.5rem; font-weight: bold;">{count}</span>
                             </div>
                         </div>
-                    </div>
-                    """
-                else:
-                    card_html = f"""
-                    <div class="category-card">
-                        <h3>{emojis.get(ct, "")} {ct}</h3>
+                        </div>
+                        """, unsafe_allow_html=True)
+                    else:
+                        st.markdown(f"""
+                        <div class="card-body">
+                        <h3 style="margin-top: 0;">{emojis.get(ct, "")} {ct}</h3>
                         <p style="opacity: 0.7;">Нет данных</p>
-                    </div>
-                    """
-                st.markdown(card_html, unsafe_allow_html=True)
+                        </div>
+                        """, unsafe_allow_html=True)
+                    if st.button("Открыть в запросах →", key=f"nav_to_queries_{ct}", use_container_width=True):
+                        st.session_state.selected_page = "Запросы"
+                        st.session_state.active_queries_tab = ct
+                        st.rerun()
