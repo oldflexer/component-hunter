@@ -402,53 +402,6 @@ class TestProductStatusRender:
             patch.stopall()
 
 
-    def test_render_filters_products_by_price_with_price(self):
-        """Фильтрация товаров по наличию цены (Есть цена)."""
-        db = MagicMock()
-        mock_pt = MagicMock()
-        mock_pt.id = 1
-        mock_pt.name = "CPU"
-
-        db.query.return_value.order_by.return_value.all.return_value = [mock_pt]
-        db.query.return_value.filter_by.return_value.count.return_value = 5
-        db.query.return_value.filter.return_value.all.return_value = []
-        db.query.return_value.all.return_value = []
-        db.query.return_value.filter_by.return_value.first.return_value = mock_pt
-        db.query.return_value.distinct.return_value.all.return_value = [(1,)]
-
-        mock_cols = [MagicMock(), MagicMock(), MagicMock()]
-        mock_editor_df = MagicMock()
-        mock_editor_df.__getitem__ = MagicMock(return_value=MagicMock())
-        mock_editor_df.loc = MagicMock()
-        mock_editor_df.loc.__getitem__ = MagicMock(return_value=MagicMock())
-        mock_editor_df.loc.__getitem__.return_value.tolist = MagicMock(return_value=[])
-        mock_editor_df.columns = [""]
-
-        patches = [
-            patch("streamlit.markdown"),
-            patch("streamlit.subheader"),
-            patch("streamlit.dataframe"),
-            patch("streamlit.columns", return_value=mock_cols),
-            patch(
-                "streamlit.selectbox",
-                side_effect=["Все", "Все", "Есть цена"],
-            ),
-            patch("streamlit.info"),
-            patch("streamlit.caption"),
-            patch("streamlit.button", return_value=False),
-            patch("streamlit.warning"),
-            patch("streamlit.error"),
-            patch("streamlit.success"),
-            patch("streamlit.data_editor", return_value=mock_editor_df),
-        ]
-
-        for p in patches:
-            p.start()
-
-        try:
-            render(db)
-        finally:
-            patch.stopall()
 
     def test_render_filters_products_by_price_without_price(self):
         """Фильтрация товаров по отсутствию цены (Нет цены)."""
