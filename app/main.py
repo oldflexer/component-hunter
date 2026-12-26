@@ -43,18 +43,14 @@ app.include_router(change_log.router, prefix="/api/change-log", tags=["change-lo
 app.include_router(settings.router, prefix="/api/settings", tags=["settings"])
 app.include_router(queries.router, prefix="/api/queries", tags=["queries"])
 
-# Обслуживание статики фронтенда
-app.mount("/static", StaticFiles(directory="app/static"), name="static")
-app.mount("/frontend", StaticFiles(directory="frontend", html=True), name="frontend")
-
-
-@app.get("/")
-def root():
-    """Корневой endpoint — перенаправление на фронтенд."""
-    return {"message": "Component Hunter API", "docs": "/docs", "frontend": "/frontend"}
-
 
 @app.get("/health")
 def health():
     """Проверка работоспособности API."""
     return {"status": "ok"}
+
+
+# Обслуживание статики фронтенда (должно быть ПОСЛЕ всех маршрутов API)
+app.mount("/css", StaticFiles(directory="frontend/css"), name="frontend_css")
+app.mount("/js", StaticFiles(directory="frontend/js"), name="frontend_js")
+app.mount("/", StaticFiles(directory="frontend", html=True), name="frontend")
