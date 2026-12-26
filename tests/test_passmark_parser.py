@@ -115,3 +115,70 @@ class TestEnsureDriverNoChrome:
             result = parser.ensure_driver()
             assert result is None
             assert parser.driver is None
+
+class TestGetDriverErrorHandling:
+    """Тесты для обработки ошибок в _get_driver."""
+
+    def test_get_driver_chrome_not_installed_logs_error(self):
+        """_get_driver логирует ошибку если Chrome не установлен."""
+        parser = PassMarkParser()
+        with patch("dnsight.parsers.passmark.is_chrome_installed", return_value=False), \
+             patch("dnsight.parsers.passmark.logger") as mock_logger:
+            result = parser._get_driver()
+            assert result is None
+            mock_logger.error.assert_called()
+
+    def test_get_driver_init_exception(self):
+        """_get_driver возвращает None при исключении инициализации."""
+        parser = PassMarkParser()
+        with patch("dnsight.parsers.passmark.is_chrome_installed", return_value=True), \
+             patch("dnsight.parsers.passmark.uc") as mock_uc, \
+             patch("dnsight.parsers.passmark.detect_chrome_version", return_value=120):
+            mock_uc.Chrome.side_effect = Exception("Driver init failed")
+            with patch("dnsight.parsers.passmark.logger") as mock_logger:
+                result = parser._get_driver()
+                assert result is None
+                assert parser.driver is None
+                mock_logger.error.assert_called()
+
+    def test_search_cpu_driver_none(self):
+        """_search_cpu возвращает None если драйвер не инициализирован."""
+        parser = PassMarkParser()
+        with patch.object(parser, "_get_driver", return_value=None), \
+             patch("dnsight.parsers.passmark.logger") as mock_logger:
+            result = parser._search_cpu("Intel Core i5")
+            assert result is None
+            mock_logger.error.assert_called_with("Не удалось инициализировать драйвер. Поиск CPU прерван.")
+
+    def test_search_gpu_driver_none(self):
+        """_search_gpu возвращает None если драйвер не инициализирован."""
+        parser = PassMarkParser()
+        with patch.object(parser, "_get_driver", return_value=None), \
+             patch("dnsight.parsers.passmark.logger") as mock_logger:
+            result = parser._search_gpu("NVIDIA RTX 3060")
+            assert result is None
+            mock_logger.error.assert_called_with("Не удалось инициализировать драйвер. Поиск GPU прерван.")
+
+    def test_close_driver(self):
+        """close закрывает драйвер."""
+        parser = PassMarkParser()
+        mock_driver = MagicMock()
+        parser.driver = mock_driver
+        with patch("dnsight.parsers.passmark.logger") as mock_logger:
+            parser.close()
+            mock_driver.quit.assert_called_once()
+            mock_logger.info.assert_called_with("Драйвер PassMark закрыт")
+
+    def test_close_no_driver(self):
+        """close не падает если драйвер None."""
+        parser = PassMarkParser()
+        parser.driver = None
+        parser.close()  # Should not raise
+
+    def test_get_score_unsupported_type_logs_error(self):
+        """get_score логирует ошибку для неподдерживаемого типа."""
+        parser = PassMarkParser()
+        with patch("dnsight.parsers.passmark.logger") as mock_logger:
+            result = parser.get_score("Intel Core i5", "RAM")
+            assert result is None
+            mock_logger.error.assert_called_with("Неподдерживаемый тип компонента: RAM")
