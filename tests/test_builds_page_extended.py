@@ -213,3 +213,77 @@ class TestExportBuildToJson:
         assert "GPU" in parsed["components"]
         assert parsed["components"]["CPU"]["name"] == "Intel i5"
         assert parsed["components"]["GPU"]["name"] == "RTX 3060"
+
+
+class TestExportBuildFromSavedTab:
+    """Тесты для кнопки экспорта сборки на вкладке сохранённых сборок."""
+
+    def test_export_build_json_calls_download_button(self):
+        """Кнопка экспорта вызывает st.download_button с корректными параметрами."""
+        import json
+        from unittest.mock import MagicMock, patch
+
+        from dashboard.pages.builds import render_saved_builds_tab
+
+        db = MagicMock()
+        build = MagicMock()
+        build.id = 1
+        build.name = "Тестовая сборка"
+        build.total_price = 50000.0
+        build.total_benefit = 0.75
+        build.total_tdp = 300
+        build.recommended_psu_power = 500
+        build.created_at = None
+        components = {
+            "CPU": {"name": "Intel i5", "price": 20000, "benefit": 0.5, "score": 10000, "image_url": None},
+            "GPU": {"name": "RTX 3060", "price": 30000, "benefit": 0.6, "score": 15000, "image_url": None},
+        }
+        build.components_json = json.dumps(components, ensure_ascii=False)
+
+        captured_buttons = []
+
+        def capture_download_button(label, data, file_name, mime, key, **kwargs):
+            captured_buttons.append({
+                "label": label,
+                "data": data,
+                "file_name": file_name,
+                "mime": mime,
+                "key": key,
+            })
+
+        with patch("dashboard.pages.builds.load_saved_builds", return_value=[build]), \
+             patch("dashboard.pages.builds.st") as mock_st:
+            def columns_side_effect(n):
+                if isinstance(n, (list, tuple)):
+                    return [MagicMock() for _ in range(len(n))]
+                return [MagicMock() for _ in range(n)]
+            mock_st.columns.side_effect = columns_side_effect
+            mock_st.button.return_value = False
+            mock_st.warning = MagicMock()
+            mock_st.error = MagicMock()
+            mock_st.subheader = MagicMock()
+            mock_st.dataframe = MagicMock()
+            mock_st.markdown = MagicMock()
+            mock_st.header = MagicMock()
+            mock_st.metric = MagicMock()
+            mock_st.expander.return_value = MagicMock()
+            mock_st.expander.return_value.__enter__ = MagicMock(return_value=mock_st.expander.return_value)
+            mock_st.expander.return_value.__exit__ = MagicMock(return_value=False)
+            mock_st.download_button = capture_download_button
+            mock_st.success = MagicMock()
+            mock_st.info = MagicMock()
+            mock_st.write = MagicMock()
+            mock_st.caption = MagicMock()
+
+            render_saved_builds_tab(db)
+
+            # Проверяем, что download_button был вызван
+            assert len(captured_buttons) >= 1
+            btn = captured_buttons[0]
+            assert btn["label"] == "Экспорт в JSON"
+            assert btn["mime"] == "application/json"
+            assert "Тестовая сборка" in btn["data"]
+            assert "Intel i5" in btn["data"]
+            assert "RTX 3060" in btn["data"]
+            assert "build_" in btn["file_name"]
+            assert btn["file_name"].endswith(".json")

@@ -4,11 +4,13 @@
 """
 
 import hashlib
+import json
 
 import pandas as pd
 import streamlit as st
 
 from dashboard.utils import get_last_price, safe_image
+from dashboard.pages.builds import save_build
 from dnsight.assistants.build_assistant import (
     RECOMMENDED_STEPS,
     BuildAssistant,
@@ -452,6 +454,7 @@ def render_violations(assistant):
 
 def render_build_summary(assistant, component_service):
     summary = assistant.get_build_summary()
+    db = component_service.db
 
     if not summary["is_complete"]:
         return
@@ -503,10 +506,66 @@ def render_build_summary(assistant, component_service):
     col1, col2, col3 = st.columns(3)
     with col1:
         if st.button("Сохранить сборку", type="primary", use_container_width=True):
-            st.info("Функция сохранения будет доступна в следующем обновлении")
+            if not summary["is_complete"]:
+                st.warning("Сборка неполная — выберите все компоненты перед сохранением.")
+            else:
+                components_serializable = {}
+                for comp in summary["components"]:
+                    comp_type = comp["type"]
+                    components_serializable[comp_type] = {
+                        "name": comp["name"],
+                        "price": comp.get("price", 0),
+                        "benefit": comp.get("benefit", 0),
+                        "score": 0,
+                        "image_url": comp.get("image_url"),
+                    }
+                variant = {
+                    "total_price": summary["total_price"],
+                    "total_benefit": sum(c.get("benefit", 0) for c in summary["components"]),
+                    "total_tdp": summary["total_tdp"],
+                    "recommended_psu_power": summary["recommended_psu_power"],
+                    "components": components_serializable,
+                }
+                default_name = f"Сборка ({summary['total_price']:,.0f} ₽)"
+                save_name = st.text_input(
+                    "Название сборки",
+                    value=default_name,
+                    key="save_assistant_build_name",
+                )
+                if st.button("Подтвердить сохранение", key="confirm_save_assistant_build"):
+                    save_build(db, save_name, variant)
+                    st.success(f"Сборка '{save_name}' сохранена!")
+                    st.rerun()
     with col2:
         if st.button("Экспорт в CSV", use_container_width=True):
-            st.info("Функция экспорта будет доступна в следующем обновлении")
+            if not summary["is_complete"]:
+                st.warning("Сборка неполная — выберите все компоненты перед экспортом.")
+            else:
+                df_data = []
+                for comp in summary["components"]:
+                    df_data.append(
+                        {
+                            "Тип": comp["type"],
+                            "Модель": comp["name"],
+                            "Цена (₽)": comp.get("price", 0),
+                            "Benefit": comp.get("benefit", 0),
+                        }
+                    )
+                df = pd.DataFrame(df_data)
+                df.loc[len(df)] = {
+                    "Тип": "ИТОГО",
+                    "Модель": "",
+                    "Цена (₽)": summary["total_price"],
+                    "Benefit": sum(c.get("benefit", 0) for c in summary["components"]),
+                }
+                csv = df.to_csv(index=False, encoding="utf-8-sig")
+                st.download_button(
+                    label="Скачать CSV",
+                    data=csv,
+                    file_name=f"build_{summary['total_price']:,.0f}_rub.csv",
+                    mime="text/csv",
+                    key="download_assistant_build_csv",
+                )
     with col3:
         if st.button("Начать заново", use_container_width=True):
             assistant.reset()
