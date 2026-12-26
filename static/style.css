@@ -243,6 +243,11 @@ html, body, [class*="st"] {
     padding: 0 !important;
 }
 
+/* row-gap на контейнере stVerticalBlock, который оборачивает кнопки разделов */
+[data-testid="stVerticalBlock"] {
+    row-gap: 1px !important;
+}
+
 .section-nav .stButton {
     margin: 1px !important;
     padding: 0 !important;
