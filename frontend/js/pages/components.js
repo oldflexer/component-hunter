@@ -79,23 +79,51 @@ export const components = {
       }
     }
 
-    function renderTable(data) {
+    async function renderTable(data) {
       if (!data || data.length === 0) {
         tableContainer.innerHTML = "<p>Нет данных для этого типа компонентов.</p>";
         return;
       }
 
-      const headers = ["Название", "Модель", "Цена (₽)", "Балл", "Benefit", "Сокет", "Действие"];
-      let html = `<table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>`;
+      // UI.10: Загрузить дельты для таблицы
+      const deltas = {};
+      try {
+        const logs = await api.getChangeLog("product", undefined, 100);
+        const typeLogs = logs.filter((l) => l.table_name === "product");
+        for (const item of data) {
+          const itemLogs = typeLogs.filter((l) => l.record_id == item.product_id);
+          const lastPriceChange = itemLogs.find((l) => l.new_values && l.new_values.product_price !== undefined);
+          const lastBenefitChange = itemLogs.find((l) => l.new_values && l.new_values.benefit !== undefined);
+          deltas[item.product_id] = {
+            priceDelta: lastPriceChange ? (lastPriceChange.new_values.product_price || 0) - (lastPriceChange.old_values?.product_price || 0) : 0,
+            benefitDelta: lastBenefitChange ? (lastBenefitChange.new_values.benefit || 0) - (lastBenefitChange.old_values?.benefit || 0) : 0,
+          };
+        }
+      } catch (e) {
+        console.error("Error loading deltas:", e);
+      }
+
+      const headers = ["Название", "Модель", "Цена (₽)", "Δ цена", "Балл", "Benefit", "Δ benefit", "Сокет", "Действие"];
+      let html = `<table class="data-table"><thead><tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>`;
 
       for (const item of data) {
+        const d = deltas[item.product_id] || { priceDelta: 0, benefitDelta: 0 };
+        const priceDeltaHtml = d.priceDelta !== 0
+          ? `<span class="delta ${d.priceDelta > 0 ? 'delta-up' : 'delta-down'}">${d.priceDelta > 0 ? '+' : ''}${Math.round(d.priceDelta)}</span>`
+          : `<span class="delta delta-neutral">—</span>`;
+        const benefitDeltaHtml = d.benefitDelta !== 0
+          ? `<span class="delta ${d.benefitDelta > 0 ? 'delta-up' : 'delta-down'}">${d.benefitDelta > 0 ? '+' : ''}${d.benefitDelta.toFixed(4)}</span>`
+          : `<span class="delta delta-neutral">—</span>`;
+
         html += `
           <tr>
             <td>${item.product_name || "—"}</td>
             <td>${item.component_name || "—"}</td>
             <td>${window.app.formatPrice(item.product_price)}</td>
+            <td>${priceDeltaHtml}</td>
             <td>${item.score ? Math.round(item.score) : "—"}</td>
             <td>${item.benefit ? item.benefit.toFixed(4) : "—"}</td>
+            <td>${benefitDeltaHtml}</td>
             <td>${item.socket || "—"}</td>
             <td><button class="btn btn-secondary btn-sm" onclick="viewComponent('${currentType}', ${item.product_id})">Подробнее</button></td>
           </tr>

@@ -1,15 +1,16 @@
 /* Component Hunter — Тёмная тема */
 
 :root {
-  --bg-color: #0f172a;
-  --card-bg: #1e293b;
-  --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --accent: #38bdf8;
-  --success: #22c55e;
-  --warning: #eab308;
-  --error: #ef4444;
-  --border: #334155;
+  --bg-color: #0a0a0a;
+  --card-bg: #141414;
+  --text-primary: #e0e0e0;
+  --text-secondary: #888888;
+  --accent: #00d26a;
+  --accent-hover: #00b85a;
+  --success: #00d26a;
+  --warning: #ffaa00;
+  --error: #ff3333;
+  --border: #2a2a2a;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -55,7 +56,7 @@ h3 { font-size: 1.25rem; margin-bottom: 1rem; }
   background-color: var(--accent); color: var(--bg-color); border: none;
   padding: 0.6rem 1.2rem; border-radius: 0.5rem; font-weight: 600; cursor: pointer;
 }
-.btn:hover { background-color: #7dd3fc; }
+.btn:hover { background-color: var(--accent-hover); }
 .btn-secondary { background-color: var(--border); color: var(--text-primary); }
 .btn-danger { background-color: var(--error); color: white; }
 .btn-success { background-color: var(--success); color: white; }
@@ -110,6 +111,63 @@ tr:hover { background-color: rgba(56, 189, 248, 0.1); }
 .component-specs { color: var(--text-secondary); font-size: 0.9rem; margin-top: 0.25rem; }
 .component-price { font-size: 1.1rem; font-weight: bold; color: var(--success); }
 .component-benefit { font-size: 0.9rem; color: var(--text-secondary); }
+
+/* Дельты изменений (UI.5) */
+.delta {
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-family: monospace;
+}
+.delta-up { color: var(--success); }
+.delta-down { color: var(--error); }
+.delta-neutral { color: var(--text-secondary); }
+
+/* Ссылка "Открыть в компонентах" (UI.9) */
+.btn-link {
+  display: inline-block;
+  margin-top: 1rem;
+  width: 100%;
+  text-align: center;
+  color: var(--accent);
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 0.5rem;
+  border: 1px solid var(--accent);
+  border-radius: 0.5rem;
+  transition: all 0.2s;
+}
+.btn-link:hover {
+  background-color: var(--accent);
+  color: var(--bg-color);
+}
+
+/* Плотность таблиц (UI.7) */
+table.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+}
+table.data-table th, table.data-table td {
+  padding: 0.4rem 0.6rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+table.data-table th {
+  background-color: var(--card-bg);
+  font-weight: 600;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+table.data-table tr:hover {
+  background-color: rgba(0, 210, 106, 0.05);
+}
+table.data-table tr:hover td {
+  color: var(--text-primary);
+}
 
 .hidden { display: none !important; }
 
@@ -213,6 +271,18 @@ tr:hover { background-color: rgba(56, 189, 248, 0.1); }
 .sidebar-section {
   padding: 1rem;
   border-top: 1px solid var(--border);
+}
+
+/* Хедер: активная ссылка в хедере */
+nav a.active {
+  background-color: var(--accent);
+  color: var(--bg-color);
+}
+
+/* Табы: активная вкладка */
+.tab-button.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
 }
 
 .sidebar-section-title {

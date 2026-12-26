@@ -18,6 +18,16 @@ export const analytics = {
           <div id="avg-benefit" class="metric-value">—</div>
         </div>
       </div>
+      <div class="grid grid-cols-2" style="margin-top: 1rem; gap: 1rem;">
+        <div class="card" style="grid-column: span 2;">
+          <h3>Динамика цен (₽)</h3>
+          <canvas id="chart-price" height="200"></canvas>
+        </div>
+        <div class="card" style="grid-column: span 2;">
+          <h3>Динамика Benefit</h3>
+          <canvas id="chart-benefit" height="200"></canvas>
+        </div>
+      </div>
       <div class="card" style="margin-top: 1rem;">
         <h3>Топ компоненты</h3>
         <div id="top-components"></div>
@@ -42,8 +52,108 @@ export const analytics = {
         html += "</ul>";
         topEl.innerHTML = html;
       }
+
+      // UI.6: Графики во временном ряде
+      await this._renderCharts(api);
     } catch (e) {
       window.app.showAlert(container, `Ошибка загрузки аналитики: ${e.message}`);
+    }
+  },
+
+  /**
+   * Рендерить графики динамики цен и benefit (UI.6)
+   */
+  async _renderCharts(api) {
+    try {
+      const logs = await api.getChangeLog("product", undefined, 200);
+
+      // Группировать по датам для цен
+      const priceByDate = {};
+      const benefitByDate = {};
+
+      for (const log of logs) {
+        if (!log.changed_at || !log.new_values) continue;
+        const date = log.changed_at.split("T")[0];
+
+        if (log.new_values.product_price !== undefined) {
+          if (!priceByDate[date]) priceByDate[date] = [];
+          priceByDate[date].push(log.new_values.product_price);
+        }
+        if (log.new_values.benefit !== undefined) {
+          if (!benefitByDate[date]) benefitByDate[date] = [];
+          benefitByDate[date].push(log.new_values.benefit);
+        }
+      }
+
+      const dates = Object.keys(priceByDate).sort();
+      const priceData = dates.map((d) => {
+        const vals = priceByDate[d];
+        return vals.reduce((a, b) => a + b, 0) / vals.length;
+      });
+      const benefitData = dates.map((d) => {
+        const vals = benefitByDate[d] || [];
+        return vals.reduce((a, b) => a + b, 0) / vals.length;
+      });
+
+      // График цен
+      const priceCtx = document.getElementById("chart-price");
+      if (priceCtx) {
+        new Chart(priceCtx.getContext("2d"), {
+          type: "line",
+          data: {
+            labels: dates,
+            datasets: [{
+              label: "Средняя цена (₽)",
+              data: priceData,
+              borderColor: "#00d26a",
+              backgroundColor: "rgba(0, 210, 106, 0.1)",
+              fill: true,
+              tension: 0.4,
+              pointRadius: 2,
+            }],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { grid: { color: "rgba(255,255,255,0.05)" }, ticks: { color: "#888" } },
+              x: { grid: { display: false }, ticks: { color: "#888", maxRotation: 45 } },
+            },
+          },
+        });
+      }
+
+      // График benefit
+      const benefitCtx = document.getElementById("chart-benefit");
+      if (benefitCtx) {
+        new Chart(benefitCtx.getContext("2d"), {
+          type: "line",
+          data: {
+            labels: dates,
+            datasets: [{
+              label: "Средний Benefit",
+              data: benefitData,
+              borderColor: "#38bdf8",
+              backgroundColor: "rgba(56, 189, 248, 0.1)",
+              fill: true,
+              tension: 0.4,
+              pointRadius: 2,
+            }],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { grid: { color: "rgba(255,255,255,0.05)" }, ticks: { color: "#888" } },
+              x: { grid: { display: false }, ticks: { color: "#888", maxRotation: 45 } },
+            },
+          },
+        });
+      }
+    } catch (e) {
+      console.error("Error rendering charts:", e);
     }
   },
 };
