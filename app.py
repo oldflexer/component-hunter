@@ -32,7 +32,7 @@ st.set_page_config(page_title="Component Hunter", layout="wide", page_icon="stat
 
 st.markdown("""
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app/static/vendor/inter/inter.css">
 """, unsafe_allow_html=True)
 
 # Загрузка внешнего CSS
@@ -40,7 +40,7 @@ with open("static/style.css", "r", encoding="utf-8") as f:
     st.markdown(f"<style>{f.read()}</style>", unsafe_allow_html=True)
 
 st.markdown("""
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+<link rel="stylesheet" href="app/static/vendor/fontawesome/css/all.min.css">
 """, unsafe_allow_html=True)
 
 init_db()

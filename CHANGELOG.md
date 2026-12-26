@@ -39,6 +39,7 @@
 - Устаревшие данные в таблицах после удаления: добавлен `st.cache_data.clear()` в обоих путях удаления (`dashboard/pages/tables.py`).
 - `database is locked` в SQLite: `timeout=30` в `connect_args` + `PRAGMA busy_timeout=30000` при каждом подключении.
 - Логи затирались при каждом запуске (`mode='w'`): parser/passmark/dashboard переведены на append-режим (`mode='a'`).
+- Иконки Font Awesome и шрифт Inter переведены на self-hosting (`static/vendor/`, `server.enableStaticServing = true` в `.streamlit/config.toml`): устранены «квадратики» вместо иконок при недоступности CDN (cdnjs / Google Fonts); внешние CDN-зависимости удалены из `app.py`.
 - Ошибка кэша в heatmaps: убран `@st.cache_data` с component getters (f3dcd72).
 - Ошибки типизации Pylance в `queries`, `component_service`, `recalc` (63f4940).
 - Квадратные summary-карточки с hover-эффектом (e3b858d).
