@@ -259,6 +259,10 @@ st.markdown("""
         background-color: #00ff41 !important;
         border-color: #00ff41 !important;
     }
+    /* Убрать фон за текстом выбранного раздела */
+    .stRadio [data-baseweb="radio"] > div[data-checked="true"] {
+        background-color: transparent !important;
+    }
     /* Вкладки - цифровое зеленое подчеркивание вместо оранжевого */
     .stTabs [data-baseweb="tab-list"] {
         border-bottom: none !important;
