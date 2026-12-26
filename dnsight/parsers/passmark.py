@@ -29,10 +29,11 @@ class PassMarkParser:
 
         # Проверка наличия Chrome перед запуском
         if not is_chrome_installed():
-            raise RuntimeError(
+            logger.error(
                 "Google Chrome не найден в системе. "
-                "Установите Chrome и попробуйте снова."
+                "Обновление PassMark невозможно без Chrome. Установите Chrome и попробуйте снова."
             )
+            return None
 
         options = uc.ChromeOptions()
         options.page_load_strategy = 'eager'
@@ -46,16 +47,25 @@ class PassMarkParser:
         options.add_argument('--disable-extensions')
         options.add_argument('--disable-plugins')
         options.add_argument('--window-size=1920,1080')
-        self.driver = uc.Chrome(options=options, version_main=detect_chrome_version())
-        self.driver.set_page_load_timeout(REQUEST_TIMEOUT)
-        self.driver.set_script_timeout(SCRIPT_TIMEOUT)
-        WebDriverWait(self.driver, 10).until(EC.presence_of_element_located((By.TAG_NAME, "body")))
-        self.driver.switch_to.window(self.driver.current_window_handle)
-        logger.info("Инициализирован ChromeDriver для PassMark")
-        return self.driver
 
+        try:
+            self.driver = uc.Chrome(options=options, version_main=detect_chrome_version())
+            self.driver.set_page_load_timeout(REQUEST_TIMEOUT)
+            self.driver.set_script_timeout(SCRIPT_TIMEOUT)
+            WebDriverWait(self.driver, 10).until(EC.presence_of_element_located((By.TAG_NAME, "body")))
+            self.driver.switch_to.window(self.driver.current_window_handle)
+            logger.info("Инициализирован ChromeDriver для PassMark")
+        except Exception as e:
+            logger.error(f"Не удалось инициализировать ChromeDriver: {e}")
+            self.driver = None
+            return None
+
+        return self.driver
     def _search_cpu(self, model_name: str) -> Optional[float]:
         driver = self._get_driver()
+        if driver is None:
+            logger.error("Не удалось инициализировать драйвер. Поиск CPU прерван.")
+            return None
         mega_page_url = f"{self.cpu_base_url}/CPU_mega_page.html"
         driver.get(mega_page_url)
 
@@ -122,6 +132,9 @@ class PassMarkParser:
 
     def _search_gpu(self, model_name: str) -> Optional[float]:
         driver = self._get_driver()
+        if driver is None:
+            logger.error("Не удалось инициализировать драйвер. Поиск GPU прерван.")
+            return None
         mega_page_url = f"{self.gpu_base_url}/GPU_mega_page.html"
         driver.get(mega_page_url)
 

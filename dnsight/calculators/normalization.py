@@ -20,6 +20,17 @@ from dnsight.config.settings import (
 
 
 def norm_linear(value: Optional[float], min_val: float, max_val: float, cap: bool = True) -> float:
+    """Линейная нормализация значения в диапазон [0, 1].
+
+    Args:
+        value: Значение для нормализации.
+        min_val: Минимальное значение диапазона.
+        max_val: Максимальное значение диапазона.
+        cap: Ограничить результат в [0, 1] (по умолчанию True).
+
+    Returns:
+        Нормализованное значение в [0, 1] (или [0, inf] если cap=False).
+    """
     if value is None:
         return 0.0
     if max_val <= min_val:
@@ -31,6 +42,17 @@ def norm_linear(value: Optional[float], min_val: float, max_val: float, cap: boo
 
 
 def norm_log(value: Optional[float], min_val: float, max_val: float, cap: bool = True) -> float:
+    """Логарифмическая нормализация значения в диапазон [0, 1].
+
+    Args:
+        value: Значение для нормализации.
+        min_val: Минимальное значение диапазона.
+        max_val: Максимальное значение диапазона.
+        cap: Ограничить результат в [0, 1] (по умолчанию True).
+
+    Returns:
+        Нормализованное значение в [0, 1].
+    """
     if value is None or value <= 0:
         return 0.0
     if min_val <= 0:
@@ -47,6 +69,16 @@ def norm_log(value: Optional[float], min_val: float, max_val: float, cap: bool =
 
 
 def norm_categorical(value: Optional[str], mapping: Dict[Any, float], default: float = 0.0) -> float:
+    """Категориальная нормализация через маппинг значений.
+
+    Args:
+        value: Строковое значение для нормализации.
+        mapping: Словарь соответствий ключ -> значение.
+        default: Значение по умолчанию, если совпадение не найдено.
+
+    Returns:
+        Нормализованное значение из маппинга или default.
+    """
     if value is None:
         return default
     key = value.strip().lower()
@@ -61,6 +93,16 @@ def norm_categorical(value: Optional[str], mapping: Dict[Any, float], default: f
 
 
 def norm_threshold(value: Optional[float], thresholds: Dict[float, float], default: float = 0.0) -> float:
+    """Пороговая нормализация: возвращает значение из thresholds для первого подходящего порога.
+
+    Args:
+        value: Значение для нормализации.
+        thresholds: Словарь {порог: значение}, отсортированный по возрастанию порогов.
+        default: Значение по умолчанию, если значение ниже всех порогов.
+
+    Returns:
+        Нормализованное значение.
+    """
     if value is None:
         return default
     sorted_thresholds = sorted(thresholds.items())
@@ -74,6 +116,17 @@ def norm_threshold(value: Optional[float], thresholds: Dict[float, float], defau
 
 
 def norm_inverse_linear(value: Optional[float], min_val: float, max_val: float, cap: bool = True) -> float:
+    """Обратная линейная нормализация (меньше значение — выше результат).
+
+    Args:
+        value: Значение для нормализации.
+        min_val: Минимальное значение диапазона.
+        max_val: Максимальное значение диапазона.
+        cap: Ограничить результат в [0, 1] (по умолчанию True).
+
+    Returns:
+        Нормализованное значение в [0, 1].
+    """
     if value is None:
         return 0.0
     if max_val <= min_val:
@@ -85,6 +138,16 @@ def norm_inverse_linear(value: Optional[float], min_val: float, max_val: float, 
 
 
 def norm_power_margin(actual_watt: Optional[float], target_watt: float, max_margin: float = 1.5) -> float:
+    """Нормализация мощности с учётом целевого значения и допустимого превышения.
+
+    Args:
+        actual_watt: Фактическая мощность.
+        target_watt: Целевая мощность.
+        max_margin: Максимальный коэффициент превышения (по умолчанию 1.5).
+
+    Returns:
+        Нормализованное значение в [0, 1].
+    """
     if actual_watt is None or actual_watt <= 0 or target_watt <= 0:
         return 0.0
     ratio = actual_watt / target_watt
@@ -97,6 +160,14 @@ def norm_power_margin(actual_watt: Optional[float], target_watt: float, max_marg
 
 
 def extract_number(value: str) -> Optional[float]:
+    """Извлечь первое число из строки.
+
+    Args:
+        value: Строка для извлечения числа.
+
+    Returns:
+        Извлечённое число или None, если число не найдено.
+    """
     if not value:
         return None
     match = re.search(r'(\d+(?:\.\d+)?)', value.replace(',', '.'))
@@ -104,6 +175,14 @@ def extract_number(value: str) -> Optional[float]:
 
 
 def extract_pcie_version(value: str) -> Optional[float]:
+    """Извлечь версию PCIe из строки.
+
+    Args:
+        value: Строка с версией PCIe.
+
+    Returns:
+        Версия PCIe как float или None.
+    """
     if not value:
         return None
     match = re.search(r'(\d+\.?\d*)', value)
@@ -111,6 +190,14 @@ def extract_pcie_version(value: str) -> Optional[float]:
 
 
 def extract_lan_speed(value: str) -> Optional[float]:
+    """Извлечь скорость LAN из строки.
+
+    Args:
+        value: Строка со скоростью LAN.
+
+    Returns:
+        Скорость LAN как float или None.
+    """
     if not value:
         return None
     match = re.search(r'(\d+\.?\d*)\s*(гбит|гб|gb|gbit|g)', value, re.IGNORECASE)
@@ -121,6 +208,14 @@ def extract_lan_speed(value: str) -> Optional[float]:
 
 
 def sum_phases(value: str) -> int:
+    """Суммировать все числа, найденные в строке (например, для фаз питания).
+
+    Args:
+        value: Строка с числами.
+
+    Returns:
+        Сумма всех найденных чисел или 0.
+    """
     if not value:
         return 0
     numbers = re.findall(r'\d+', value)
@@ -128,6 +223,15 @@ def sum_phases(value: str) -> int:
 
 
 def find_key_contains(specs: Dict[str, str], *substrings) -> Optional[str]:
+    """Найти ключ в словаре, содержащий любую из указанных подстрок.
+
+    Args:
+        specs: Словарь характеристик.
+        *substrings: Подстроки для поиска в ключах.
+
+    Returns:
+        Найденный ключ или None.
+    """
     for key in specs.keys():
         key_lower = key.lower()
         if any(sub.lower() in key_lower for sub in substrings):
@@ -136,5 +240,14 @@ def find_key_contains(specs: Dict[str, str], *substrings) -> Optional[str]:
 
 
 def get_spec_value(specs: Dict[str, str], *substrings) -> Optional[str]:
+    """Получить значение характеристики по ключу, содержащему любую из подстрок.
+
+    Args:
+        specs: Словарь характеристик.
+        *substrings: Подстроки для поиска в ключах.
+
+    Returns:
+        Значение характеристики или None.
+    """
     key = find_key_contains(specs, *substrings)
     return specs.get(key) if key else None

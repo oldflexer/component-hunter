@@ -4,7 +4,16 @@ from sqlalchemy.orm import Session
 from typing import Optional
 
 class BaseComponent(ABC):
+    """Базовый абстрактный класс для всех компонентов ПК."""
+
     def __init__(self, db: Session, model_id: int, name: str):
+        """Инициализация компонента.
+
+        Args:
+            db: Активная сессия SQLAlchemy.
+            model_id: ID модели компонента.
+            name: Название компонента.
+        """
         self.db = db
         self.model_id = model_id
         self.name = name

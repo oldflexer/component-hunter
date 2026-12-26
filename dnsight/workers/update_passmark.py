@@ -17,16 +17,46 @@ from ..config.settings import PASSMARK_REQUEST_DELAY
 logger = get_logger("passmark_updater", "logs/passmark_updater.log", mode='a')
 
 def get_gpu_attribute_id(db: Session) -> int:
+    """Получить ID атрибута 'Графический процессор' для GPU.
+
+    Args:
+        db: Активная сессия SQLAlchemy.
+
+    Returns:
+        ID атрибута.
+
+    Raises:
+        ValueError: Если атрибут не найден.
+    """
     attr = db.query(Attribute).filter_by(name=ATTR_GPU_CHIP).first()
     if not attr:
         raise ValueError(f"Атрибут '{ATTR_GPU_CHIP}' не найден. Запустите парсинг DNS для GPU.")
     return attr.id
 
 def get_unique_gpu_raw_values(db: Session, attr_id: int) -> list:
+    """Получить уникальные сырые значения атрибута GPU из базы.
+
+    Args:
+        db: Активная сессия SQLAlchemy.
+        attr_id: ID атрибута 'Графический процессор'.
+
+    Returns:
+        Список уникальных строковых значений.
+    """
     raw_values = db.query(AttributeValue.raw_value).filter_by(attribute_id=attr_id).distinct().all()
     return [rv[0] for rv in raw_values if rv[0]]
 
 def get_model_ids_for_raw_value(db: Session, attr_id: int, raw_value: str) -> list:
+    """Получить ID моделей для заданного значения атрибута GPU.
+
+    Args:
+        db: Активная сессия SQLAlchemy.
+        attr_id: ID атрибута 'Графический процессор'.
+        raw_value: Сырое значение атрибута.
+
+    Returns:
+        Список ID моделей.
+    """
     product_ids = db.query(AttributeValue.product_id).filter(
         AttributeValue.attribute_id == attr_id,
         AttributeValue.raw_value == raw_value
@@ -38,6 +68,13 @@ def get_model_ids_for_raw_value(db: Session, attr_id: int, raw_value: str) -> li
     return [m[0] for m in models]
 
 def update_model_scores_and_benefit(db: Session, model_ids: list, score: float) -> None:
+    """Обновить скоры и Benefit для списка моделей.
+
+    Args:
+        db: Активная сессия SQLAlchemy.
+        model_ids: Список ID моделей.
+        score: Новое значение скора.
+    """
     for model_id in model_ids:
         new_score = ModelScore(
             model_id=model_id,
@@ -53,9 +90,22 @@ def update_model_scores_and_benefit(db: Session, model_ids: list, score: float) 
         db.flush()
 
 def update_passmark_scores(headless: bool = False, update_cpu: bool = True, update_gpu: bool = True) -> None:
+    """Обновить скоры PassMark для CPU и GPU.
+
+    Args:
+        headless: Запуск браузера в безголовом режиме.
+        update_cpu: Обновлять ли скоры CPU.
+        update_gpu: Обновлять ли скоры GPU.
+    """
     logger.info("Запуск обновления PassMark")
     db = get_db()
     parser = PassMarkParser(headless=headless)
+
+    if parser.driver is None:
+        logger.error("Не удалось инициализировать драйвер Chrome. Обновление PassMark невозможен.")
+        logger.info("Установите Google Chrome и попробуйте снова.")
+        db.close()
+        return
 
     # Загружаем выбранные категории PassMark из БД
     selected_categories = get_setting_json("passmark_selected_categories", ["cpu", "gpu"])

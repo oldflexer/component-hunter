@@ -112,6 +112,15 @@ def normalize_gpu_model(raw_model: str) -> str:
     return re.sub(r'\s*\[.*?\]', '', raw_model).strip()
 
 def ensure_product_type(db: Session, type_name: str) -> ProductType:
+    """Получить или создать тип продукта по имени.
+
+    Args:
+        db: Активная сессия SQLAlchemy.
+        type_name: Имя типа продукта.
+
+    Returns:
+        Объект ProductType.
+    """
     pt = db.query(ProductType).filter_by(name=type_name).first()
     if not pt:
         pt = ProductType(name=type_name)
@@ -121,6 +130,16 @@ def ensure_product_type(db: Session, type_name: str) -> ProductType:
     return pt
 
 def ensure_attribute(db: Session, attr_name: str, type_id: Optional[int] = None) -> Attribute:
+    """Получить или создать атрибут по имени.
+
+    Args:
+        db: Активная сессия SQLAlchemy.
+        attr_name: Имя атрибута.
+        type_id: ID типа продукта (опционально).
+
+    Returns:
+        Объект Attribute.
+    """
     attr = db.query(Attribute).filter_by(name=attr_name).first()
     if not attr:
         attr = Attribute(name=attr_name, type_id=type_id)
@@ -130,6 +149,16 @@ def ensure_attribute(db: Session, attr_name: str, type_id: Optional[int] = None)
     return attr
 
 def get_or_create_model(db: Session, model_name: str, type_id: int) -> Model:
+    """Получить или создать модель компонента.
+
+    Args:
+        db: Активная сессия SQLAlchemy.
+        model_name: Название модели.
+        type_id: ID типа продукта.
+
+    Returns:
+        Объект Model.
+    """
     model = db.query(Model).filter_by(name=model_name, type_id=type_id).first()
     if not model:
         model = Model(name=model_name, type_id=type_id)
@@ -519,7 +548,22 @@ def save_product_and_attributes(
     price: Optional[float],
     specs: Dict[str, str]
 ) -> Product:
-    prod_type = ensure_product_type(db, type_name)
+    """Сохранить продукт и его характеристики в базу данных.
+
+    Создаёт или обновляет продукт, его модель, атрибуты, цену и рассчитывает скор
+    для поддерживаемых типов компонентов (Motherboard, RAM, PSU, Storage, Case, Cooler).
+
+    Args:
+        db: Активная сессия SQLAlchemy.
+        type_name: Тип компонента.
+        product_name: Название продукта.
+        url: URL продукта на DNS-Shop.
+        price: Цена продукта (опционально).
+        specs: Словарь характеристик продукта.
+
+    Returns:
+        Объект Product.
+    """
     type_id_value = prod_type.id
 
     model_name = None
