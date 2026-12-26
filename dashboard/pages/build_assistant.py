@@ -52,10 +52,10 @@ def render_step_indicator(assistant):
                 is_current = current_step == step
 
                 if is_selected:
-                    label = f"✅ {STEP_NAMES_RU[step]}"
+                    label = "[OK] " + STEP_NAMES_RU[step]
                     button_type = "secondary"
                 elif is_current:
-                    label = f"⏳ {STEP_NAMES_RU[step]}"
+                    label = "[...] " + STEP_NAMES_RU[step]
                     button_type = "primary"
                 else:
                     label = STEP_NAMES_RU[step]
@@ -164,7 +164,7 @@ def render_current_step_options(assistant, component_service):
 
     # Если после фильтрации не осталось вариантов, показываем все с предупреждением
     if not compatible_options and options:
-        st.warning("⚠️ Нет полностью совместимых вариантов — показаны все (есть конфликты)")
+        st.warning("! Нет полностью совместимых вариантов — показаны все (есть конфликты)")
         compatible_options = options
 
     rows = []
@@ -278,13 +278,13 @@ def render_current_step_options(assistant, component_service):
 
         # B.2.6: Визуальный индикатор совместимости рядом с компонентом
         if has_conflict:
-            indicator = '❌'
+            indicator = "X"
         elif row.get("is_fallback", False):
-            indicator = '⚠️'
+            indicator = "!"
         elif has_warning:
-            indicator = '⚠️'
+            indicator = "!"
         else:
-            indicator = '✅'
+            indicator = "[OK]"
 
         col1, col2, col3 = st.columns([4, 2, 1])
         with col1:
@@ -312,9 +312,9 @@ def render_violations(assistant):
         st.markdown('**Критические ошибки (блокируют сборку):**')
         for v in critical:
             with st.container():
-                st.error('🔴 **' + v.rule_id + '**: ' + v.message)
+                st.error('[!] **' + v.rule_id + '**: ' + v.message)
                 if v.suggestion:
-                    st.caption('💡 ' + v.suggestion)
+                    st.caption('[!] ' + v.suggestion)
 
                 # B.2.7: Автозамена несовместимого компонента
                 # Определяем какой тип компонента нужно заменить
@@ -350,7 +350,7 @@ def render_violations(assistant):
                     if compatible:
                         # Берем лучший по benefit
                         best = max(compatible, key=lambda c: c.get_benefit() if c.get_benefit() else 0)
-                        if st.button('🔄 Заменить на совместимый: ' + best.name, key='replace_' + v.rule_id + '_' + str(hash(v.message)), use_container_width=True):
+                        if st.button('[->] Заменить на совместимый: ' + best.name, key='replace_' + v.rule_id + '_' + str(hash(v.message)), use_container_width=True):
                             # Удаляем текущий компонент этого типа
                             current = state.get_selected(component_type_to_replace.value)
                             if current:
@@ -363,9 +363,9 @@ def render_violations(assistant):
         st.markdown('**Предупреждения:**')
         for v in warnings:
             with st.container():
-                st.warning('🟡 **' + v.rule_id + '**: ' + v.message)
+                st.warning('! **' + v.rule_id + '**: ' + v.message)
                 if v.suggestion:
-                    st.caption('💡 ' + v.suggestion)
+                    st.caption('[!] ' + v.suggestion)
 
 
 def render_build_summary(assistant, component_service):
@@ -379,9 +379,9 @@ def render_build_summary(assistant, component_service):
     st.subheader("Итоговая сборка")
 
     if summary["critical_violations"] == 0:
-        st.success('✅ Все проверки пройдены — сборка совместима!')
+        st.success('[OK] Все проверки пройдены — сборка совместима!')
     else:
-        st.error('❌ Найдено ' + str(summary['critical_violations']) + ' критических ошибок')
+        st.error('X Найдено ' + str(summary['critical_violations']) + ' критических ошибок')
 
     import pandas as pd
     df_data = []

@@ -9,7 +9,7 @@ def render(db):
     st.markdown("<h2><i class='fas fa-cogs'></i> Настройки парсинга</h2>", unsafe_allow_html=True)
 
     # --- Выбор категорий для парсинга DNS ---
-    st.subheader("🌐 Категории для парсинга DNS")
+    st.subheader("[Сеть] Категории для парсинга DNS")
     available_categories = [k for k in CATEGORY_TO_TYPE if k in DNS_CATEGORIES]
 
     # Загружаем текущие настройки
@@ -18,11 +18,11 @@ def render(db):
 
     col_sel1, col_sel2 = st.columns(2)
     with col_sel1:
-        if st.button("✅ Все", width='stretch', help="Выбрать все категории"):
+        if st.button("[OK] Все", width='stretch', help="Выбрать все категории"):
             st.session_state.selected_categories = available_categories.copy()
             st.rerun()
     with col_sel2:
-        if st.button("❌ Ни одной", width='stretch', help="Снять выбор со всех категорий"):
+        if st.button("X Ни одной", width='stretch', help="Снять выбор со всех категорий"):
             st.session_state.selected_categories = []
             st.rerun()
 
@@ -42,18 +42,18 @@ def render(db):
     st.caption(f"Выбрано: {len(st.session_state.get('selected_categories', []))} из {len(available_categories)}")
 
     # --- Выбор категорий для PassMark ---
-    st.subheader("📊 Категории для обновления PassMark")
+    st.subheader("[График] Категории для обновления PassMark")
     available_passmark = list(PASSMARK_CATEGORY_TO_TYPE.keys())
 
     current_pm = st.session_state.get("selected_passmark_categories", list(PASSMARK_CATEGORY_TO_TYPE.keys()))
 
     col_pm1, col_pm2 = st.columns(2)
     with col_pm1:
-        if st.button("✅ Все", width='stretch', help="Выбрать все категории", key="pm_all"):
+        if st.button("[OK] Все", width='stretch', help="Выбрать все категории", key="pm_all"):
             st.session_state.selected_passmark_categories = available_passmark.copy()
             st.rerun()
     with col_pm2:
-        if st.button("❌ Ни одной", width='stretch', help="Снять выбор со всех категорий", key="pm_none"):
+        if st.button("X Ни одной", width='stretch', help="Снять выбор со всех категорий", key="pm_none"):
             st.session_state.selected_passmark_categories = []
             st.rerun()
 
@@ -75,13 +75,13 @@ def render(db):
     # --- Ручной бэкап ---
     st.divider()
     st.subheader("💾 Бэкап базы данных")
-    if st.button("📦 Создать бэкап сейчас", width='stretch'):
+    if st.button("[Пакет] Создать бэкап сейчас", width='stretch'):
         with st.spinner("Создание бэкапа..."):
             success = safe_create_backup()
             if success:
-                st.success("✅ Бэкап успешно создан!")
+                st.success("[OK] Бэкап успешно создан!")
             else:
-                st.error("❌ Ошибка при создании бэкапа (см. логи)")
+                st.error("X Ошибка при создании бэкапа (см. логи)")
 
     # Показать существующие бэкапы
     from pathlib import Path
