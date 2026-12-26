@@ -268,83 +268,86 @@ with st.sidebar:
     if "active_management_button" not in st.session_state:
         st.session_state.active_management_button = None
 
-    st.markdown('<div class="management-nav">', unsafe_allow_html=True)
+    # Кнопки управления в одну строку
+    cols = st.columns(4)
 
     # Кнопка "ПЦ" (Полный цикл)
     is_full_cycle = st.session_state.active_management_button == "ПЦ"
-    if st.button("ПЦ", width='stretch', disabled=st.session_state.busy,
-                 type="primary" if is_full_cycle else "secondary",
-                 key="mgmt_full_cycle", help="Полный цикл"):
-        st.session_state.active_management_button = "ПЦ"
-        run_full_update()
+    with cols[0]:
+        if st.button("ПЦ", use_container_width=True, disabled=st.session_state.busy,
+                     type="primary" if is_full_cycle else "secondary",
+                     key="mgmt_full_cycle", help="Полный цикл"):
+            st.session_state.active_management_button = "ПЦ"
+            run_full_update()
 
     # Кнопка "DNS" (Только DNS)
     is_dns = st.session_state.active_management_button == "DNS"
-    if st.button("DNS", width='stretch', disabled=st.session_state.busy,
-                 type="primary" if is_dns else "secondary",
-                 key="mgmt_dns", help="Только DNS"):
-        st.session_state.active_management_button = "DNS"
-        progress_bar = st.progress(0)
-        status_text = st.empty()
-        status_text.text("Начинаем парсинг DNS...")
-        try:
-            st.session_state.busy = True
-            run_dns_parsing(progress_bar=progress_bar, text_callback=status_text.text, categories=st.session_state.selected_categories)
-            progress_bar.progress(1.0)
-            status_text.text("DNS завершён")
-            st.success("Парсинг DNS завершён!")
-        except Exception as e:
-            status_text.text(f"[!] Ошибка: {e}")
-            st.error(f"[!] Ошибка: {e}")
-        finally:
-            st.session_state.busy = False
-            st.rerun()
+    with cols[1]:
+        if st.button("DNS", use_container_width=True, disabled=st.session_state.busy,
+                     type="primary" if is_dns else "secondary",
+                     key="mgmt_dns", help="Только DNS"):
+            st.session_state.active_management_button = "DNS"
+            progress_bar = st.progress(0)
+            status_text = st.empty()
+            status_text.text("Начинаем парсинг DNS...")
+            try:
+                st.session_state.busy = True
+                run_dns_parsing(progress_bar=progress_bar, text_callback=status_text.text, categories=st.session_state.selected_categories)
+                progress_bar.progress(1.0)
+                status_text.text("DNS завершён")
+                st.success("Парсинг DNS завершён!")
+            except Exception as e:
+                status_text.text(f"[!] Ошибка: {e}")
+                st.error(f"[!] Ошибка: {e}")
+            finally:
+                st.session_state.busy = False
+                st.rerun()
 
     # Кнопка "PM" (Только PassMark)
     is_passmark = st.session_state.active_management_button == "PM"
-    if st.button("PM", width='stretch', disabled=st.session_state.busy,
-                 type="primary" if is_passmark else "secondary",
-                 key="mgmt_passmark", help="Только PassMark"):
-        st.session_state.active_management_button = "PM"
-        progress_bar = st.progress(0)
-        status_text = st.empty()
-        status_text.text("Начинаем обновление PassMark...")
-        try:
-            st.session_state.busy = True
-            run_passmark_update(update_cpu=True, update_gpu=True, text_callback=status_text.text)
-            progress_bar.progress(1.0)
-            status_text.text("PassMark обновлён")
-            st.success("PassMark обновлён!")
-        except Exception as e:
-            status_text.text(f"[!] Ошибка: {e}")
-            st.error(f"[!] Ошибка: {e}")
-        finally:
-            st.session_state.busy = False
-            st.rerun()
+    with cols[2]:
+        if st.button("PM", use_container_width=True, disabled=st.session_state.busy,
+                     type="primary" if is_passmark else "secondary",
+                     key="mgmt_passmark", help="Только PassMark"):
+            st.session_state.active_management_button = "PM"
+            progress_bar = st.progress(0)
+            status_text = st.empty()
+            status_text.text("Начинаем обновление PassMark...")
+            try:
+                st.session_state.busy = True
+                run_passmark_update(update_cpu=True, update_gpu=True, text_callback=status_text.text)
+                progress_bar.progress(1.0)
+                status_text.text("PassMark обновлён")
+                st.success("PassMark обновлён!")
+            except Exception as e:
+                status_text.text(f"[!] Ошибка: {e}")
+                st.error(f"[!] Ошибка: {e}")
+            finally:
+                st.session_state.busy = False
+                st.rerun()
 
     # Кнопка "РБ" (Расчёт баллов)
     is_recalc = st.session_state.active_management_button == "РБ"
-    if st.button("РБ", width='stretch', disabled=st.session_state.busy,
-                 type="primary" if is_recalc else "secondary",
-                 key="mgmt_recalc", help="Расчёт баллов"):
-        st.session_state.active_management_button = "РБ"
-        progress_bar = st.progress(0)
-        status_text = st.empty()
-        status_text.text("Начинаем пересчёт...")
-        try:
-            st.session_state.busy = True
-            run_recalc_scores(progress_bar=progress_bar, text_callback=status_text.text)
-            progress_bar.progress(1.0)
-            status_text.text("Пересчёт завершён!")
-            st.success("Пересчёт баллов завершён!")
-        except Exception as e:
-            status_text.text(f"[!] Ошибка: {e}")
-            st.error(f"[!] Ошибка: {e}")
-        finally:
-            st.session_state.busy = False
-            st.rerun()
-
-    st.markdown('</div>', unsafe_allow_html=True)
+    with cols[3]:
+        if st.button("РБ", use_container_width=True, disabled=st.session_state.busy,
+                     type="primary" if is_recalc else "secondary",
+                     key="mgmt_recalc", help="Расчёт баллов"):
+            st.session_state.active_management_button = "РБ"
+            progress_bar = st.progress(0)
+            status_text = st.empty()
+            status_text.text("Начинаем пересчёт...")
+            try:
+                st.session_state.busy = True
+                run_recalc_scores(progress_bar=progress_bar, text_callback=status_text.text)
+                progress_bar.progress(1.0)
+                status_text.text("Пересчёт завершён!")
+                st.success("Пересчёт баллов завершён!")
+            except Exception as e:
+                status_text.text(f"[!] Ошибка: {e}")
+                st.error(f"[!] Ошибка: {e}")
+            finally:
+                st.session_state.busy = False
+                st.rerun()
 
     st.markdown("---")
 
