@@ -143,4 +143,4 @@ def recalculate_scores(db, status=None, progress_bar=None, text_callback=None):
         db.close()
 
 if __name__ == "__main__":
-    recalculate_scores()
+    recalculate_scores(db=get_db())
