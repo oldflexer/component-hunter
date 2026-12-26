@@ -20,8 +20,8 @@ def render_problem_table(db: Session, title: str, df: pd.DataFrame, product_ids:
     edited_df = st.data_editor(df_with_check, column_config=column_config, width='stretch',
                                hide_index=True, key=f"diagnostic_{key_suffix}")
 
-    if st.button(f"Удалить Выбрать товары для удаления", key=f"del_select_{key_suffix}"):
-        selected_mask = edited_df[""] == True
+    if st.button("Удалить выбранные товары", key=f"del_select_{key_suffix}"):
+        selected_mask = edited_df["Удалить"] == True
         if selected_mask.any():
             ids_to_delete = edited_df.loc[selected_mask, "ID"].tolist()
             st.session_state[f"to_delete_{key_suffix}"] = ids_to_delete

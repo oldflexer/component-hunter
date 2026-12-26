@@ -48,7 +48,7 @@ def main():
     safe_create_backup(text_callback=log_callback)
 
     parser = DNSParser(headless=False)
-    if parser.driver is None:
+    if parser.ensure_driver() is None:
         logger.error("Не удалось инициализировать драйвер Chrome. Парсинг DNS невозможен.")
         logger.info("Установите Google Chrome и попробуйте снова.")
         return

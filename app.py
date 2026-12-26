@@ -70,7 +70,7 @@ def run_dns_parsing(progress_bar=None, text_callback=None, categories=None) -> s
     safe_create_backup(text_callback)
 
     parser = None
-    dashboard_logger = get_logger("dashboard", "logs/dashboard.log", mode='w')
+    dashboard_logger = get_logger("dashboard", "logs/dashboard.log", mode='a')
     processed_types = set()
 
     if categories is None:
@@ -86,7 +86,7 @@ def run_dns_parsing(progress_bar=None, text_callback=None, categories=None) -> s
 
     try:
         parser = DNSParser(headless=False)
-        if parser.driver is None:
+        if parser.ensure_driver() is None:
             dashboard_logger.error("Не удалось инициализировать драйвер Chrome. Парсинг DNS невозможен.")
             if text_callback:
                 text_callback("[!] Chrome не найден. Установите Google Chrome для парсинга DNS.")
