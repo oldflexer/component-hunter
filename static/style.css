@@ -329,11 +329,11 @@ html, body, [class*="st"] {
     box-shadow: none !important;
 }
 
-/* Навигация управления — кнопки без скруглений, с зелеными акцентами */
+/* Навигация управления — кнопки в одну строку, равной ширины, с зелеными акцентами */
 .management-nav {
     display: flex !important;
-    flex-direction: column !important;
-    gap: 0 !important;
+    flex-direction: row !important;
+    gap: 4px !important;
     margin: 0 !important;
     padding: 0 !important;
 }
@@ -341,12 +341,14 @@ html, body, [class*="st"] {
 .management-nav .stButton {
     margin: 0 !important;
     padding: 0 !important;
-    width: 100% !important;
+    flex: 1 !important;
+    width: auto !important;
 }
 
 .management-nav .stButton > button {
     display: flex !important;
     align-items: center !important;
+    justify-content: center !important;
     width: 100% !important;
     padding: 4px 8px !important;
     margin: 0 !important;
@@ -357,13 +359,12 @@ html, body, [class*="st"] {
     color: #888888 !important;
     cursor: pointer !important;
     transition: all 0.2s ease !important;
-    text-align: left !important;
+    text-align: center !important;
     font-size: 0.8rem !important;
     font-weight: 600 !important;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
     position: relative !important;
     overflow: hidden !important;
-    justify-content: flex-start !important;
     gap: 4px !important;
     height: auto !important;
     min-height: 24px !important;

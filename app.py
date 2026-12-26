@@ -270,20 +270,20 @@ with st.sidebar:
 
     st.markdown('<div class="management-nav">', unsafe_allow_html=True)
 
-    # Кнопка "Полный цикл"
-    is_full_cycle = st.session_state.active_management_button == "Полный цикл"
-    if st.button("Полный цикл", width='stretch', disabled=st.session_state.busy,
+    # Кнопка "ПЦ" (Полный цикл)
+    is_full_cycle = st.session_state.active_management_button == "ПЦ"
+    if st.button("ПЦ", width='stretch', disabled=st.session_state.busy,
                  type="primary" if is_full_cycle else "secondary",
-                 key="mgmt_full_cycle"):
-        st.session_state.active_management_button = "Полный цикл"
+                 key="mgmt_full_cycle", help="Полный цикл"):
+        st.session_state.active_management_button = "ПЦ"
         run_full_update()
 
-    # Кнопка "Только DNS"
-    is_dns = st.session_state.active_management_button == "Только DNS"
-    if st.button("Только DNS", width='stretch', disabled=st.session_state.busy,
+    # Кнопка "DNS" (Только DNS)
+    is_dns = st.session_state.active_management_button == "DNS"
+    if st.button("DNS", width='stretch', disabled=st.session_state.busy,
                  type="primary" if is_dns else "secondary",
-                 key="mgmt_dns"):
-        st.session_state.active_management_button = "Только DNS"
+                 key="mgmt_dns", help="Только DNS"):
+        st.session_state.active_management_button = "DNS"
         progress_bar = st.progress(0)
         status_text = st.empty()
         status_text.text("Начинаем парсинг DNS...")
@@ -300,12 +300,12 @@ with st.sidebar:
             st.session_state.busy = False
             st.rerun()
 
-    # Кнопка "Только PassMark"
-    is_passmark = st.session_state.active_management_button == "Только PassMark"
-    if st.button("Только PassMark", width='stretch', disabled=st.session_state.busy,
+    # Кнопка "PM" (Только PassMark)
+    is_passmark = st.session_state.active_management_button == "PM"
+    if st.button("PM", width='stretch', disabled=st.session_state.busy,
                  type="primary" if is_passmark else "secondary",
-                 key="mgmt_passmark"):
-        st.session_state.active_management_button = "Только PassMark"
+                 key="mgmt_passmark", help="Только PassMark"):
+        st.session_state.active_management_button = "PM"
         progress_bar = st.progress(0)
         status_text = st.empty()
         status_text.text("Начинаем обновление PassMark...")
@@ -322,12 +322,12 @@ with st.sidebar:
             st.session_state.busy = False
             st.rerun()
 
-    # Кнопка "Расчёт баллов"
-    is_recalc = st.session_state.active_management_button == "Расчёт баллов"
-    if st.button("Расчёт баллов", width='stretch', disabled=st.session_state.busy,
+    # Кнопка "РБ" (Расчёт баллов)
+    is_recalc = st.session_state.active_management_button == "РБ"
+    if st.button("РБ", width='stretch', disabled=st.session_state.busy,
                  type="primary" if is_recalc else "secondary",
-                 key="mgmt_recalc"):
-        st.session_state.active_management_button = "Расчёт баллов"
+                 key="mgmt_recalc", help="Расчёт баллов"):
+        st.session_state.active_management_button = "РБ"
         progress_bar = st.progress(0)
         status_text = st.empty()
         status_text.text("Начинаем пересчёт...")
