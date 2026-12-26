@@ -166,8 +166,8 @@ def render_table_with_data_editor(db: Session, table_name: str, id_column: str, 
     # Кнопка для удаления отмеченных чекбоксами
     if st.button(f"Удалить отмеченные", key=f"del_selected_{table_name}"):
         to_delete_mask = edited_df[delete_col] == True
+        id_col_name = df.columns[1] if len(df.columns) > 1 else "id"
         if to_delete_mask.any():
-            id_col_name = df.columns[1]
             ids_to_delete = edited_df.loc[to_delete_mask, id_col_name].tolist()
             st.session_state[f"to_delete_{table_name}"] = ids_to_delete
             st.session_state[f"show_confirm_{table_name}"] = True

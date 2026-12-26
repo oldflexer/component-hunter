@@ -3,6 +3,7 @@ import os
 import random
 import time
 import re
+from urllib.parse import urlparse, urljoin
 from typing import List, Dict, Optional
 
 import undetected_chromedriver as uc
@@ -248,10 +249,8 @@ class DNSParser:
                     image_url = image_elem.get('src') or image_elem.get('data-src')
                     if image_url:
                         if not image_url.startswith('http'):
-                            from urllib.parse import urljoin
-                            image_url = urljoin(self.base_url, image_url)
+                                image_url = urljoin(self.base_url, image_url)
                         # Валидация URL: должен иметь схему и домен
-                        from urllib.parse import urlparse
                         parsed = urlparse(image_url)
                         if not parsed.scheme or not parsed.netloc:
                             self.logger.warning(f"Некорректный URL изображения для {name}: {image_url}")
