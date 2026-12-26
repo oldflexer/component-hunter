@@ -1,0 +1,34 @@
+version: "3.8"
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: dnsight-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=sqlite:////data/dnsight.db
+      - ALLOWED_ORIGINS=*
+    volumes:
+      - dnsight_data:/data
+      - dnsight_logs:/logs
+      - dnsight_backups:/backups
+    depends_on:
+      - frontend
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: dnsight-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+
+volumes:
+  dnsight_data:
+  dnsight_logs:
+  dnsight_backups:
