@@ -37,6 +37,9 @@ st.markdown("""
     [class*="en7m6i63"] {
         display: none !important;
     }
+    [data-testid="stMainBlockContainer"] {
+        padding-top: 16px !important;
+    }
 </style>
 """, unsafe_allow_html=True)
 
