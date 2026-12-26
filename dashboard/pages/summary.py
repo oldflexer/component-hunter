@@ -9,7 +9,7 @@ from dashboard.utils import get_last_benefit, get_last_score
 from dnsight.config.settings import CACHE_TTL
 
 
-# @st.cache_data(ttl=CACHE_TTL)
+@st.cache_data(ttl=CACHE_TTL)
 def get_current_and_prev_avg(component_type: str, days_ago: int = 7):
     db = SessionLocal()
     try:
