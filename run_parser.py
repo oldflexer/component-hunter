@@ -63,6 +63,7 @@ def main():
         logger.exception("Критическая ошибка в основном цикле")
     finally:
         parser.close()
+        db.close()
     logger.info("Парсинг завершён")
 
 if __name__ == "__main__":

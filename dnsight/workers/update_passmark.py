@@ -52,7 +52,7 @@ def update_model_scores_and_benefit(db: Session, model_ids: list, score: float) 
             update_benefit_for_product(prod, db)
         db.flush()
 
-def update_passmark_scores(headless: bool = True, update_cpu: bool = True, update_gpu: bool = True) -> None:
+def update_passmark_scores(headless: bool = False, update_cpu: bool = True, update_gpu: bool = True) -> None:
     logger.info("Запуск обновления PassMark")
     db = get_db()
     parser = PassMarkParser(headless=headless)
@@ -136,4 +136,4 @@ def update_passmark_scores(headless: bool = True, update_cpu: bool = True, updat
         logger.info("Обновление PassMark завершено")
 
 if __name__ == "__main__":
-    update_passmark_scores(headless=True)
+    update_passmark_scores(headless=False)
