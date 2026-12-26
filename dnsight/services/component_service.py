@@ -168,11 +168,25 @@ class ComponentService:
             return []
         model_ids = [m.id for m in models]
         scores_by_model = self._get_latest_scores_for_models(model_ids)
+
+        # Предзагружаем продукты и атрибуты одним запросом каждый
+        products = (
+            self.db.query(Product).filter(Product.model_id.in_(model_ids)).all()
+        )
+        product_by_model = {p.model_id: p for p in products}
+        product_ids = [p.id for p in products]
+        attrs_by_product = self._get_attributes_for_products(product_ids)
+
         components = []
         for model in models:
             score = scores_by_model.get(model.id)
-            if score is not None:
-                components.append(CPUComponent(self.db, model.id, model.name))
+            if score is None:
+                continue
+            product = product_by_model.get(model.id)
+            attrs = attrs_by_product.get(product.id, {}) if product else {}
+            components.append(
+                CPUComponent(self.db, model.id, model.name, product=product, attrs=attrs)
+            )
         return components
 
     def get_gpu_components(self) -> list[GPUComponent]:
@@ -186,11 +200,24 @@ class ComponentService:
             return []
         model_ids = [m.id for m in models]
         scores_by_model = self._get_latest_scores_for_models(model_ids)
+
+        products = (
+            self.db.query(Product).filter(Product.model_id.in_(model_ids)).all()
+        )
+        product_by_model = {p.model_id: p for p in products}
+        product_ids = [p.id for p in products]
+        attrs_by_product = self._get_attributes_for_products(product_ids)
+
         components = []
         for model in models:
             score = scores_by_model.get(model.id)
-            if score is not None:
-                components.append(GPUComponent(self.db, model.id, model.name))
+            if score is None:
+                continue
+            product = product_by_model.get(model.id)
+            attrs = attrs_by_product.get(product.id, {}) if product else {}
+            components.append(
+                GPUComponent(self.db, model.id, model.name, product=product, attrs=attrs)
+            )
         return components
 
     def get_mb_components(self) -> list[MotherboardComponent]:
@@ -275,11 +302,24 @@ class ComponentService:
             return []
         model_ids = [m.id for m in models]
         scores_by_model = self._get_latest_scores_for_models(model_ids)
+
+        products = (
+            self.db.query(Product).filter(Product.model_id.in_(model_ids)).all()
+        )
+        product_by_model = {p.model_id: p for p in products}
+        product_ids = [p.id for p in products]
+        attrs_by_product = self._get_attributes_for_products(product_ids)
+
         components = []
         for model in models:
             score = scores_by_model.get(model.id)
-            if score is not None:
-                components.append(RAMComponent(self.db, model.id, model.name))
+            if score is None:
+                continue
+            product = product_by_model.get(model.id)
+            attrs = attrs_by_product.get(product.id, {}) if product else {}
+            components.append(
+                RAMComponent(self.db, model.id, model.name, product=product, attrs=attrs)
+            )
         return components
 
     def get_psu_components(self) -> list[PSUComponent]:
@@ -293,11 +333,24 @@ class ComponentService:
             return []
         model_ids = [m.id for m in models]
         scores_by_model = self._get_latest_scores_for_models(model_ids)
+
+        products = (
+            self.db.query(Product).filter(Product.model_id.in_(model_ids)).all()
+        )
+        product_by_model = {p.model_id: p for p in products}
+        product_ids = [p.id for p in products]
+        attrs_by_product = self._get_attributes_for_products(product_ids)
+
         components = []
         for model in models:
             score = scores_by_model.get(model.id)
-            if score is not None:
-                components.append(PSUComponent(self.db, model.id, model.name))
+            if score is None:
+                continue
+            product = product_by_model.get(model.id)
+            attrs = attrs_by_product.get(product.id, {}) if product else {}
+            components.append(
+                PSUComponent(self.db, model.id, model.name, product=product, attrs=attrs)
+            )
         return components
 
     def get_storage_components(self) -> list[StorageComponent]:
@@ -311,11 +364,24 @@ class ComponentService:
             return []
         model_ids = [m.id for m in models]
         scores_by_model = self._get_latest_scores_for_models(model_ids)
+
+        products = (
+            self.db.query(Product).filter(Product.model_id.in_(model_ids)).all()
+        )
+        product_by_model = {p.model_id: p for p in products}
+        product_ids = [p.id for p in products]
+        attrs_by_product = self._get_attributes_for_products(product_ids)
+
         components = []
         for model in models:
             score = scores_by_model.get(model.id)
-            if score is not None:
-                components.append(StorageComponent(self.db, model.id, model.name))
+            if score is None:
+                continue
+            product = product_by_model.get(model.id)
+            attrs = attrs_by_product.get(product.id, {}) if product else {}
+            components.append(
+                StorageComponent(self.db, model.id, model.name, product=product, attrs=attrs)
+            )
         return components
 
     def get_cooler_components(self) -> list[CoolerComponent]:
