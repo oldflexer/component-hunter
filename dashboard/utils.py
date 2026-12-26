@@ -1,6 +1,8 @@
 from datetime import datetime, timedelta
 import pandas as pd
+import streamlit as st
 from sqlalchemy.orm import Session
+from sqlalchemy import text
 from dnsight.core.models import PriceHistory, ModelScore, BenefitHistory
 
 def get_last_price(db: Session, product_id: int):
@@ -28,6 +30,47 @@ def get_delta_ratio(db: Session, product_id: int, days: int = 7) -> float:
     if not prev or prev.benefit == 0:
         return 1.0
     return last.benefit / prev.benefit
+
+def render_delete_confirmation(
+    db: Session,
+    ids_to_delete: list[int],
+    table_name: str,
+    id_column: str = "id",
+    success_message: str = "Удалено {count} записей.",
+    related_tables: dict[str, str] | None = None,
+) -> bool:
+    """Универсальное удаление записей с подтверждением и каскадной очисткой.
+
+    Args:
+        db: Активная сессия SQLAlchemy.
+        ids_to_delete: Список ID для удаления.
+        table_name: Имя таблицы.
+        id_column: Имя столбца с ID (по умолчанию 'id').
+        success_message: Сообщение об успехе (поддерживает {count}).
+        related_tables: Словарь {таблица: условие WHERE} для каскадного удаления связанных записей.
+
+    Returns:
+        True если удаление прошло успешно, False в противном случае.
+    """
+    if not ids_to_delete:
+        return False
+    try:
+        ids_str = ",".join(str(id_) for id_ in ids_to_delete)
+        if related_tables:
+            for rel_table, rel_condition in related_tables.items():
+                db.execute(
+                    text(f"DELETE FROM {rel_table} WHERE {rel_condition.format(ids=ids_str)}")
+                )
+        db.execute(text(f"DELETE FROM {table_name} WHERE {id_column} IN ({ids_str})"))
+        db.commit()
+        db.expire_all()
+        st.success(success_message.format(count=len(ids_to_delete)))
+        return True
+    except Exception as e:
+        db.rollback()
+        st.error(f"Ошибка удаления: {type(e).__name__}: {e}")
+        return False
+
 
 def normalize_matrix(matrix):
     flat = []
