@@ -13,11 +13,9 @@ def random_ua() -> str:
     return random.choice(USER_AGENTS) if USER_AGENTS else "Mozilla/5.0"
 
 class BaseParser(ABC):
-    def __init__(self, use_proxy: bool = False):
+    def __init__(self):
         self.session = requests.Session()
         self.session.headers.update({'User-Agent': random_ua()})
-        if use_proxy:
-            pass
         self.timeout = REQUEST_TIMEOUT
 
     def _get_soup(self, url: str, retries: int = MAX_RETRIES) -> BeautifulSoup:

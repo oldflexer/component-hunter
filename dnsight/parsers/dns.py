@@ -51,11 +51,19 @@ class DNSParser:
         return self.driver
 
     def _handle_error_page(self, driver) -> bool:
-        """Проверяет, есть ли на странице элемент error-code, и если да – делает cooldown."""
+        """Проверяет, есть ли на странице элемент ошибки, и если да – делает cooldown."""
         try:
+            # Проверяем div.error-code (существующая логика)
             error_elem = driver.find_element(By.CSS_SELECTOR, 'div.error-code')
             if error_elem:
                 self.logger.warning("Обнаружена страница с ошибкой, применяем cooldown 5 минут...")
+                time.sleep(COOLDOWN_SECONDS)
+                return True
+
+            # Проверяем 403 Forbidden (новая логика)
+            title_elem = driver.find_element(By.CSS_SELECTOR, 'div.title')
+            if title_elem and ("403" in title_elem.text or "Forbidden" in title_elem.text):
+                self.logger.warning("Обнаружена ошибка 403 Forbidden, применяем cooldown 5 минут...")
                 time.sleep(COOLDOWN_SECONDS)
                 return True
         except:
@@ -63,6 +71,22 @@ class DNSParser:
         return False
 
     def parse_category(self, category_key: str, max_pages: Optional[int] = None, max_items: Optional[int] = None) -> List[Dict]:
+        """Парсинг категории с повторными попытками при 0 товарах."""
+        products = []
+        for attempt in range(3):  # до 3 попыток
+            products = self._parse_category_attempt(category_key, max_pages, max_items)
+            if products:
+                break
+            self.logger.warning(f"Попытка {attempt+1}/3: 0 товаров для {category_key}, повтор через 30 сек...")
+            time.sleep(30)
+
+        if not products:
+            self.logger.error(f"Не удалось получить товары для {category_key} после 3 попыток")
+
+        return products
+
+    def _parse_category_attempt(self, category_key: str, max_pages: Optional[int] = None, max_items: Optional[int] = None) -> List[Dict]:
+        """Одна попытка парсинга категории."""
         if category_key not in DNS_CATEGORIES:
             raise ValueError(f"Unknown category: {category_key}")
 
@@ -112,8 +136,7 @@ class DNSParser:
             time.sleep(random.uniform(5, 10))
         except Exception as e:
             self.logger.warning(f"Не удалось сменить город: {e}. Продолжаем с текущим городом.")
-
-        # --- Парсинг ---
+# --- Парсинг ---
         self.logger.info(f"Начинаем парсинг категории {category_key} (бесконечная прокрутка)")
 
         products = []
