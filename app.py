@@ -28,9 +28,10 @@ def get_image_base64(path):
 
 logo_base64 = get_image_base64("static/logo.png")
 
-st.set_page_config(page_title="Component Hunter", layout="wide", page_icon="static/favicon.ico")
+st.set_page_config(page_title="Component Hunter", layout="wide", page_icon="static/favicon.ico", initial_sidebar_state="expanded")
 
 st.markdown("""
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
     [data-testid="stSidebarHeader"] {
         display: none !important;
@@ -226,6 +227,43 @@ st.markdown("""
     .component-card .indicator.warn { color: #f59e0b; }
     .component-card .indicator.conflict { color: #ef4444; }
     .component-card .indicator.fallback { color: #f59e0b; }
+    /* Адаптивность для мобильных устройств */
+    @media (max-width: 768px) {
+        .stSidebar {
+            width: 280px !important;
+        }
+        .stDataFrame {
+            font-size: 0.8rem;
+        }
+        .stButton > button {
+            width: 100%;
+            margin-bottom: 4px;
+        }
+        .stColumns > div {
+            width: 100% !important;
+            flex: 1 1 100% !important;
+        }
+        .component-card {
+            padding: 10px;
+        }
+        .stMetric {
+            padding: 8px;
+        }
+        .stMetric [data-testid="stMetricValue"] {
+            font-size: 1.2rem;
+        }
+    }
+    @media (max-width: 480px) {
+        .stSidebar {
+            width: 240px !important;
+        }
+        .stDataFrame {
+            font-size: 0.7rem;
+        }
+        .stMetric [data-testid="stMetricValue"] {
+            font-size: 1rem;
+        }
+    }
 </style>
 """, unsafe_allow_html=True)
 
