@@ -1,24 +1,27 @@
 """
 Тесты для dashboard/pages/selection.py
 """
+
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from sqlalchemy import create_engine, text
-from sqlalchemy.orm import sessionmaker, Session
-from dnsight.core.database import Base
-from dnsight.core.models import ProductType, Product, Model, ModelScore, PriceHistory
-from dnsight.config.settings import ComponentType
+from sqlalchemy.orm import sessionmaker
+
 from dashboard.pages.selection import get_cpu_list, get_gpu_list, get_mb_list
+from dnsight.core.database import Base
+from dnsight.core.models import Model, ModelScore, PriceHistory, Product, ProductType
 
 
 class TestGetCpuList:
     """Тесты для get_cpu_list с изолированной in-memory БД."""
 
     def setup_method(self):
-        self.engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        self.engine = create_engine(
+            "sqlite:///:memory:", connect_args={"check_same_thread": False}
+        )
         Base.metadata.create_all(bind=self.engine)
         SessionFactory = sessionmaker(bind=self.engine)
         self.db = SessionFactory()
@@ -80,7 +83,7 @@ class TestGetCpuList:
             type_id=self.pt.id,
             model_id=model.id,
             name="CPU No Score Product",
-            url=f"https://example.com/cpu-noscore",
+            url="https://example.com/cpu-noscore",
         )
         self.db.add(p)
         self.db.commit()
@@ -94,7 +97,9 @@ class TestGetGpuList:
     """Тесты для get_gpu_list с изолированной in-memory БД."""
 
     def setup_method(self):
-        self.engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        self.engine = create_engine(
+            "sqlite:///:memory:", connect_args={"check_same_thread": False}
+        )
         Base.metadata.create_all(bind=self.engine)
         SessionFactory = sessionmaker(bind=self.engine)
         self.db = SessionFactory()
@@ -109,7 +114,9 @@ class TestGetGpuList:
             self.db.add(model)
             self.db.flush()
 
-            score = ModelScore(model_id=model.id, score=2000.0 + i * 1000, source="test")
+            score = ModelScore(
+                model_id=model.id, score=2000.0 + i * 1000, source="test"
+            )
             self.db.add(score)
 
             p = Product(
@@ -144,7 +151,9 @@ class TestGetMbList:
     """Тесты для get_mb_list с изолированной in-memory БД."""
 
     def setup_method(self):
-        self.engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        self.engine = create_engine(
+            "sqlite:///:memory:", connect_args={"check_same_thread": False}
+        )
         Base.metadata.create_all(bind=self.engine)
         SessionFactory = sessionmaker(bind=self.engine)
         self.db = SessionFactory()

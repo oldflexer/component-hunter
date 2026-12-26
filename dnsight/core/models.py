@@ -1,8 +1,20 @@
-from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey, UniqueConstraint, Text, Boolean
+from datetime import UTC, datetime
+
+from sqlalchemy import (
+    Boolean,
+    Column,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import declarative_base, relationship
-from datetime import datetime, timezone
 
 Base = declarative_base()
+
 
 class ProductType(Base):
     """Тип продукта (CPU, GPU, Motherboard, RAM, Case, Cooler, PSU, Storage)."""
@@ -30,7 +42,9 @@ class Model(Base):
     )
 
     product_type = relationship("ProductType", back_populates="models")
-    scores = relationship("ModelScore", back_populates="model", cascade="all, delete-orphan")
+    scores = relationship(
+        "ModelScore", back_populates="model", cascade="all, delete-orphan"
+    )
     products = relationship("Product", back_populates="model")
 
 
@@ -42,7 +56,12 @@ class ModelScore(Base):
     model_id = Column(Integer, ForeignKey("models.id"), nullable=False)
     score = Column(Float, nullable=False)
     source = Column(String(50), default="passmark")
-    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc), index=True)
+    updated_at = Column(
+        DateTime,
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
+        index=True,
+    )
 
     model = relationship("Model", back_populates="scores")
 
@@ -55,18 +74,28 @@ class Product(Base):
     type_id = Column(Integer, ForeignKey("product_types.id"), nullable=False)
     model_id = Column(Integer, ForeignKey("models.id"), nullable=True)
     name = Column(String(200), nullable=False)
-    url = Column(String(500), unique=True)   # dns_url
+    url = Column(String(500), unique=True)  # dns_url
     image_url = Column(String(500), nullable=True)  # ссылка на изображение товара
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
-    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
+    updated_at = Column(
+        DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC)
+    )
     is_active = Column(Boolean, default=True, index=True)
-    last_seen_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+    last_seen_at = Column(
+        DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC)
+    )
 
     product_type = relationship("ProductType", back_populates="products")
     model = relationship("Model", back_populates="products")
-    attribute_values = relationship("AttributeValue", back_populates="product", cascade="all, delete-orphan")
-    price_history = relationship("PriceHistory", back_populates="product", cascade="all, delete-orphan")
-    benefit_history = relationship("BenefitHistory", back_populates="product", cascade="all, delete-orphan")
+    attribute_values = relationship(
+        "AttributeValue", back_populates="product", cascade="all, delete-orphan"
+    )
+    price_history = relationship(
+        "PriceHistory", back_populates="product", cascade="all, delete-orphan"
+    )
+    benefit_history = relationship(
+        "BenefitHistory", back_populates="product", cascade="all, delete-orphan"
+    )
 
 
 class Attribute(Base):
@@ -78,7 +107,9 @@ class Attribute(Base):
     type_id = Column(Integer, ForeignKey("product_types.id"), nullable=True)
 
     product_type = relationship("ProductType", back_populates="attributes")
-    attribute_values = relationship("AttributeValue", back_populates="attribute", cascade="all, delete-orphan")
+    attribute_values = relationship(
+        "AttributeValue", back_populates="attribute", cascade="all, delete-orphan"
+    )
 
 
 class AttributeValue(Base):
@@ -89,7 +120,9 @@ class AttributeValue(Base):
     product_id = Column(Integer, ForeignKey("products.id"), nullable=False)
     attribute_id = Column(Integer, ForeignKey("attributes.id"), nullable=False)
     raw_value = Column(String(500), nullable=False)
-    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+    updated_at = Column(
+        DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC)
+    )
 
     product = relationship("Product", back_populates="attribute_values")
     attribute = relationship("Attribute", back_populates="attribute_values")
@@ -102,7 +135,7 @@ class PriceHistory(Base):
     id = Column(Integer, primary_key=True)
     product_id = Column(Integer, ForeignKey("products.id"), nullable=False)
     price = Column(Float, nullable=False)
-    timestamp = Column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
+    timestamp = Column(DateTime, default=lambda: datetime.now(UTC), index=True)
 
     product = relationship("Product", back_populates="price_history")
 
@@ -114,7 +147,7 @@ class BenefitHistory(Base):
     id = Column(Integer, primary_key=True)
     product_id = Column(Integer, ForeignKey("products.id"), nullable=False)
     benefit = Column(Float, nullable=False)
-    timestamp = Column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
+    timestamp = Column(DateTime, default=lambda: datetime.now(UTC), index=True)
 
     product = relationship("Product", back_populates="benefit_history")
 
@@ -139,5 +172,5 @@ class SavedBuild(Base):
     total_tdp = Column(Integer, nullable=False, default=0)
     recommended_psu_power = Column(Integer, nullable=False, default=0)
     components_json = Column(Text, nullable=False)  # JSON с компонентами сборки
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
-    updated_at = Column(DateTime, onupdate=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
+    updated_at = Column(DateTime, onupdate=lambda: datetime.now(UTC))

@@ -1,6 +1,7 @@
 """
 Тесты для dashboard/pages/queries.py
 """
+
 import sys
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -17,7 +18,9 @@ class TestGetComponentData:
         self.db = MagicMock()
         self.mock_type = MagicMock()
         self.mock_type.id = 1
-        self.db.query.return_value.filter_by.return_value.first.return_value = self.mock_type
+        self.db.query.return_value.filter_by.return_value.first.return_value = (
+            self.mock_type
+        )
 
     def test_returns_empty_list_when_type_not_found(self):
         """Возвращает пустой список когда тип не найден."""
@@ -41,7 +44,9 @@ class TestGetComponentData:
         mock_product.name = "Test Product"
         mock_product.product_type.name = "CPU"
 
-        self.db.query.return_value.filter_by.return_value.all.return_value = [mock_product]
+        self.db.query.return_value.filter_by.return_value.all.return_value = [
+            mock_product
+        ]
         self.db.query.return_value.filter.return_value.distinct.return_value.all.return_value = []
         self.db.query.return_value.filter.return_value.filter.return_value.distinct.return_value.all.return_value = []
 
@@ -59,7 +64,9 @@ class TestGetComponentData:
         mock_product.name = "Test Product"
         mock_product.product_type.name = "CPU"
 
-        self.db.query.return_value.filter_by.return_value.all.return_value = [mock_product]
+        self.db.query.return_value.filter_by.return_value.all.return_value = [
+            mock_product
+        ]
         self.db.query.return_value.filter.return_value.distinct.return_value.all.return_value = []
         self.db.query.return_value.filter.return_value.filter.return_value.distinct.return_value.all.return_value = []
 
@@ -80,8 +87,20 @@ class TestRenderTable:
     def test_renders_dataframe_when_data_exists(self):
         """Рендерит DataFrame когда есть данные."""
         data = [
-            {"product_name": "CPU 1", "model_name": "Model 1", "score": 1000.0, "price": 5000.0, "benefit": 0.2},
-            {"product_name": "CPU 2", "model_name": "Model 2", "score": 2000.0, "price": 10000.0, "benefit": 0.2},
+            {
+                "product_name": "CPU 1",
+                "model_name": "Model 1",
+                "score": 1000.0,
+                "price": 5000.0,
+                "benefit": 0.2,
+            },
+            {
+                "product_name": "CPU 2",
+                "model_name": "Model 2",
+                "score": 2000.0,
+                "price": 10000.0,
+                "benefit": 0.2,
+            },
         ]
         with patch("streamlit.dataframe") as mock_df:
             render_table(data, "CPU")

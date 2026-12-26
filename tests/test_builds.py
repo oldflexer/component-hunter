@@ -1,24 +1,24 @@
 """
 Тесты для dashboard/pages/builds.py
 """
+
 import sys
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from dashboard.pages.builds import (
-    get_all_last_prices,
+    _filter_by_budget,
+    _select_best_by_criterion,
+    _socket_match,
     calculate_combined_gpu,
     calculate_combined_mb,
-    _filter_by_budget,
-    _socket_match,
-    select_builds_by_budget,
-    _select_best_by_criterion,
-    save_build,
-    load_saved_builds,
     delete_saved_build,
+    get_all_last_prices,
     get_build_components_from_saved,
+    save_build,
+    select_builds_by_budget,
 )
 
 
@@ -45,12 +45,12 @@ class TestCalculateCombinedGpu:
         """Нормальный расчет комбинированного скора."""
         result = calculate_combined_gpu(0.5, 0.8, 1.0, 1.0, 5000.0, 8000.0)
         assert result > 0
-        assert result != float('inf')
+        assert result != float("inf")
 
     def test_inf_replacement(self):
         """Замена inf на INF_REPLACEMENT."""
         result = calculate_combined_gpu(0.5, 0.8, 1.0, 1.0, 5000.0, 4000.0)  # diff = 0
-        assert result != float('inf')
+        assert result != float("inf")
 
 
 class TestCalculateCombinedMb:
@@ -129,8 +129,20 @@ class TestSaveBuild:
             "total_tdp": 450,
             "recommended_psu_power": 600,
             "components": {
-                "CPU": {"name": "Test CPU", "price": 50000, "benefit": 2.5, "score": 5000, "image_url": None},
-                "GPU": {"name": "Test GPU", "price": 50000, "benefit": 3.0, "score": 8000, "image_url": None},
+                "CPU": {
+                    "name": "Test CPU",
+                    "price": 50000,
+                    "benefit": 2.5,
+                    "score": 5000,
+                    "image_url": None,
+                },
+                "GPU": {
+                    "name": "Test GPU",
+                    "price": 50000,
+                    "benefit": 3.0,
+                    "score": 8000,
+                    "image_url": None,
+                },
             },
         }
         save_build(db, "Test Build", variant)
@@ -148,7 +160,13 @@ class TestSaveBuild:
             "total_tdp": 450,
             "recommended_psu_power": 600,
             "components": {
-                "CPU": {"name": "Test CPU", "price": 50000, "benefit": 2.5, "score": 5000, "image_url": None},
+                "CPU": {
+                    "name": "Test CPU",
+                    "price": 50000,
+                    "benefit": 2.5,
+                    "score": 5000,
+                    "image_url": None,
+                },
             },
         }
         save_build(db, "Test Build", variant)
@@ -180,26 +198,97 @@ class TestSelectBuildsByBudget:
     def test_missing_component_type(self):
         """Отсутствие какого-то типа компонентов."""
         result = select_builds_by_budget(
-            [{"name": "CPU", "price": 1000, "benefit": 0.5, "socket": "AM4", "tdp": 65}],
-            [], [], [], [], [], [], [],
-            100000
+            [
+                {
+                    "name": "CPU",
+                    "price": 1000,
+                    "benefit": 0.5,
+                    "socket": "AM4",
+                    "tdp": 65,
+                }
+            ],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            100000,
         )
         assert result == []
 
     def test_successful_build(self):
         """Успешный подбор сборки."""
-        cpu = {"name": "CPU", "price": 10000, "benefit": 0.5, "score": 5000, "socket": "AM4", "tdp": 65, "image_url": None}
-        mb = {"name": "MB", "price": 5000, "benefit": 0.4, "socket": "AM4", "phase": 10, "image_url": None}
-        gpu = {"name": "GPU", "price": 10000, "benefit": 0.6, "score": 8000, "power": 200, "gpu_length": 300, "image_url": None}
-        ram = {"name": "RAM", "price": 5000, "benefit": 0.3, "score": 3200, "image_url": None}
-        case = {"name": "Case", "price": 3000, "benefit": 0.2, "gpu_length_max": 400, "cooler_height_max": 160, "image_url": None}
-        cooler = {"name": "Cooler", "price": 2000, "benefit": 0.1, "tdp": 100, "image_url": None}
-        psu = {"name": "PSU", "price": 3000, "benefit": 0.2, "power": 600, "image_url": None}
+        cpu = {
+            "name": "CPU",
+            "price": 10000,
+            "benefit": 0.5,
+            "score": 5000,
+            "socket": "AM4",
+            "tdp": 65,
+            "image_url": None,
+        }
+        mb = {
+            "name": "MB",
+            "price": 5000,
+            "benefit": 0.4,
+            "socket": "AM4",
+            "phase": 10,
+            "image_url": None,
+        }
+        gpu = {
+            "name": "GPU",
+            "price": 10000,
+            "benefit": 0.6,
+            "score": 8000,
+            "power": 200,
+            "gpu_length": 300,
+            "image_url": None,
+        }
+        ram = {
+            "name": "RAM",
+            "price": 5000,
+            "benefit": 0.3,
+            "score": 3200,
+            "image_url": None,
+        }
+        case = {
+            "name": "Case",
+            "price": 3000,
+            "benefit": 0.2,
+            "gpu_length_max": 400,
+            "cooler_height_max": 160,
+            "image_url": None,
+        }
+        cooler = {
+            "name": "Cooler",
+            "price": 2000,
+            "benefit": 0.1,
+            "tdp": 100,
+            "image_url": None,
+        }
+        psu = {
+            "name": "PSU",
+            "price": 3000,
+            "benefit": 0.2,
+            "power": 600,
+            "image_url": None,
+        }
         storage = {"name": "Storage", "price": 2000, "benefit": 0.1, "image_url": None}
 
         result = select_builds_by_budget(
-            [cpu], [gpu], [mb], [ram], [case], [cooler], [psu], [storage],
-            50000, num_variants=1, optimization_criterion="benefit"
+            [cpu],
+            [gpu],
+            [mb],
+            [ram],
+            [case],
+            [cooler],
+            [psu],
+            [storage],
+            50000,
+            num_variants=1,
+            optimization_criterion="benefit",
         )
         assert len(result) >= 1
         assert result[0]["total_price"] > 0

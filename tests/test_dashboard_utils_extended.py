@@ -1,19 +1,32 @@
 """
 Тесты для dashboard/utils.py
 """
+
 import sys
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from sqlalchemy import create_engine, text
-from sqlalchemy.orm import sessionmaker, Session
-from dnsight.core.database import Base
-from dnsight.core.models import ProductType, Product, Model, ModelScore, PriceHistory, BenefitHistory
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+
 from dashboard.utils import (
-    get_last_price, get_last_score, get_last_benefit,
-    get_delta_ratio, normalize_matrix, safe_image
+    get_delta_ratio,
+    get_last_benefit,
+    get_last_price,
+    get_last_score,
+    normalize_matrix,
+    safe_image,
+)
+from dnsight.core.database import Base
+from dnsight.core.models import (
+    BenefitHistory,
+    Model,
+    ModelScore,
+    PriceHistory,
+    Product,
+    ProductType,
 )
 
 
@@ -21,7 +34,9 @@ class TestGetLastPrice:
     """Тесты для get_last_price."""
 
     def setup_method(self):
-        self.engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        self.engine = create_engine(
+            "sqlite:///:memory:", connect_args={"check_same_thread": False}
+        )
         Base.metadata.create_all(bind=self.engine)
         SessionFactory = sessionmaker(bind=self.engine)
         self.db = SessionFactory()
@@ -38,7 +53,7 @@ class TestGetLastPrice:
             type_id=self.pt.id,
             model_id=self.model.id,
             name="Test CPU",
-            url="https://example.com/cpu"
+            url="https://example.com/cpu",
         )
         self.db.add(self.product)
         self.db.flush()
@@ -67,7 +82,9 @@ class TestGetLastScore:
     """Тесты для get_last_score."""
 
     def setup_method(self):
-        self.engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        self.engine = create_engine(
+            "sqlite:///:memory:", connect_args={"check_same_thread": False}
+        )
         Base.metadata.create_all(bind=self.engine)
         SessionFactory = sessionmaker(bind=self.engine)
         self.db = SessionFactory()
@@ -103,7 +120,9 @@ class TestGetLastBenefit:
     """Тесты для get_last_benefit."""
 
     def setup_method(self):
-        self.engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        self.engine = create_engine(
+            "sqlite:///:memory:", connect_args={"check_same_thread": False}
+        )
         Base.metadata.create_all(bind=self.engine)
         SessionFactory = sessionmaker(bind=self.engine)
         self.db = SessionFactory()
@@ -116,7 +135,7 @@ class TestGetLastBenefit:
             type_id=self.pt.id,
             model_id=None,
             name="Test Product",
-            url="https://example.com/product"
+            url="https://example.com/product",
         )
         self.db.add(self.product)
         self.db.flush()
@@ -144,7 +163,9 @@ class TestGetDeltaRatio:
     """Тесты для get_delta_ratio."""
 
     def setup_method(self):
-        self.engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        self.engine = create_engine(
+            "sqlite:///:memory:", connect_args={"check_same_thread": False}
+        )
         Base.metadata.create_all(bind=self.engine)
         SessionFactory = sessionmaker(bind=self.engine)
         self.db = SessionFactory()
@@ -157,7 +178,7 @@ class TestGetDeltaRatio:
             type_id=self.pt.id,
             model_id=None,
             name="Test Product",
-            url="https://example.com/product"
+            url="https://example.com/product",
         )
         self.db.add(self.product)
         self.db.flush()
@@ -174,6 +195,7 @@ class TestGetDeltaRatio:
     def test_get_delta_ratio_with_benefit(self):
         """Возвращает соотношение benefit."""
         from datetime import datetime, timedelta
+
         bh1 = BenefitHistory(product_id=self.product.id, benefit=100.0)
         bh2 = BenefitHistory(product_id=self.product.id, benefit=50.0)
         bh1.timestamp = datetime.now() - timedelta(days=1)
@@ -224,7 +246,7 @@ class TestNormalizeMatrix:
     def test_normalize_matrix_inf(self):
         """Обрабатывает inf значения."""
         matrix = [
-            [1.0, float('inf'), 3.0],
+            [1.0, float("inf"), 3.0],
             [4.0, 5.0, 6.0],
         ]
         result = normalize_matrix(matrix)
@@ -255,6 +277,8 @@ class TestSafeImage:
                 mock_urlopen.return_value.__enter__.return_value = mock_resp
                 safe_image("https://example.com/image.jpg", width=100, caption="Test")
                 mock_image.assert_called_once()
+
+
 from datetime import datetime, timedelta
 
 
@@ -262,7 +286,9 @@ class TestGetDeltaRatioExtended:
     """Дополнительные тесты для get_delta_ratio."""
 
     def setup_method(self):
-        self.engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        self.engine = create_engine(
+            "sqlite:///:memory:", connect_args={"check_same_thread": False}
+        )
         Base.metadata.create_all(bind=self.engine)
         SessionFactory = sessionmaker(bind=self.engine)
         self.db = SessionFactory()
@@ -286,8 +312,14 @@ class TestGetDeltaRatioExtended:
 
     def test_get_delta_ratio_prev_benefit_zero(self):
         """Возвращает 1.0 если предыдущий benefit равен 0."""
-        bh_now = BenefitHistory(product_id=self.product.id, benefit=0.5, timestamp=datetime.now())
-        bh_prev = BenefitHistory(product_id=self.product.id, benefit=0.0, timestamp=datetime.now() - timedelta(days=10))
+        bh_now = BenefitHistory(
+            product_id=self.product.id, benefit=0.5, timestamp=datetime.now()
+        )
+        bh_prev = BenefitHistory(
+            product_id=self.product.id,
+            benefit=0.0,
+            timestamp=datetime.now() - timedelta(days=10),
+        )
         self.db.add_all([bh_now, bh_prev])
         self.db.commit()
 
@@ -301,6 +333,7 @@ class TestRenderDeleteConfirmation:
     def test_empty_ids_returns_false(self):
         """Пустой список ID возвращает False."""
         from dashboard.utils import render_delete_confirmation
+
         db = MagicMock()
         result = render_delete_confirmation(db, [], "products")
         assert result is False
@@ -308,6 +341,7 @@ class TestRenderDeleteConfirmation:
     def test_successful_deletion(self):
         """Успешное удаление записей."""
         from dashboard.utils import render_delete_confirmation
+
         db = MagicMock()
         result = render_delete_confirmation(db, [1, 2, 3], "products", id_column="id")
         assert result is True
@@ -317,8 +351,12 @@ class TestRenderDeleteConfirmation:
     def test_deletion_with_related_tables(self):
         """Удаление с каскадной очисткой связанных таблиц."""
         from dashboard.utils import render_delete_confirmation
+
         db = MagicMock()
-        related = {"price_history": "product_id IN ({ids})", "attribute_values": "product_id IN ({ids})"}
+        related = {
+            "price_history": "product_id IN ({ids})",
+            "attribute_values": "product_id IN ({ids})",
+        }
         result = render_delete_confirmation(db, [1], "products", related_tables=related)
         assert result is True
         # Проверяем, что execute вызывался для связанных таблиц
@@ -327,6 +365,7 @@ class TestRenderDeleteConfirmation:
     def test_deletion_error(self):
         """Ошибка при удалении возвращает False."""
         from dashboard.utils import render_delete_confirmation
+
         db = MagicMock()
         db.execute.side_effect = Exception("DB error")
         result = render_delete_confirmation(db, [1], "products")

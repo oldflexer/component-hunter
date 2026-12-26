@@ -1,24 +1,24 @@
+import json
+
 from sqlalchemy import create_engine, event
+from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import NullPool
-from sqlalchemy.orm import sessionmaker, Session
+
 from ..config.settings import DATABASE_URL
 from .models import Base, Setting
-import json
 
 _is_sqlite = DATABASE_URL.startswith("sqlite")
 
-_connect_args = {'check_same_thread': False}
+_connect_args = {"check_same_thread": False}
 if _is_sqlite:
     # Ждать до 30 секунд при блокировке БД вместо мгновенного "database is locked"
-    _connect_args['timeout'] = 30
+    _connect_args["timeout"] = 30
 
 engine = create_engine(
-    DATABASE_URL,
-    echo=False,
-    connect_args=_connect_args,
-    poolclass=NullPool
+    DATABASE_URL, echo=False, connect_args=_connect_args, poolclass=NullPool
 )
 SessionLocal = sessionmaker(bind=engine, autoflush=False)
+
 
 def _init_default_settings() -> None:
     """Инициализация настроек по умолчанию при первом запуске.
@@ -26,17 +26,22 @@ def _init_default_settings() -> None:
     Создаёт типы продуктов (CPU, GPU, Motherboard, RAM, Case, Cooler, PSU, Storage)
     и базовые настройки для категорий парсинга DNS и PassMark.
     """
-    from dnsight.config.settings import DNS_CATEGORIES, CATEGORY_MAPPING
-    from dnsight.config.settings import PASSMARK_CATEGORIES, PASSMARK_CATEGORY_TO_TYPE
-    from dnsight.config.settings import ComponentType
+    from dnsight.config.settings import (
+        DNS_CATEGORIES,
+        PASSMARK_CATEGORY_TO_TYPE,
+        ComponentType,
+    )
+
     from ..config.settings import CATEGORY_MAPPING as CATEGORY_TO_TYPE
     from ..core.models import ProductType
-    
+
     db = SessionLocal()
     try:
         # Создаём типы продуктов, если их ещё нет
         for component_type in ComponentType:
-            existing = db.query(ProductType).filter_by(name=component_type.value).first()
+            existing = (
+                db.query(ProductType).filter_by(name=component_type.value).first()
+            )
             if not existing:
                 pt = ProductType(name=component_type.value)
                 db.add(pt)
@@ -44,20 +49,35 @@ def _init_default_settings() -> None:
 
         # Настройки DNS категорий
         dns_categories = [k for k in CATEGORY_TO_TYPE if k in DNS_CATEGORIES]
-        _set_setting_if_not_exists(db, "dns_selected_categories", json.dumps(dns_categories), 
-                                   "Выбранные категории для парсинга DNS (JSON список)")
-        
+        _set_setting_if_not_exists(
+            db,
+            "dns_selected_categories",
+            json.dumps(dns_categories),
+            "Выбранные категории для парсинга DNS (JSON список)",
+        )
+
         # Настройки PassMark категорий
-        passmark_categories = list(PASSMARK_CATEGORY_TO_TYPE.keys()) if PASSMARK_CATEGORY_TO_TYPE else ["cpu", "gpu"]
-        _set_setting_if_not_exists(db, "passmark_selected_categories", json.dumps(passmark_categories),
-                                   "Выбранные категории для обновления PassMark (JSON список)")
+        passmark_categories = (
+            list(PASSMARK_CATEGORY_TO_TYPE.keys())
+            if PASSMARK_CATEGORY_TO_TYPE
+            else ["cpu", "gpu"]
+        )
+        _set_setting_if_not_exists(
+            db,
+            "passmark_selected_categories",
+            json.dumps(passmark_categories),
+            "Выбранные категории для обновления PassMark (JSON список)",
+        )
         db.commit()
     except Exception:
         db.rollback()
     finally:
         db.close()
 
-def _set_setting_if_not_exists(db: Session, key: str, value: str, description: str = None) -> None:
+
+def _set_setting_if_not_exists(
+    db: Session, key: str, value: str, description: str = None
+) -> None:
     """Установить настройку, если её ещё нет в базе.
 
     Args:
@@ -71,7 +91,9 @@ def _set_setting_if_not_exists(db: Session, key: str, value: str, description: s
         setting = Setting(key=key, value=value, description=description)
         db.add(setting)
 
+
 # --- Helper функции для работы с настройками ---
+
 
 def get_setting(key: str, default: str = None) -> str:
     """Получить значение настройки по ключу.
@@ -89,6 +111,7 @@ def get_setting(key: str, default: str = None) -> str:
         return setting.value if setting else default
     finally:
         db.close()
+
 
 def set_setting(key: str, value: str, description: str = None) -> None:
     """Установить значение настройки.
@@ -118,6 +141,7 @@ def set_setting(key: str, value: str, description: str = None) -> None:
     finally:
         db.close()
 
+
 def get_setting_json(key: str, default: list = None) -> list:
     """Получить значение настройки как JSON-список.
 
@@ -129,6 +153,7 @@ def get_setting_json(key: str, default: list = None) -> list:
         Список значений из JSON или default, если настройка отсутствует.
     """
     import json
+
     value = get_setting(key)
     if value:
         try:
@@ -136,6 +161,7 @@ def get_setting_json(key: str, default: list = None) -> list:
         except json.JSONDecodeError:
             return default or []
     return default or []
+
 
 def set_setting_json(key: str, value: list, description: str = None) -> None:
     """Установить значение настройки как JSON-список.
@@ -146,7 +172,9 @@ def set_setting_json(key: str, value: list, description: str = None) -> None:
         description: Описание настройки (опционально).
     """
     import json
+
     set_setting(key, json.dumps(value), description)
+
 
 def get_db() -> Session:
     """Создать и вернуть новую сессию SQLAlchemy.
@@ -156,6 +184,7 @@ def get_db() -> Session:
     """
     return SessionLocal()
 
+
 def init_db() -> None:
     """Инициализировать базу данных.
 
@@ -163,6 +192,7 @@ def init_db() -> None:
     """
     Base.metadata.create_all(bind=engine)
     _init_default_settings()
+
 
 @event.listens_for(engine, "connect")
 def set_sqlite_pragma(dbapi_connection, connection_record):

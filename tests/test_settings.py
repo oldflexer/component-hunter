@@ -1,8 +1,8 @@
 """
 Тесты для dashboard/pages/settings.py и связанных функций настроек/бэкапа.
 """
+
 import sys
-import json
 import tempfile
 from pathlib import Path
 from unittest.mock import patch
@@ -11,10 +11,21 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
-from dnsight.core.database import Base, get_setting, set_setting, get_setting_json, set_setting_json, init_db
+
 from dnsight.core.backup import (
-    check_db_integrity, get_existing_backups, rotate_backups,
-    create_backup, safe_create_backup, DB_PATH, BACKUP_DIR, MAX_BACKUPS
+    check_db_integrity,
+    create_backup,
+    get_existing_backups,
+    rotate_backups,
+    safe_create_backup,
+)
+from dnsight.core.database import (
+    Base,
+    get_setting,
+    get_setting_json,
+    init_db,
+    set_setting,
+    set_setting_json,
 )
 
 
@@ -22,7 +33,9 @@ class TestGetSetSetting:
     """Тесты для get_setting / set_setting."""
 
     def setup_method(self):
-        self.engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        self.engine = create_engine(
+            "sqlite:///:memory:", connect_args={"check_same_thread": False}
+        )
         Base.metadata.create_all(bind=self.engine)
         SessionFactory = sessionmaker(bind=self.engine)
         self.db = SessionFactory()
@@ -60,7 +73,9 @@ class TestGetSetSettingJson:
     """Тесты для get_setting_json / set_setting_json."""
 
     def setup_method(self):
-        self.engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        self.engine = create_engine(
+            "sqlite:///:memory:", connect_args={"check_same_thread": False}
+        )
         Base.metadata.create_all(bind=self.engine)
         SessionFactory = sessionmaker(bind=self.engine)
         self.db = SessionFactory()
@@ -101,6 +116,7 @@ class TestCheckDbIntegrity:
         with tempfile.TemporaryDirectory() as tmpdir:
             db_path = Path(tmpdir) / "test.db"
             import sqlite3
+
             conn = sqlite3.connect(db_path)
             conn.execute("CREATE TABLE test (id INTEGER PRIMARY KEY)")
             conn.execute("INSERT INTO test (id) VALUES (1)")
@@ -157,14 +173,14 @@ class TestRotateBackups:
             backup_dir = Path(tmpdir) / "backups"
             backup_dir.mkdir()
 
-            names = [
-                f"dnsight_2026010{i}_100000_000000.db" for i in range(1, 6)
-            ]
+            names = [f"dnsight_2026010{i}_100000_000000.db" for i in range(1, 6)]
             for name in names:
                 (backup_dir / name).touch()
 
-            with patch("dnsight.core.backup.BACKUP_DIR", backup_dir), \
-                 patch("dnsight.core.backup.MAX_BACKUPS", 3):
+            with (
+                patch("dnsight.core.backup.BACKUP_DIR", backup_dir),
+                patch("dnsight.core.backup.MAX_BACKUPS", 3),
+            ):
                 rotate_backups()
 
                 remaining = list(backup_dir.glob("dnsight_*.db"))
@@ -188,14 +204,17 @@ class TestCreateBackup:
             backup_dir.mkdir()
 
             import sqlite3
+
             conn = sqlite3.connect(db_path)
             conn.execute("CREATE TABLE test (id INTEGER PRIMARY KEY)")
             conn.execute("INSERT INTO test (id) VALUES (1)")
             conn.commit()
             conn.close()
 
-            with patch("dnsight.core.backup.DB_PATH", db_path), \
-                 patch("dnsight.core.backup.BACKUP_DIR", backup_dir):
+            with (
+                patch("dnsight.core.backup.DB_PATH", db_path),
+                patch("dnsight.core.backup.BACKUP_DIR", backup_dir),
+            ):
                 success = create_backup()
                 assert success is True
 
@@ -209,8 +228,10 @@ class TestCreateBackup:
             backup_dir.mkdir()
             db_path = Path(tmpdir) / "nonexistent.db"
 
-            with patch("dnsight.core.backup.DB_PATH", db_path), \
-                 patch("dnsight.core.backup.BACKUP_DIR", backup_dir):
+            with (
+                patch("dnsight.core.backup.DB_PATH", db_path),
+                patch("dnsight.core.backup.BACKUP_DIR", backup_dir),
+            ):
                 success = create_backup()
                 assert success is False
 
@@ -226,6 +247,7 @@ class TestSafeCreateBackup:
             backup_dir.mkdir()
 
             import sqlite3
+
             conn = sqlite3.connect(db_path)
             conn.execute("CREATE TABLE test (id INTEGER PRIMARY KEY)")
             conn.execute("INSERT INTO test (id) VALUES (1)")
@@ -233,11 +255,14 @@ class TestSafeCreateBackup:
             conn.close()
 
             callback_calls = []
+
             def callback(msg):
                 callback_calls.append(msg)
 
-            with patch("dnsight.core.backup.DB_PATH", db_path), \
-                 patch("dnsight.core.backup.BACKUP_DIR", backup_dir):
+            with (
+                patch("dnsight.core.backup.DB_PATH", db_path),
+                patch("dnsight.core.backup.BACKUP_DIR", backup_dir),
+            ):
                 success = safe_create_backup(text_callback=callback)
                 assert success is True
                 assert len(callback_calls) == 1
@@ -251,15 +276,21 @@ class TestSafeCreateBackup:
             db_path = Path(tmpdir) / "nonexistent.db"
 
             callback_calls = []
+
             def callback(msg):
                 callback_calls.append(msg)
 
-            with patch("dnsight.core.backup.DB_PATH", db_path), \
-                 patch("dnsight.core.backup.BACKUP_DIR", backup_dir):
+            with (
+                patch("dnsight.core.backup.DB_PATH", db_path),
+                patch("dnsight.core.backup.BACKUP_DIR", backup_dir),
+            ):
                 success = safe_create_backup(text_callback=callback)
                 assert success is False
                 assert len(callback_calls) == 1
-                assert "Бэкап не создан" in callback_calls[0] or "Ошибка бэкапа" in callback_calls[0]
+                assert (
+                    "Бэкап не создан" in callback_calls[0]
+                    or "Ошибка бэкапа" in callback_calls[0]
+                )
 
 
 class TestInitDb:
@@ -267,10 +298,13 @@ class TestInitDb:
 
     def test_init_db_creates_settings(self):
         """Инициализация БД создаёт настройки по умолчанию."""
-        engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        engine = create_engine(
+            "sqlite:///:memory:", connect_args={"check_same_thread": False}
+        )
         init_db()
 
         from dnsight.core.database import SessionLocal
+
         db = SessionLocal()
         try:
             dns_cats = get_setting_json("dns_selected_categories")

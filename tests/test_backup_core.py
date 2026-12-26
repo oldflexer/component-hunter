@@ -1,9 +1,9 @@
 """
 Тесты для dnsight/core/backup.py
 """
+
 import sys
 from pathlib import Path
-from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
@@ -12,12 +12,9 @@ import tempfile
 from pathlib import Path as PathLib
 
 from dnsight.core.backup import (
-    vacuum_database,
     check_db_integrity,
     create_backup,
-    safe_create_backup,
-    get_existing_backups,
-    rotate_backups,
+    vacuum_database,
 )
 
 
@@ -99,11 +96,13 @@ class TestCreateBackup:
 
     def teardown_method(self):
         import shutil
+
         shutil.rmtree(self.temp_dir, ignore_errors=True)
 
     def test_create_backup_success(self):
         """Успешное создание бэкапа."""
         import dnsight.core.backup as backup_module
+
         orig_db_path = backup_module.DB_PATH
         orig_backup_dir = backup_module.BACKUP_DIR
         backup_module.DB_PATH = self.db_path
@@ -121,6 +120,7 @@ class TestCreateBackup:
     def test_create_backup_missing_db(self):
         """Бэкап когда БД не существует."""
         import dnsight.core.backup as backup_module
+
         orig_db_path = backup_module.DB_PATH
         backup_module.DB_PATH = self.temp_dir / "nonexistent.db"
 
@@ -133,6 +133,7 @@ class TestCreateBackup:
     def test_create_backup_integrity_check(self):
         """Бэкап не создается при ошибке целостности."""
         import dnsight.core.backup as backup_module
+
         orig_db_path = backup_module.DB_PATH
         backup_module.DB_PATH = self.db_path
 

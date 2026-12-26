@@ -1,6 +1,7 @@
 """
 Тесты для dashboard/pages/settings.py
 """
+
 import sys
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -14,10 +15,21 @@ class TestSettingsPage:
     def _setup_mocks(self):
         """Настройка общих моков для тестов."""
         patches = [
-            patch("dashboard.pages.settings.DNS_CATEGORIES", {"CPU": "CPU", "GPU": "GPU", "Motherboard": "Motherboard"}),
-            patch("dashboard.pages.settings.CATEGORY_TO_TYPE", {"CPU": "CPU", "GPU": "GPU", "Motherboard": "Motherboard"}),
-            patch("dashboard.pages.settings.PASSMARK_CATEGORY_TO_TYPE", {"cpu": "cpu", "gpu": "gpu"}),
-            patch("dashboard.pages.settings.get_setting_json", return_value=["CPU", "GPU"]),
+            patch(
+                "dashboard.pages.settings.DNS_CATEGORIES",
+                {"CPU": "CPU", "GPU": "GPU", "Motherboard": "Motherboard"},
+            ),
+            patch(
+                "dashboard.pages.settings.CATEGORY_TO_TYPE",
+                {"CPU": "CPU", "GPU": "GPU", "Motherboard": "Motherboard"},
+            ),
+            patch(
+                "dashboard.pages.settings.PASSMARK_CATEGORY_TO_TYPE",
+                {"cpu": "cpu", "gpu": "gpu"},
+            ),
+            patch(
+                "dashboard.pages.settings.get_setting_json", return_value=["CPU", "GPU"]
+            ),
             patch("dashboard.pages.settings.set_setting_json"),
             patch("dashboard.pages.settings.safe_create_backup", return_value=True),
         ]
@@ -59,6 +71,7 @@ class TestSettingsPage:
 
         try:
             from dashboard.pages.settings import render
+
             db = MagicMock()
             render(db)
         finally:
@@ -71,6 +84,7 @@ class TestSettingsPage:
 
         try:
             from dashboard.pages.settings import render
+
             db = MagicMock()
             render(db)
         finally:
@@ -83,6 +97,7 @@ class TestSettingsPage:
 
         try:
             from dashboard.pages.settings import render
+
             db = MagicMock()
             render(db)
         finally:
@@ -95,6 +110,7 @@ class TestSettingsPage:
 
         try:
             from dashboard.pages.settings import render
+
             db = MagicMock()
             render(db)
         finally:
@@ -117,10 +133,22 @@ class TestSettingsPage:
             patch("streamlit.success"),
             patch("streamlit.caption"),
             patch("streamlit.divider"),
-            patch("dashboard.pages.settings.DNS_CATEGORIES", {"CPU": "CPU", "GPU": "GPU", "Motherboard": "Motherboard"}),
-            patch("dashboard.pages.settings.CATEGORY_TO_TYPE", {"CPU": "CPU", "GPU": "GPU", "Motherboard": "Motherboard"}),
-            patch("dashboard.pages.settings.PASSMARK_CATEGORY_TO_TYPE", {"cpu": "cpu", "gpu": "gpu"}),
-            patch("dashboard.pages.settings.get_setting_json", return_value=["CPU", "GPU", "Motherboard"]),
+            patch(
+                "dashboard.pages.settings.DNS_CATEGORIES",
+                {"CPU": "CPU", "GPU": "GPU", "Motherboard": "Motherboard"},
+            ),
+            patch(
+                "dashboard.pages.settings.CATEGORY_TO_TYPE",
+                {"CPU": "CPU", "GPU": "GPU", "Motherboard": "Motherboard"},
+            ),
+            patch(
+                "dashboard.pages.settings.PASSMARK_CATEGORY_TO_TYPE",
+                {"cpu": "cpu", "gpu": "gpu"},
+            ),
+            patch(
+                "dashboard.pages.settings.get_setting_json",
+                return_value=["CPU", "GPU", "Motherboard"],
+            ),
             patch("dashboard.pages.settings.set_setting_json"),
             patch("dashboard.pages.settings.safe_create_backup", return_value=True),
         ]
@@ -130,6 +158,7 @@ class TestSettingsPage:
 
         try:
             from dashboard.pages.settings import render
+
             db = MagicMock()
             render(db)
         finally:
@@ -152,9 +181,18 @@ class TestSettingsPage:
             patch("streamlit.success"),
             patch("streamlit.caption"),
             patch("streamlit.divider"),
-            patch("dashboard.pages.settings.DNS_CATEGORIES", {"CPU": "CPU", "GPU": "GPU", "Motherboard": "Motherboard"}),
-            patch("dashboard.pages.settings.CATEGORY_TO_TYPE", {"CPU": "CPU", "GPU": "GPU", "Motherboard": "Motherboard"}),
-            patch("dashboard.pages.settings.PASSMARK_CATEGORY_TO_TYPE", {"cpu": "cpu", "gpu": "gpu"}),
+            patch(
+                "dashboard.pages.settings.DNS_CATEGORIES",
+                {"CPU": "CPU", "GPU": "GPU", "Motherboard": "Motherboard"},
+            ),
+            patch(
+                "dashboard.pages.settings.CATEGORY_TO_TYPE",
+                {"CPU": "CPU", "GPU": "GPU", "Motherboard": "Motherboard"},
+            ),
+            patch(
+                "dashboard.pages.settings.PASSMARK_CATEGORY_TO_TYPE",
+                {"cpu": "cpu", "gpu": "gpu"},
+            ),
             patch("dashboard.pages.settings.get_setting_json", return_value=[]),
             patch("dashboard.pages.settings.set_setting_json"),
             patch("dashboard.pages.settings.safe_create_backup", return_value=True),
@@ -165,6 +203,7 @@ class TestSettingsPage:
 
         try:
             from dashboard.pages.settings import render
+
             db = MagicMock()
             render(db)
         finally:
@@ -187,10 +226,21 @@ class TestSettingsPage:
             patch("streamlit.success"),
             patch("streamlit.caption"),
             patch("streamlit.divider"),
-            patch("dashboard.pages.settings.DNS_CATEGORIES", {"CPU": "CPU", "GPU": "GPU", "Motherboard": "Motherboard"}),
-            patch("dashboard.pages.settings.CATEGORY_TO_TYPE", {"CPU": "CPU", "GPU": "GPU", "Motherboard": "Motherboard"}),
-            patch("dashboard.pages.settings.PASSMARK_CATEGORY_TO_TYPE", {"cpu": "cpu", "gpu": "gpu"}),
-            patch("dashboard.pages.settings.get_setting_json", return_value=["cpu", "gpu"]),
+            patch(
+                "dashboard.pages.settings.DNS_CATEGORIES",
+                {"CPU": "CPU", "GPU": "GPU", "Motherboard": "Motherboard"},
+            ),
+            patch(
+                "dashboard.pages.settings.CATEGORY_TO_TYPE",
+                {"CPU": "CPU", "GPU": "GPU", "Motherboard": "Motherboard"},
+            ),
+            patch(
+                "dashboard.pages.settings.PASSMARK_CATEGORY_TO_TYPE",
+                {"cpu": "cpu", "gpu": "gpu"},
+            ),
+            patch(
+                "dashboard.pages.settings.get_setting_json", return_value=["cpu", "gpu"]
+            ),
             patch("dashboard.pages.settings.set_setting_json"),
             patch("dashboard.pages.settings.safe_create_backup", return_value=True),
         ]
@@ -200,6 +250,7 @@ class TestSettingsPage:
 
         try:
             from dashboard.pages.settings import render
+
             db = MagicMock()
             render(db)
         finally:
@@ -222,10 +273,21 @@ class TestSettingsPage:
             patch("streamlit.success"),
             patch("streamlit.caption"),
             patch("streamlit.divider"),
-            patch("dashboard.pages.settings.DNS_CATEGORIES", {"CPU": "CPU", "GPU": "GPU", "Motherboard": "Motherboard"}),
-            patch("dashboard.pages.settings.CATEGORY_TO_TYPE", {"CPU": "CPU", "GPU": "GPU", "Motherboard": "Motherboard"}),
-            patch("dashboard.pages.settings.PASSMARK_CATEGORY_TO_TYPE", {"cpu": "cpu", "gpu": "gpu"}),
-            patch("dashboard.pages.settings.get_setting_json", return_value=["CPU", "GPU"]),
+            patch(
+                "dashboard.pages.settings.DNS_CATEGORIES",
+                {"CPU": "CPU", "GPU": "GPU", "Motherboard": "Motherboard"},
+            ),
+            patch(
+                "dashboard.pages.settings.CATEGORY_TO_TYPE",
+                {"CPU": "CPU", "GPU": "GPU", "Motherboard": "Motherboard"},
+            ),
+            patch(
+                "dashboard.pages.settings.PASSMARK_CATEGORY_TO_TYPE",
+                {"cpu": "cpu", "gpu": "gpu"},
+            ),
+            patch(
+                "dashboard.pages.settings.get_setting_json", return_value=["CPU", "GPU"]
+            ),
             patch("dashboard.pages.settings.set_setting_json"),
             patch("dashboard.pages.settings.safe_create_backup", return_value=True),
         ]
@@ -234,9 +296,13 @@ class TestSettingsPage:
             p.start()
 
         try:
-            from dashboard.pages.settings import render
             from unittest.mock import patch as _patch
-            _mock_backup = _patch("dashboard.pages.settings.safe_create_backup", return_value=True).start()
+
+            from dashboard.pages.settings import render
+
+            _mock_backup = _patch(
+                "dashboard.pages.settings.safe_create_backup", return_value=True
+            ).start()
             db = MagicMock()
             render(db)
             _mock_backup.assert_called_once()

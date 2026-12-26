@@ -4,22 +4,43 @@
 
 import math
 import re
-from typing import Optional, Dict, Any
+from typing import Any
 
-from dnsight.config.settings import (
-    MB_PHASES_MAX, MB_M2_SLOTS_MAX, MB_RAM_SLOTS_MAPPING,
-    RAM_FREQ_MIN, RAM_FREQ_MAX, RAM_CL_MIN, RAM_CL_MAX,
-    RAM_CAPACITY_THRESHOLDS, RAM_ECC_MAPPING, RAM_HEATSINK_MAPPING,
-    PSU_CERT_MAPPING, PSU_CABLES_MAPPING,
-    STORAGE_INTERFACE_MAPPING, STORAGE_READ_MIN, STORAGE_READ_MAX,
-    STORAGE_CAPACITY_THRESHOLDS, STORAGE_TBW_THRESHOLDS, STORAGE_DWPD_THRESHOLDS,
-    CASE_FORM_FACTOR_MAPPING, CASE_GPU_LENGTH_MAX, CASE_CPU_COOLER_HEIGHT_MAX, CASE_FANS_MAX,
-    COOLER_TYPE_MAPPING, COOLER_TDP_MAX, COOLER_NOISE_MAX, COOLER_NOISE_MIN,
-    PCIE_VERSION_MAPPING, LAN_SPEED_MAPPING,
+from dnsight.config.settings import (  # noqa: F401, RUF100
+    MB_PHASES_MAX,
+    MB_M2_SLOTS_MAX,
+    MB_RAM_SLOTS_MAPPING,
+    RAM_FREQ_MIN,
+    RAM_FREQ_MAX,
+    RAM_CL_MIN,
+    RAM_CL_MAX,
+    RAM_CAPACITY_THRESHOLDS,
+    RAM_ECC_MAPPING,
+    RAM_HEATSINK_MAPPING,
+    PSU_CERT_MAPPING,
+    PSU_CABLES_MAPPING,
+    STORAGE_INTERFACE_MAPPING,
+    STORAGE_READ_MIN,
+    STORAGE_READ_MAX,
+    STORAGE_CAPACITY_THRESHOLDS,
+    STORAGE_TBW_THRESHOLDS,
+    STORAGE_DWPD_THRESHOLDS,
+    CASE_FORM_FACTOR_MAPPING,
+    CASE_GPU_LENGTH_MAX,
+    CASE_CPU_COOLER_HEIGHT_MAX,
+    CASE_FANS_MAX,
+    COOLER_TYPE_MAPPING,
+    COOLER_TDP_MAX,
+    COOLER_NOISE_MAX,
+    COOLER_NOISE_MIN,
+    PCIE_VERSION_MAPPING,
+    LAN_SPEED_MAPPING,
 )
 
 
-def norm_linear(value: Optional[float], min_val: float, max_val: float, cap: bool = True) -> float:
+def norm_linear(
+    value: float | None, min_val: float, max_val: float, cap: bool = True
+) -> float:
     """Линейная нормализация значения в диапазон [0, 1].
 
     Args:
@@ -41,7 +62,9 @@ def norm_linear(value: Optional[float], min_val: float, max_val: float, cap: boo
     return max(0.0, result)
 
 
-def norm_log(value: Optional[float], min_val: float, max_val: float, cap: bool = True) -> float:
+def norm_log(
+    value: float | None, min_val: float, max_val: float, cap: bool = True
+) -> float:
     """Логарифмическая нормализация значения в диапазон [0, 1].
 
     Args:
@@ -68,7 +91,12 @@ def norm_log(value: Optional[float], min_val: float, max_val: float, cap: bool =
     return max(0.0, result)
 
 
-def norm_categorical(value: Optional[str], mapping: Dict[Any, float], default: float = 0.0, substring_match: bool = False) -> float:
+def norm_categorical(
+    value: str | None,
+    mapping: dict[Any, float],
+    default: float = 0.0,
+    substring_match: bool = False,
+) -> float:
     """Категориальная нормализация через маппинг значений.
 
     Args:
@@ -95,7 +123,9 @@ def norm_categorical(value: Optional[str], mapping: Dict[Any, float], default: f
     return default
 
 
-def norm_threshold(value: Optional[float], thresholds: Dict[float, float], default: float = 0.0) -> float:
+def norm_threshold(
+    value: float | None, thresholds: dict[float, float], default: float = 0.0
+) -> float:
     """Пороговая нормализация: возвращает значение из thresholds для первого подходящего порога.
 
     Args:
@@ -118,7 +148,9 @@ def norm_threshold(value: Optional[float], thresholds: Dict[float, float], defau
     return result
 
 
-def norm_inverse_linear(value: Optional[float], min_val: float, max_val: float, cap: bool = True) -> float:
+def norm_inverse_linear(
+    value: float | None, min_val: float, max_val: float, cap: bool = True
+) -> float:
     """Обратная линейная нормализация (меньше значение — выше результат).
 
     Args:
@@ -140,7 +172,9 @@ def norm_inverse_linear(value: Optional[float], min_val: float, max_val: float, 
     return max(0.0, result)
 
 
-def norm_power_margin(actual_watt: Optional[float], target_watt: float, max_margin: float = 1.5) -> float:
+def norm_power_margin(
+    actual_watt: float | None, target_watt: float, max_margin: float = 1.5
+) -> float:
     """Нормализация мощности с учётом целевого значения и допустимого превышения.
 
     Args:
@@ -162,7 +196,7 @@ def norm_power_margin(actual_watt: Optional[float], target_watt: float, max_marg
         return max(0.0, ratio)
 
 
-def extract_number(value: str) -> Optional[float]:
+def extract_number(value: str) -> float | None:
     """Извлечь первое число из строки.
 
     Args:
@@ -173,11 +207,11 @@ def extract_number(value: str) -> Optional[float]:
     """
     if not value:
         return None
-    match = re.search(r'(\d+(?:\.\d+)?)', value.replace(',', '.'))
+    match = re.search(r"(\d+(?:\.\d+)?)", value.replace(",", "."))
     return float(match.group(1)) if match else None
 
 
-def extract_pcie_version(value: str) -> Optional[float]:
+def extract_pcie_version(value: str) -> float | None:
     """Извлечь версию PCIe из строки.
 
     Args:
@@ -188,11 +222,11 @@ def extract_pcie_version(value: str) -> Optional[float]:
     """
     if not value:
         return None
-    match = re.search(r'(\d+\.?\d*)', value)
+    match = re.search(r"(\d+\.?\d*)", value)
     return float(match.group(1)) if match else None
 
 
-def extract_lan_speed(value: str) -> Optional[float]:
+def extract_lan_speed(value: str) -> float | None:
     """Извлечь скорость LAN из строки.
 
     Args:
@@ -203,10 +237,10 @@ def extract_lan_speed(value: str) -> Optional[float]:
     """
     if not value:
         return None
-    match = re.search(r'(\d+\.?\d*)\s*(гбит|гб|gb|gbit|g)', value, re.IGNORECASE)
+    match = re.search(r"(\d+\.?\d*)\s*(гбит|гб|gb|gbit|g)", value, re.IGNORECASE)
     if match:
         return float(match.group(1))
-    match = re.search(r'(\d+\.?\d*)', value)
+    match = re.search(r"(\d+\.?\d*)", value)
     return float(match.group(1)) if match else None
 
 
@@ -221,11 +255,11 @@ def sum_phases(value: str) -> int:
     """
     if not value:
         return 0
-    numbers = re.findall(r'\d+', value)
+    numbers = re.findall(r"\d+", value)
     return sum(int(n) for n in numbers) if numbers else 0
 
 
-def find_key_contains(specs: Dict[str, str], *substrings) -> Optional[str]:
+def find_key_contains(specs: dict[str, str], *substrings) -> str | None:
     """Найти ключ в словаре, содержащий любую из указанных подстрок.
 
     Args:
@@ -235,14 +269,14 @@ def find_key_contains(specs: Dict[str, str], *substrings) -> Optional[str]:
     Returns:
         Найденный ключ или None.
     """
-    for key in specs.keys():
+    for key in specs:
         key_lower = key.lower()
         if any(sub.lower() in key_lower for sub in substrings):
             return key
     return None
 
 
-def get_spec_value(specs: Dict[str, str], *substrings) -> Optional[str]:
+def get_spec_value(specs: dict[str, str], *substrings) -> str | None:
     """Получить значение характеристики по ключу, содержащему любую из подстрок.
 
     Args:

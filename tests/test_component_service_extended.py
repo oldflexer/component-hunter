@@ -1,17 +1,26 @@
 """
 Tests for dnsight/services/component_service.py
 """
+
 import sys
 from pathlib import Path
-from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-from dnsight.core.database import Base
-from dnsight.core.models import ProductType, Model, Product, Attribute, AttributeValue, ModelScore, PriceHistory
+
 from dnsight.config.settings import ComponentType
+from dnsight.core.database import Base
+from dnsight.core.models import (
+    Attribute,
+    AttributeValue,
+    Model,
+    ModelScore,
+    PriceHistory,
+    Product,
+    ProductType,
+)
 from dnsight.services.component_service import ComponentService
 
 
@@ -20,7 +29,9 @@ class TestComponentService:
 
     def setup_method(self):
         """Create test in-memory DB."""
-        self.engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        self.engine = create_engine(
+            "sqlite:///:memory:", connect_args={"check_same_thread": False}
+        )
         Base.metadata.create_all(bind=self.engine)
         SessionFactory = sessionmaker(bind=self.engine)
         self.db = SessionFactory()
@@ -35,6 +46,7 @@ class TestComponentService:
     def teardown_method(self):
         self.db.close()
         self.engine.dispose()
+
     def test_get_type_id_found(self):
         result = self.service.get_type_id(ComponentType.CPU)
         assert result == self.pt_cpu.id
@@ -59,12 +71,18 @@ class TestComponentService:
         model = Model(name="Test Model", type_id=self.pt_cpu.id)
         self.db.add(model)
         self.db.flush()
-        product = Product(type_id=self.pt_cpu.id, model_id=model.id, name="Test Product", url="https://example.com")
+        product = Product(
+            type_id=self.pt_cpu.id,
+            model_id=model.id,
+            name="Test Product",
+            url="https://example.com",
+        )
         self.db.add(product)
         self.db.commit()
         result = self.service.get_products_by_type(ComponentType.CPU)
         assert len(result) == 1
         assert result[0].name == "Test Product"
+
     def test_get_latest_scores_for_models(self):
         m1 = Model(name="M1", type_id=self.pt_cpu.id)
         m2 = Model(name="M2", type_id=self.pt_cpu.id)
@@ -89,10 +107,17 @@ class TestComponentService:
         model = Model(name="Test Model", type_id=self.pt_cpu.id)
         self.db.add(model)
         self.db.flush()
-        product = Product(type_id=self.pt_cpu.id, model_id=model.id, name="Test Product", url="https://example.com")
+        product = Product(
+            type_id=self.pt_cpu.id,
+            model_id=model.id,
+            name="Test Product",
+            url="https://example.com",
+        )
         self.db.add(product)
         self.db.flush()
-        self.db.add(AttributeValue(product_id=product.id, attribute_id=attr.id, raw_value="AM4"))
+        self.db.add(
+            AttributeValue(product_id=product.id, attribute_id=attr.id, raw_value="AM4")
+        )
         self.db.commit()
         result = self.service._get_attributes_for_products([product.id])
         assert product.id in result
@@ -101,6 +126,7 @@ class TestComponentService:
     def test_get_attributes_for_products_empty(self):
         result = self.service._get_attributes_for_products([])
         assert result == {}
+
     def test_get_models_by_ids(self):
         m1 = Model(name="M1", type_id=self.pt_cpu.id)
         m2 = Model(name="M2", type_id=self.pt_cpu.id)
@@ -132,6 +158,7 @@ class TestComponentService:
         self.db.commit()
         result = self.service.get_cpu_components()
         assert result == []
+
     def test_get_gpu_components_with_score(self):
         model = Model(name="Test GPU", type_id=self.pt_gpu.id)
         self.db.add(model)
@@ -147,9 +174,13 @@ class TestComponentService:
         model = Model(name="Test Model", type_id=self.pt_cpu.id)
         self.db.add(model)
         self.db.flush()
-        product = Product(type_id=self.pt_cpu.id, model_id=model.id, name="Test Product", url="https://example.com")
+        product = Product(
+            type_id=self.pt_cpu.id,
+            model_id=model.id,
+            name="Test Product",
+            url="https://example.com",
+        )
         self.db.add(product)
-
 
     def test_get_models_by_type_type_not_found(self):
         """get_models_by_type возвращает [] когда тип не найден."""
@@ -209,15 +240,18 @@ class TestComponentService:
         model = Model(name="Test Model", type_id=self.pt_cpu.id)
         self.db.add(model)
         self.db.flush()
-        product = Product(type_id=self.pt_cpu.id, model_id=model.id, name="Test Product", url="https://example.com")
+        product = Product(
+            type_id=self.pt_cpu.id,
+            model_id=model.id,
+            name="Test Product",
+            url="https://example.com",
+        )
         self.db.add(product)
         self.db.flush()
         self.db.add(PriceHistory(product_id=product.id, price=1000.0))
         self.db.commit()
         result = self.service.get_last_price(product.id)
         assert result == 1000.0
-
-
 
     def test_get_product_component_type_id_none(self):
         """get_product_component возвращает None когда type_id None."""
@@ -236,7 +270,12 @@ class TestComponentService:
         model = Model(name="Test CPU", type_id=self.pt_cpu.id)
         self.db.add(model)
         self.db.flush()
-        product = Product(type_id=self.pt_cpu.id, model_id=None, name="Test", url="https://example.com")
+        product = Product(
+            type_id=self.pt_cpu.id,
+            model_id=None,
+            name="Test",
+            url="https://example.com",
+        )
         self.db.add(product)
         self.db.commit()
         result = self.service.get_product_component(product)
@@ -244,7 +283,12 @@ class TestComponentService:
 
     def test_get_product_component_model_not_found(self):
         """get_product_component возвращает None когда модель не найдена."""
-        product = Product(type_id=self.pt_cpu.id, model_id=99999, name="Test", url="https://example.com")
+        product = Product(
+            type_id=self.pt_cpu.id,
+            model_id=99999,
+            name="Test",
+            url="https://example.com",
+        )
         self.db.add(product)
         self.db.commit()
         result = self.service.get_product_component(product)
@@ -255,7 +299,12 @@ class TestComponentService:
         model = Model(name="Test CPU", type_id=self.pt_cpu.id)
         self.db.add(model)
         self.db.flush()
-        product = Product(type_id=self.pt_cpu.id, model_id=model.id, name="Test", url="https://example.com")
+        product = Product(
+            type_id=self.pt_cpu.id,
+            model_id=model.id,
+            name="Test",
+            url="https://example.com",
+        )
         self.db.add(product)
         self.db.commit()
         result = self.service.get_product_component(product)
@@ -266,13 +315,20 @@ class TestComponentService:
         model = Model(name="Test MB", type_id=self.pt_mb.id)
         self.db.add(model)
         self.db.flush()
-        product = Product(type_id=self.pt_mb.id, model_id=model.id, name="Test MB Product", url="https://example.com")
+        product = Product(
+            type_id=self.pt_mb.id,
+            model_id=model.id,
+            name="Test MB Product",
+            url="https://example.com",
+        )
         self.db.add(product)
         self.db.flush()
         attr = Attribute(name="Socket", type_id=self.pt_mb.id)
         self.db.add(attr)
         self.db.flush()
-        self.db.add(AttributeValue(product_id=product.id, attribute_id=attr.id, raw_value="AM4"))
+        self.db.add(
+            AttributeValue(product_id=product.id, attribute_id=attr.id, raw_value="AM4")
+        )
         self.db.commit()
         result = self.service.get_product_component(product)
         assert result is not None
@@ -284,7 +340,13 @@ class TestComponentService:
         self.db.add(model)
         self.db.flush()
         self.db.add(ModelScore(model_id=model.id, score=5000.0, source="test"))
-        product = Product(type_id=self.pt_cpu.id, model_id=model.id, name="Test CPU Product", url="https://example.com", is_active=True)
+        product = Product(
+            type_id=self.pt_cpu.id,
+            model_id=model.id,
+            name="Test CPU Product",
+            url="https://example.com",
+            is_active=True,
+        )
         self.db.add(product)
         self.db.flush()
         self.db.add(PriceHistory(product_id=product.id, price=1000.0))
@@ -304,7 +366,13 @@ class TestComponentService:
         self.db.add(model)
         self.db.flush()
         self.db.add(ModelScore(model_id=model.id, score=5000.0, source="test"))
-        product = Product(type_id=self.pt_cpu.id, model_id=model.id, name="Test CPU Product", url="https://example.com", is_active=True)
+        product = Product(
+            type_id=self.pt_cpu.id,
+            model_id=model.id,
+            name="Test CPU Product",
+            url="https://example.com",
+            is_active=True,
+        )
         self.db.add(product)
         self.db.commit()
         result = self.service.get_all_components_with_products(ComponentType.CPU)
@@ -316,7 +384,13 @@ class TestComponentService:
         self.db.add(model)
         self.db.flush()
         self.db.add(ModelScore(model_id=model.id, score=5000.0, source="test"))
-        product = Product(type_id=self.pt_cpu.id, model_id=model.id, name="Test CPU Product", url="https://example.com", is_active=False)
+        product = Product(
+            type_id=self.pt_cpu.id,
+            model_id=model.id,
+            name="Test CPU Product",
+            url="https://example.com",
+            is_active=False,
+        )
         self.db.add(product)
         self.db.flush()
         self.db.add(PriceHistory(product_id=product.id, price=1000.0))
@@ -329,11 +403,19 @@ class TestComponentService:
         model = Model(name="Test MB", type_id=self.pt_mb.id)
         self.db.add(model)
         self.db.flush()
-        product = Product(type_id=self.pt_mb.id, model_id=model.id, name="Test MB Product", url="https://example.com", is_active=True)
+        product = Product(
+            type_id=self.pt_mb.id,
+            model_id=model.id,
+            name="Test MB Product",
+            url="https://example.com",
+            is_active=True,
+        )
         self.db.add(product)
         self.db.flush()
         self.db.add(PriceHistory(product_id=product.id, price=1000.0))
         self.db.commit()
-        result = self.service.get_all_components_with_products(ComponentType.MOTHERBOARD)
+        result = self.service.get_all_components_with_products(
+            ComponentType.MOTHERBOARD
+        )
         assert len(result) == 1
         assert result[0][0].name == "Test MB Product"
