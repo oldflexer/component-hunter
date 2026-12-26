@@ -1,1 +1,1 @@
-from . import summary, tables, diagnostics, forms, graphs, analytics, queries, selection, heatmaps, builds
+from . import summary, tables, diagnostics, forms, graphs, analytics, queries, selection, heatmaps, builds, build_assistant

@@ -5,15 +5,21 @@ from sqlalchemy.orm import Session
 from .base import BaseComponent
 from dnsight.core.models import Product, AttributeValue
 from dashboard.utils import get_last_score, get_last_benefit
-from dnsight.config.attributes import ATTR_SOCKET, ATTR_MB_PCIE, ATTR_MB_PHASES
+from dnsight.config.attributes import ATTR_SOCKET, ATTR_MB_PCIE, ATTR_MB_PHASES, ATTR_MB_MEMORY_TYPE, ATTR_MB_FORM_FACTOR, ATTR_RAM_FORM_FACTOR
 
 
 class MotherboardComponent(BaseComponent):
-    def __init__(self, db: Session, product_id: int, name: str, model_id: Optional[int] = None):
+    def __init__(self, db: Session, product_id: int, name: str, model_id: Optional[int] = None, product=None, attrs=None):
         super().__init__(db, model_id, name)
         self.product_id = product_id
-        self._product = db.query(Product).filter_by(id=product_id).first()
-        self._attrs = self._load_attrs()
+        if product is not None:
+            self._product = product
+        else:
+            self._product = db.query(Product).filter_by(id=product_id).first()
+        if attrs is not None:
+            self._attrs = attrs
+        else:
+            self._attrs = self._load_attrs()
 
     def _load_attrs(self) -> dict:
         attrs = self.db.query(AttributeValue).filter_by(product_id=self.product_id).all()
@@ -48,3 +54,19 @@ class MotherboardComponent(BaseComponent):
             return 0
         numbers = re.findall(r'\d+', raw)
         return sum(int(n) for n in numbers) if numbers else 0
+
+    def get_memory_type(self) -> str:
+        """Возвращает тип поддерживаемой памяти (DDR4, DDR5, DDR4/DDR5)."""
+        return self._attrs.get(ATTR_MB_MEMORY_TYPE, "").strip()
+
+    def get_form_factor(self) -> str:
+        """Возвращает форм-фактор материнской платы (ATX, mATX, ITX и т.д.)."""
+        return self._attrs.get(ATTR_MB_FORM_FACTOR, "").strip().lower()
+
+    def get_supported_ram_form_factors(self) -> list[str]:
+        """Возвращает список поддерживаемых форм-факторов памяти (DIMM, SODIMM, UDIMM)."""
+        # Use the specific attribute for RAM form factor support
+        raw = self._attrs.get("Форм-фактор поддерживаемой памяти", "")
+        if not raw:
+            return []
+        return [s.strip().upper() for s in raw.split(",") if s.strip()]
