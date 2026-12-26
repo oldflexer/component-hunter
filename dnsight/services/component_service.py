@@ -175,7 +175,8 @@ class ComponentService:
         models_by_id = self._get_models_by_ids(model_ids)
         components = []
         for prod in products:
-            attrs = attrs_by_product.get(prod.id, {})
+            pid = prod.id if prod.id is not None else -1
+            attrs = attrs_by_product.get(pid, {})
             name = None
             if prod.model_id and prod.model_id in models_by_id:
                 name = models_by_id[prod.model_id].name
@@ -202,7 +203,8 @@ class ComponentService:
         for prod in products:
             score = scores_by_model.get(prod.model_id) if prod.model_id else None
             if score is not None:
-                attrs = attrs_by_product.get(prod.id, {})
+                pid = prod.id if prod.id is not None else -1
+                attrs = attrs_by_product.get(pid, {})
                 name = None
                 if prod.model_id and prod.model_id in models_by_id:
                     name = models_by_id[prod.model_id].name
@@ -283,7 +285,8 @@ class ComponentService:
         for prod in products:
             score = scores_by_model.get(prod.model_id) if prod.model_id else None
             if score is not None:
-                attrs = attrs_by_product.get(prod.id, {})
+                pid = prod.id if prod.id is not None else -1
+                attrs = attrs_by_product.get(pid, {})
                 name = None
                 if prod.model_id and prod.model_id in models_by_id:
                     name = models_by_id[prod.model_id].name

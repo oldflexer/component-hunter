@@ -316,6 +316,7 @@ def render_current_step_options(assistant, component_service):
 
 
 def render_violations(assistant):
+    state = assistant.get_state()
     critical = assistant.get_critical_violations()
     warnings = assistant.get_warnings()
 
