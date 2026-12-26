@@ -11,7 +11,7 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import TimeoutException
 from bs4 import BeautifulSoup
 
-from ..config.settings import DNS_CATEGORIES, REQUEST_TIMEOUT, RETRY_ATTEMPTS_EMPTY, RETRY_DELAY_EMPTY, URL_LOAD_ATTEMPTS, SCROLL_MAX_ATTEMPTS, ANOMALY_THRESHOLD, SCRIPT_TIMEOUT, COOLDOWN_SECONDS, SAFE_GET_MAX_ATTEMPTS, EXPAND_SLEEP_MIN, EXPAND_SLEEP_MAX, DRIVER_RESTART_PAGES
+from ..config.settings import DNS_CATEGORIES, REQUEST_TIMEOUT, RETRY_ATTEMPTS_EMPTY, RETRY_DELAY_EMPTY, RETRY_DELAY, URL_LOAD_ATTEMPTS, SCROLL_MAX_ATTEMPTS, ANOMALY_THRESHOLD, SCRIPT_TIMEOUT, COOLDOWN_SECONDS, SAFE_GET_MAX_ATTEMPTS, EXPAND_SLEEP_MIN, EXPAND_SLEEP_MAX, DRIVER_RESTART_PAGES
 from ..core.logging import get_logger
 from ..utils.chrome_version import detect_chrome_version, is_chrome_installed
 
