@@ -328,7 +328,7 @@ def render_table_with_data_editor(db: Session, table_name: str, id_column: str, 
 
 
 def render(db: Session):
-    st.markdown("<h2><i class='fas fa-table-list'></i> Таблицы</h2>", unsafe_allow_html=True)
+    st.markdown("<h2><i class='fas fa-table'></i> Таблицы</h2>", unsafe_allow_html=True)
 
     tab_names = ["product_types", "models", "model_scores", "products",
                  "attributes", "attribute_values", "price_history", "benefit_history"]
