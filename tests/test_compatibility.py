@@ -14,6 +14,7 @@ from dnsight.components.gpu import GPUComponent
 from dnsight.components.motherboard import MotherboardComponent
 from dnsight.components.psu import PSUComponent
 from dnsight.components.ram import RAMComponent
+from dnsight.config.settings import ComponentType
 from dnsight.services.compatibility import (
     CompatibilityService,
     CompatibilityViolation,
@@ -178,3 +179,138 @@ class TestCompatibilityService:
         assert v.rule_id == "R1"
         assert v.severity == Severity.CRITICAL
         assert v.suggestion == "Test suggestion"
+
+    def test_cooler_cpu_socket_match(self):
+        """R3: Сокет кулера совпадает с сокетом CPU."""
+        cpu = self._make_cpu(socket="AM4")
+        cooler = CoolerComponent.__new__(CoolerComponent)
+        cooler.name = "Test Cooler"
+        cooler._attrs = {"Сокет": "AM4"}
+        service = CompatibilityService.__new__(CompatibilityService)
+        violations = service._check_cooler_cpu(cooler, cpu)
+        assert len(violations) == 0
+
+    def test_cooler_cpu_socket_mismatch(self):
+        """R3: Сокет кулера не совпадает с сокетом CPU."""
+        cpu = self._make_cpu(socket="AM4")
+        cooler = CoolerComponent.__new__(CoolerComponent)
+        cooler.name = "Test Cooler"
+        cooler._attrs = {"Сокет": "LGA1700"}
+        service = CompatibilityService.__new__(CompatibilityService)
+        violations = service._check_cooler_cpu(cooler, cpu)
+        assert len(violations) == 1
+        assert violations[0].severity == Severity.CRITICAL
+        assert violations[0].rule_id == "R3"
+
+    def test_cooler_cpu_tdp_warning(self):
+        """R9: TDP кулера меньше TDP CPU — предупреждение."""
+        cpu = self._make_cpu(socket="AM4", tdp=125)
+        cooler = CoolerComponent.__new__(CoolerComponent)
+        cooler.name = "Test Cooler"
+        cooler._attrs = {"Сокет": "AM4", "Рассеиваемая мощность": "65 W"}
+        service = CompatibilityService.__new__(CompatibilityService)
+        violations = service._check_cooler_cpu(cooler, cpu)
+        warnings = [v for v in violations if v.severity == Severity.WARNING]
+        assert len(warnings) == 1
+        assert warnings[0].rule_id == "R9"
+
+    def test_mb_case_form_factor_match(self):
+        """R4: Форм-фактор MB поддерживается Case."""
+        mb = self._make_mb(form_factor="atx")
+        case = CaseComponent.__new__(CaseComponent)
+        case.name = "Test Case"
+        case._attrs = {"Форм-фактор совместимых плат": "atx, matx, itx"}
+        service = CompatibilityService.__new__(CompatibilityService)
+        violations = service._check_mb_case(mb, case)
+        assert len(violations) == 0
+
+    def test_mb_gpu_pcie_match(self):
+        """W1: PCIe версия MB >= PCIe версия GPU."""
+        mb = self._make_mb(pcie=4.0)
+        gpu = GPUComponent.__new__(GPUComponent)
+        gpu.name = "Test GPU"
+        gpu._attrs = {"Интерфейс подключения": "PCIe 4.0"}
+        service = CompatibilityService.__new__(CompatibilityService)
+        violations = service._check_mb_gpu_pcie(mb, gpu)
+        assert len(violations) == 0
+
+    def test_mb_gpu_pcie_warning(self):
+        """W1: PCIe версия MB < PCIe версия GPU — предупреждение."""
+        mb = self._make_mb(pcie=3.0)
+        gpu = GPUComponent.__new__(GPUComponent)
+        gpu.name = "Test GPU"
+        gpu._attrs = {"Интерфейс подключения": "PCIe 4.0"}
+        service = CompatibilityService.__new__(CompatibilityService)
+        violations = service._check_mb_gpu_pcie(mb, gpu)
+        warnings = [v for v in violations if v.severity == Severity.WARNING]
+        assert len(warnings) == 1
+        assert warnings[0].rule_id == "W1"
+
+    def test_check_against_build_all_compatible(self):
+        """check_against_build не находит нарушений для совместимых компонентов."""
+        cpu = self._make_cpu(socket="AM4")
+        mb = self._make_mb(socket="AM4")
+        ram = RAMComponent.__new__(RAMComponent)
+        ram.name = "Test RAM"
+        ram._attrs = {"Тип памяти": "DDR4", "Форм-фактор": "DIMM"}
+        service = CompatibilityService.__new__(CompatibilityService)
+        violations = service.check_against_build(mb, [cpu, ram])
+        assert len(violations) == 0
+
+    def test_check_against_build_has_violations(self):
+        """check_against_build находит нарушения для несовместимых компонентов."""
+        cpu = self._make_cpu(socket="AM4")
+        mb = self._make_mb(socket="LGA1700")
+        service = CompatibilityService.__new__(CompatibilityService)
+        violations = service.check_against_build(mb, [cpu])
+        assert len(violations) >= 1
+        critical = [v for v in violations if v.severity == Severity.CRITICAL]
+        assert len(critical) >= 1
+
+    def test_validate_full_build_compatible(self):
+        """validate_full_build не находит нарушений для совместимой сборки."""
+        cpu = self._make_cpu(socket="AM4")
+        mb = self._make_mb(socket="AM4")
+        ram = RAMComponent.__new__(RAMComponent)
+        ram.name = "Test RAM"
+        ram._attrs = {"Тип памяти": "DDR4", "Форм-фактор": "DIMM"}
+        service = CompatibilityService.__new__(CompatibilityService)
+        violations = service.validate_full_build([cpu, mb, ram])
+        assert len(violations) == 0
+
+    def test_validate_full_build_incompatible(self):
+        """validate_full_build находит нарушения для несовместимой сборки."""
+        cpu = self._make_cpu(socket="AM4")
+        mb = self._make_mb(socket="LGA1700")
+        service = CompatibilityService.__new__(CompatibilityService)
+        violations = service.validate_full_build([cpu, mb])
+        assert len(violations) >= 1
+        critical = [v for v in violations if v.severity == Severity.CRITICAL]
+        assert len(critical) >= 1
+
+    def test_get_compatible_options_all_compatible(self):
+        """get_compatible_options возвращает все кандидаты без критических нарушений."""
+        cpu = self._make_cpu(socket="AM4")
+        mb1 = self._make_mb(socket="AM4")
+        mb1.name = "MB1"
+        mb2 = self._make_mb(socket="LGA1700")
+        mb2.name = "MB2"
+        service = CompatibilityService.__new__(CompatibilityService)
+        result = service.get_compatible_options(
+            ComponentType.MOTHERBOARD, [cpu], [mb1, mb2]
+        )
+        assert len(result) == 1
+        assert result[0].name == "MB1"
+
+    def test_get_compatible_options_all_incompatible(self):
+        """get_compatible_options возвращает пустой список если все несовместимы."""
+        cpu = self._make_cpu(socket="AM4")
+        mb1 = self._make_mb(socket="LGA1700")
+        mb1.name = "MB1"
+        mb2 = self._make_mb(socket="LGA1200")
+        mb2.name = "MB2"
+        service = CompatibilityService.__new__(CompatibilityService)
+        result = service.get_compatible_options(
+            ComponentType.MOTHERBOARD, [cpu], [mb1, mb2]
+        )
+        assert result == []
