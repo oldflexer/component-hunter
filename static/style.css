@@ -329,10 +329,11 @@ html, body, [class*="st"] {
     box-shadow: none !important;
 }
 
-/* Кнопки управления — одна строка, скругленные, с зелеными акцентами */
+/* Кнопки управления — квадратные, в одну строку, скругленные, с зелеными акцентами */
 .stSidebar .stButton > button {
     width: 100% !important;
-    padding: 6px 12px !important;
+    aspect-ratio: 1 / 1 !important;
+    padding: 8px 4px !important;
     margin: 0 !important;
     background-color: #1a1a1a !important;
     background: #1a1a1a !important;
@@ -347,10 +348,12 @@ html, body, [class*="st"] {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
     position: relative !important;
     overflow: hidden !important;
-    height: auto !important;
-    min-height: 32px !important;
+    white-space: nowrap !important;
     box-shadow: none !important;
     outline: none !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
 }
 
 .stSidebar .stButton > button:hover {
@@ -360,7 +363,7 @@ html, body, [class*="st"] {
 }
 
 /* Активная кнопка управления горит зеленым */
-.stSidebar .stButton > button[data-testid="stBaseButton-primary"] {
+.stSidebar .stButton > button[kind="primary"] {
     background-color: #00d94d !important;
     background: #00d94d !important;
     color: #0a0a0a !important;
@@ -368,7 +371,7 @@ html, body, [class*="st"] {
     border-radius: 6px !important;
 }
 
-.stSidebar .stButton > button[data-testid="stBaseButton-primary"] span {
+.stSidebar .stButton > button[kind="primary"] span {
     color: #0a0a0a !important;
 }
 
