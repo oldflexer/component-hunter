@@ -76,8 +76,8 @@ class TestNormCategorical:
 
     def test_partial_match(self):
         mapping = {"gold": 1.0, "silver": 0.5}
-        assert norm_categorical("80 plus gold", mapping) == 1.0
-        assert norm_categorical("silver certified", mapping) == 0.5
+        assert norm_categorical("80 plus gold", mapping, substring_match=True) == 1.0
+        assert norm_categorical("silver certified", mapping, substring_match=True) == 0.5
 
     def test_no_match_returns_default(self):
         mapping = {"a": 1.0}

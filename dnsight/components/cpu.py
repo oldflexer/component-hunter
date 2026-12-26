@@ -6,7 +6,7 @@ from .base import BaseComponent
 from dnsight.core.models import Product, AttributeValue
 from dashboard.utils import get_last_score, get_last_benefit
 from dnsight.config.attributes import ATTR_SOCKET, ATTR_CPU_PCIE, ATTR_CPU_TDP
-# ATTR_SOCKET используется для "Тип памяти" (attribute_id=22)
+# ATTR_SOCKET используется для получения сокета процессора
 
 
 class CPUComponent(BaseComponent):
