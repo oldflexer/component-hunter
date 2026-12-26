@@ -203,6 +203,33 @@ st.markdown("""
     .stTextInput > div > div > input {
         font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     }
+    /* Анимации и переходы */
+    .stButton > button {
+        transition: all 0.2s ease;
+    }
+    .stSelectbox > div > div {
+        transition: all 0.2s ease;
+    }
+    .component-card {
+        transition: all 0.2s ease;
+    }
+    .stMetric {
+        transition: all 0.2s ease;
+    }
+    .stExpander {
+        transition: all 0.2s ease;
+    }
+    .stTabs [data-baseweb="tab"] {
+        transition: all 0.2s ease;
+    }
+    /* Плавное появление элементов */
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(4px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .stContainer, .stMarkdown, .stDataFrame {
+        animation: fadeIn 0.3s ease forwards;
+    }
 </style>
 """, unsafe_allow_html=True)
 
