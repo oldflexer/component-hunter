@@ -4,18 +4,6 @@ from datetime import datetime, timedelta
 from sqlalchemy import and_, func
 from sqlalchemy.orm import Session
 
-from dashboard.utils import (
-    get_last_price,
-    get_last_score,
-)
-from dnsight.components.case import CaseComponent
-from dnsight.components.cooler import CoolerComponent
-from dnsight.components.cpu import CPUComponent
-from dnsight.components.gpu import GPUComponent
-from dnsight.components.motherboard import MotherboardComponent
-from dnsight.components.psu import PSUComponent
-from dnsight.components.ram import RAMComponent
-from dnsight.components.storage import StorageComponent
 from dnsight.config.attributes import ATTR_MODEL
 from dnsight.config.settings import COMPONENT_PRICE_MAX_AGE_DAYS, ComponentType
 from dnsight.core.models import (
@@ -26,6 +14,16 @@ from dnsight.core.models import (
     Product,
     ProductType,
 )
+from dnsight.utils.queries import get_last_price, get_last_score
+
+from dnsight.components.case import CaseComponent
+from dnsight.components.cooler import CoolerComponent
+from dnsight.components.cpu import CPUComponent
+from dnsight.components.gpu import GPUComponent
+from dnsight.components.motherboard import MotherboardComponent
+from dnsight.components.psu import PSUComponent
+from dnsight.components.ram import RAMComponent
+from dnsight.components.storage import StorageComponent
 
 
 class ComponentService:
