@@ -11,8 +11,17 @@ from dnsight.core.models import (
 from dashboard.utils import render_delete_confirmation
 
 
-def get_table_data(table_name: str):
-    """Загружает все данные таблицы. Пагинация выполняется в памяти."""
+def get_table_data(table_name: str, limit: int | None = None, offset: int | None = None):
+    """Загружает данные таблицы с поддержкой пагинации на уровне SQL.
+
+    Args:
+        table_name: Имя таблицы для загрузки.
+        limit: Максимальное количество строк (None = все).
+        offset: Смещение для пропуска строк (None = с начала).
+
+    Returns:
+        Список словарей с данными строк.
+    """
     db = SessionLocal()
     try:
         model_map = {
@@ -28,11 +37,38 @@ def get_table_data(table_name: str):
         model = model_map.get(table_name)
         if model is None:
             return []
-        rows = db.query(model).all()
+        query = db.query(model)
+        if offset:
+            query = query.offset(offset)
+        if limit:
+            query = query.limit(limit)
+        rows = query.all()
         return [
             {c.name: getattr(r, c.name) for c in model.__table__.columns}
             for r in rows
         ]
+    finally:
+        db.close()
+
+
+def get_table_count(table_name: str) -> int:
+    """Возвращает общее количество строк в таблице."""
+    db = SessionLocal()
+    try:
+        model_map = {
+            "product_types": ProductType,
+            "models": Model,
+            "model_scores": ModelScore,
+            "products": Product,
+            "attributes": Attribute,
+            "attribute_values": AttributeValue,
+            "price_history": PriceHistory,
+            "benefit_history": BenefitHistory,
+        }
+        model = model_map.get(table_name)
+        if model is None:
+            return 0
+        return db.query(model).count()
     finally:
         db.close()
 
@@ -64,9 +100,6 @@ def render_table_with_data_editor(db: Session, table_name: str, id_column: str, 
         display_columns: Список столбцов для отображения.
         column_names: Опциональные имена столбцов для отображения.
     """
-    # Загружаем данные из БД
-    all_data = get_table_data(table_name)
-
     # Инициализация состояния пагинации для таблицы
     page_key = f"page_{table_name}"
     page_size_key = f"page_size_{table_name}"
@@ -78,7 +111,8 @@ def render_table_with_data_editor(db: Session, table_name: str, id_column: str, 
     page = st.session_state[page_key]
     page_size = st.session_state[page_size_key]
 
-    total_count = len(all_data)
+    # Получаем общее количество строк
+    total_count = get_table_count(table_name)
     total_pages = max(1, (total_count + page_size - 1) // page_size)
 
     # Корректировка страницы если она вышла за границы
@@ -86,10 +120,9 @@ def render_table_with_data_editor(db: Session, table_name: str, id_column: str, 
         st.session_state[page_key] = total_pages
         page = total_pages
 
-    # Пагинация в памяти из кэшированных данных
+    # Загружаем только текущую страницу из БД
     start = (page - 1) * page_size
-    end = start + page_size
-    data = all_data[start:end]
+    data = get_table_data(table_name, limit=page_size, offset=start)
 
     if not data and total_count > 0:
         st.info(f"На странице {page} нет данных. Переход на последнюю страницу.")
