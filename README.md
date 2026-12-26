@@ -44,6 +44,7 @@ DNSight — инструмент для автоматического сбор�
 - Шрифты и иконки: self-hosted (Inter variable, Font Awesome 6.7.2 Free) — без внешних CDN, см. `static/vendor/`
 - Планировщик: APScheduler (объявлен, не используется без сервера)
 - Методология разработки: Spec-Driven Development (SDD) — спецификации фич хранятся в `docs/`
+- **Docker не используется** — развёртывание только через uvicorn
 
 ## Структура проекта
 
@@ -104,8 +105,8 @@ component-hunter/
 ├── requirements.txt
 ├── alembic.ini              # Конфигурация Alembic
 ├── run_parser.py            # Точка входа для парсинга DNS
-├── Dockerfile               # Бэкенд (multi-stage)
-├── docker-compose.yml       # Бэкенд + фронтенд + Redis
+├── Dockerfile               # Сохранён в репозитории, но не используется (Docker отменён)
+├── docker-compose.yml       # Сохранён в репозитории, но не используется (Docker отменён)
 ├── .github/workflows/       # CI/CD (GitHub Actions)
 ├── CHANGELOG.md             # История изменений
 ├── CONTRIBUTING.md          # Руководство для контрибьюторов
@@ -164,11 +165,6 @@ component-hunter/
 API будет доступно по адресу http://localhost:8000.  
 Документация API (Swagger UI): http://localhost:8000/docs  
 Фронтенд: http://localhost:8000/frontend/
-
-**Альтернативно — через Docker Compose (запускает бэкенд, фронтенд и Redis):**
-```bash
-docker-compose up --build
-```
 
 **Метрики и мониторинг API:**
 - `GET /api/diagnostics/health/db` — проверка подключения к БД
@@ -284,7 +280,7 @@ pytest tests/
 
 ### Исключено из плана (по решению пользователя)
 
-Поддержка UserBenchmark и 3DMark, экспорт сборок в PDF/JSON, Telegram-бот, миграция на PostgreSQL, APScheduler, Docker, pre-commit хуки — см. раздел «Исключено» в [docs/ROADMAP.md](docs/ROADMAP.md).
+Поддержка UserBenchmark и 3DMark, экспорт сборок в PDF/JSON, Telegram-бот, миграция на PostgreSQL, APScheduler, pre-commit хуки — см. раздел «Исключено» в [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Лицензия
 

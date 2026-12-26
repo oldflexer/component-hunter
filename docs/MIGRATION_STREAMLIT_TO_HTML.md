@@ -70,11 +70,9 @@
 - Дублируется в localStorage для быстрого доступа на фронтенде
 - Синхронизация через API эндпоинты `/api/assistant/*`
 
-### 5. Docker и CI/CD
-- `Dockerfile` — бэкенд (multi-stage)
-- `frontend/Dockerfile` — фронтенд (Nginx для статики)
-- `docker-compose.yml` — бэкенд + фронтенд + Redis
+### 5. CI/CD
 - GitHub Actions CI/CD (тесты, линтинг, сборка)
+- **Docker не используется** — развёртывание только через uvicorn
 
 ## Отличия от Streamlit
 
@@ -99,12 +97,11 @@
 
 ## Запуск после миграции
 
-```bash
-# Локально
-uvicorn app.main:app --reload
+**Docker не используется.** Запуск только через uvicorn:
 
-# Через Docker
-docker-compose up --build
+```bash
+uvicorn app.main:app --reload
+```
 
 # Фронтенд доступен по http://localhost:8000/frontend/
 # API по http://localhost:8000/api
