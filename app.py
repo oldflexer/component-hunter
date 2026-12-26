@@ -66,6 +66,10 @@ st.markdown("""
         filter: blur(25px);
         z-index: -1;
     }
+    /* Скрыть верхнюю панель Streamlit (Deploy, три точки) */
+    [data-testid="stToolbar"] {
+        display: none !important;
+    }
     .stSidebar {
         background-color: #121212;
         border-right: 1px solid #2a2a2a;
