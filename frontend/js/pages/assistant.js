@@ -1,7 +1,7 @@
 import api from "../api.js";
 
 export const assistant = {
-  sessionId: Date.now(),
+  sessionId: null,
   async render(container, api) {
     container.innerHTML = `
       <h1><i class="fas fa-robot"></i> Ассистент подбора ПК</h1>
@@ -42,6 +42,14 @@ export const assistant = {
     const summaryEl = document.getElementById("assistant-summary");
     const resetBtn = document.getElementById("assistant-reset");
     const startBtn = document.getElementById("assistant-start");
+
+    const storedSessionId = localStorage.getItem("assistant_session_id");
+    if (storedSessionId) {
+      this.sessionId = parseInt(storedSessionId, 10);
+    } else {
+      this.sessionId = Date.now();
+      localStorage.setItem("assistant_session_id", String(this.sessionId));
+    }
 
     resetBtn.addEventListener("click", () => {
       api.resetBuild(this.sessionId).then((state) => renderState(state));
@@ -192,14 +200,32 @@ export const assistant = {
 
     loading.classList.add("hidden");
     content.classList.remove("hidden");
-    renderState({
-      selected_components: {},
-      current_step: null,
-      is_complete: false,
-      total_price: 0,
-      total_tdp: 0,
-      violations: [],
-    });
+    api
+      .getAssistantState(this.sessionId)
+      .then((state) => {
+        if (state && state.selected_components) {
+          renderState(state);
+        } else {
+          renderState({
+            selected_components: {},
+            current_step: null,
+            is_complete: false,
+            total_price: 0,
+            total_tdp: 0,
+            violations: [],
+          });
+        }
+      })
+      .catch(() => {
+        renderState({
+          selected_components: {},
+          current_step: null,
+          is_complete: false,
+          total_price: 0,
+          total_tdp: 0,
+          violations: [],
+        });
+      });
   },
 };
 
