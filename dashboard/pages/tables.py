@@ -328,37 +328,53 @@ def render_table_with_data_editor(db: Session, table_name: str, id_column: str, 
 def render(db: Session):
     st.markdown("<h2><i class='fas fa-table-list'></i> Таблицы</h2>", unsafe_allow_html=True)
 
-    tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8 = st.tabs(
-        ["product_types", "models", "model_scores", "products",
-         "attributes", "attribute_values", "price_history", "benefit_history"]
+    tab_names = ["product_types", "models", "model_scores", "products",
+                 "attributes", "attribute_values", "price_history", "benefit_history"]
+
+    if 'tables_active_tab' not in st.session_state:
+        st.session_state.tables_active_tab = 0
+
+    selected = st.radio(
+        "Таблица",
+        options=range(len(tab_names)),
+        format_func=lambda i: tab_names[i],
+        index=st.session_state.tables_active_tab,
+        key="tables_tab_selector",
+        horizontal=True,
     )
 
-    with tab1:
+    if selected != st.session_state.tables_active_tab:
+        st.session_state.tables_active_tab = selected
+        st.rerun()
+
+    # Ленивая загрузка: только активная таблица загружает данные из БД
+    name = tab_names[selected]
+    if name == "product_types":
         render_table_with_data_editor(db, "product_types", "id",
                                       ["id", "name", "description"], ["id", "name", "description"])
-    with tab2:
+    elif name == "models":
         render_table_with_data_editor(db, "models", "id",
                                       ["id", "name", "type_id"], ["id", "name", "type_id"])
-    with tab3:
+    elif name == "model_scores":
         render_table_with_data_editor(db, "model_scores", "id",
                                       ["id", "model_id", "score", "source", "updated_at"],
                                       ["id", "model_id", "score", "source", "updated_at"])
-    with tab4:
+    elif name == "products":
         render_table_with_data_editor(db, "products", "id",
                                       ["id", "type_id", "model_id", "name", "url", "created_at", "updated_at"],
                                       ["id", "type_id", "model_id", "name", "url", "created_at", "updated_at"])
-    with tab5:
+    elif name == "attributes":
         render_table_with_data_editor(db, "attributes", "id",
                                       ["id", "name", "type_id"], ["id", "name", "type_id"])
-    with tab6:
+    elif name == "attribute_values":
         render_table_with_data_editor(db, "attribute_values", "id",
                                       ["id", "product_id", "attribute_id", "raw_value", "updated_at"],
                                       ["id", "product_id", "attribute_id", "raw_value", "updated_at"])
-    with tab7:
+    elif name == "price_history":
         render_table_with_data_editor(db, "price_history", "id",
                                       ["id", "product_id", "price", "timestamp"],
                                       ["id", "product_id", "price", "timestamp"])
-    with tab8:
+    elif name == "benefit_history":
         render_table_with_data_editor(db, "benefit_history", "id",
                                       ["id", "product_id", "benefit", "timestamp"],
                                       ["id", "product_id", "benefit", "timestamp"])
