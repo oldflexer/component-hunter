@@ -147,14 +147,23 @@ class DNSParser:
                     continue
                 seen_urls.add(product_url)
 
-                price_elem = card.select_one('div.product-buy__price')
+                price_elem = card.select_one('div.product-buy__price_active')
+                if not price_elem:
+                    price_elem = card.select_one('div.product-buy__price')
                 if not price_elem:
                     price_elem = card.select_one('div.catalog-product__price span.price')
                 price = None
                 if price_elem:
+                    # Удаляем span со старой ценой, если есть
+                    for prev_span in price_elem.select('.product-buy__prev'):
+                        prev_span.decompose()
                     price_text = re.sub(r'[^0-9]', '', price_elem.text)
                     if price_text:
                         price = float(price_text)
+                        # Валидация: отклоняем аномально большие цены (> 10 млн руб.)
+                        if price > 10_000_000:
+                            self.logger.warning(f"Аномальная цена {price} для {name}, игнорируем")
+                            price = None
                 products.append({
                     'name': name,
                     'url': product_url,
