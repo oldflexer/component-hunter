@@ -1,19 +1,24 @@
 """
 Тесты для сервиса совместимости (dnsight/services/compatibility.py)
 """
+
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from dnsight.services.compatibility import CompatibilityService, CompatibilityViolation, Severity
-from dnsight.components.cpu import CPUComponent
-from dnsight.components.motherboard import MotherboardComponent
-from dnsight.components.ram import RAMComponent
-from dnsight.components.gpu import GPUComponent
 from dnsight.components.case import CaseComponent
 from dnsight.components.cooler import CoolerComponent
+from dnsight.components.cpu import CPUComponent
+from dnsight.components.gpu import GPUComponent
+from dnsight.components.motherboard import MotherboardComponent
 from dnsight.components.psu import PSUComponent
+from dnsight.components.ram import RAMComponent
+from dnsight.services.compatibility import (
+    CompatibilityService,
+    CompatibilityViolation,
+    Severity,
+)
 
 
 class TestCompatibilityService:
@@ -25,7 +30,15 @@ class TestCompatibilityService:
         cpu._attrs = {"Сокет": socket, "Тепловыделение (TDP)": f"{tdp} W"}
         return cpu
 
-    def _make_mb(self, socket="AM4", memory_type="DDR4", ram_ff="DIMM", form_factor="atx", pcie=4.0, phases=12):
+    def _make_mb(
+        self,
+        socket="AM4",
+        memory_type="DDR4",
+        ram_ff="DIMM",
+        form_factor="atx",
+        pcie=4.0,
+        phases=12,
+    ):
         mb = MotherboardComponent.__new__(MotherboardComponent)
         mb.name = "Test MB"
         mb._attrs = {
@@ -160,7 +173,7 @@ class TestCompatibilityService:
             component_a="CPU: Test",
             component_b="MB: Test",
             message="Test message",
-            suggestion="Test suggestion"
+            suggestion="Test suggestion",
         )
         assert v.rule_id == "R1"
         assert v.severity == Severity.CRITICAL

@@ -1,6 +1,7 @@
 """
 Тесты для dashboard/pages/product_status.py
 """
+
 import sys
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -45,7 +46,12 @@ class TestProductStatusRender:
             patch("streamlit.subheader"),
             patch("streamlit.dataframe"),
             patch("streamlit.columns", return_value=mock_cols),
-            patch("streamlit.selectbox", side_effect=lambda *args, **kwargs: args[1][0] if args and len(args) > 1 else "Все"),
+            patch(
+                "streamlit.selectbox",
+                side_effect=lambda *args, **kwargs: (
+                    args[1][0] if args and len(args) > 1 else "Все"
+                ),
+            ),
             patch("streamlit.info"),
             patch("streamlit.caption"),
             patch("streamlit.button", return_value=False),
@@ -155,7 +161,9 @@ class TestProductStatusRender:
         mock_editor_df.__getitem__ = MagicMock(return_value=MagicMock())
         mock_editor_df.loc = MagicMock()
         mock_editor_df.loc.__getitem__ = MagicMock(return_value=MagicMock())
-        mock_editor_df.loc.__getitem__.return_value.tolist = MagicMock(return_value=[1, 2])
+        mock_editor_df.loc.__getitem__.return_value.tolist = MagicMock(
+            return_value=[1, 2]
+        )
         mock_editor_df.columns = [""]
 
         patches = [
@@ -163,7 +171,12 @@ class TestProductStatusRender:
             patch("streamlit.subheader"),
             patch("streamlit.dataframe"),
             patch("streamlit.columns", return_value=mock_cols),
-            patch("streamlit.selectbox", side_effect=lambda *args, **kwargs: args[1][0] if args and len(args) > 1 else "Все"),
+            patch(
+                "streamlit.selectbox",
+                side_effect=lambda *args, **kwargs: (
+                    args[1][0] if args and len(args) > 1 else "Все"
+                ),
+            ),
             patch("streamlit.info"),
             patch("streamlit.caption"),
             patch("streamlit.button", side_effect=[True, False, False, False, False]),
@@ -200,7 +213,9 @@ class TestProductStatusRender:
         mock_editor_df.__getitem__ = MagicMock(return_value=MagicMock())
         mock_editor_df.loc = MagicMock()
         mock_editor_df.loc.__getitem__ = MagicMock(return_value=MagicMock())
-        mock_editor_df.loc.__getitem__.return_value.tolist = MagicMock(return_value=[1, 2])
+        mock_editor_df.loc.__getitem__.return_value.tolist = MagicMock(
+            return_value=[1, 2]
+        )
         mock_editor_df.columns = [""]
 
         patches = [
@@ -208,7 +223,12 @@ class TestProductStatusRender:
             patch("streamlit.subheader"),
             patch("streamlit.dataframe"),
             patch("streamlit.columns", return_value=mock_cols),
-            patch("streamlit.selectbox", side_effect=lambda *args, **kwargs: args[1][0] if args and len(args) > 1 else "Все"),
+            patch(
+                "streamlit.selectbox",
+                side_effect=lambda *args, **kwargs: (
+                    args[1][0] if args and len(args) > 1 else "Все"
+                ),
+            ),
             patch("streamlit.info"),
             patch("streamlit.caption"),
             patch("streamlit.button", side_effect=[False, True, False, False, False]),
@@ -253,10 +273,18 @@ class TestProductStatusRender:
             patch("streamlit.subheader"),
             patch("streamlit.dataframe"),
             patch("streamlit.columns", return_value=mock_cols),
-            patch("streamlit.selectbox", side_effect=lambda *args, **kwargs: args[1][0] if args and len(args) > 1 else "CPU"),
+            patch(
+                "streamlit.selectbox",
+                side_effect=lambda *args, **kwargs: (
+                    args[1][0] if args and len(args) > 1 else "CPU"
+                ),
+            ),
             patch("streamlit.info"),
             patch("streamlit.caption"),
-            patch("streamlit.button", side_effect=[False, False, False, False, True, False]),
+            patch(
+                "streamlit.button",
+                side_effect=[False, False, False, False, True, False],
+            ),
             patch("streamlit.warning"),
             patch("streamlit.error"),
             patch("streamlit.success"),
@@ -298,10 +326,18 @@ class TestProductStatusRender:
             patch("streamlit.subheader"),
             patch("streamlit.dataframe"),
             patch("streamlit.columns", return_value=mock_cols),
-            patch("streamlit.selectbox", side_effect=lambda *args, **kwargs: args[1][0] if args and len(args) > 1 else "CPU"),
+            patch(
+                "streamlit.selectbox",
+                side_effect=lambda *args, **kwargs: (
+                    args[1][0] if args and len(args) > 1 else "CPU"
+                ),
+            ),
             patch("streamlit.info"),
             patch("streamlit.caption"),
-            patch("streamlit.button", side_effect=[False, False, False, False, False, True]),
+            patch(
+                "streamlit.button",
+                side_effect=[False, False, False, False, False, True],
+            ),
             patch("streamlit.warning"),
             patch("streamlit.error"),
             patch("streamlit.success"),

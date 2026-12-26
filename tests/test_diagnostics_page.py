@@ -1,6 +1,7 @@
 """
 Тесты для dashboard/pages/diagnostics.py
 """
+
 import sys
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -154,8 +155,9 @@ class TestRenderProblemTable:
         mock_st.session_state = {}
         mock_st.columns.return_value = [MagicMock(), MagicMock()]
 
-        from dashboard.pages.diagnostics import render_problem_table
         from sqlalchemy.orm import Session
+
+        from dashboard.pages.diagnostics import render_problem_table
 
         db = MagicMock(spec=Session)
         df = pd.DataFrame(columns=["ID", "Name", "URL"])
@@ -171,12 +173,20 @@ class TestRenderProblemTable:
         mock_st.session_state = {}
         mock_st.columns.return_value = [MagicMock(), MagicMock()]
 
-        edited_df = pd.DataFrame({"Удалить": [False, False], "ID": [1, 2], "Name": ["A", "B"], "URL": ["u1", "u2"]})
+        edited_df = pd.DataFrame(
+            {
+                "Удалить": [False, False],
+                "ID": [1, 2],
+                "Name": ["A", "B"],
+                "URL": ["u1", "u2"],
+            }
+        )
         mock_st.data_editor.return_value = edited_df
         mock_st.button.return_value = False
 
-        from dashboard.pages.diagnostics import render_problem_table
         from sqlalchemy.orm import Session
+
+        from dashboard.pages.diagnostics import render_problem_table
 
         db = MagicMock(spec=Session)
         df = pd.DataFrame({"ID": [1, 2], "Name": ["A", "B"], "URL": ["u1", "u2"]})
@@ -192,12 +202,20 @@ class TestRenderProblemTable:
         mock_st.session_state = {}
         mock_st.columns.return_value = [MagicMock(), MagicMock()]
 
-        edited_df = pd.DataFrame({"Удалить": [False, False], "ID": [1, 2], "Name": ["A", "B"], "URL": ["u1", "u2"]})
+        edited_df = pd.DataFrame(
+            {
+                "Удалить": [False, False],
+                "ID": [1, 2],
+                "Name": ["A", "B"],
+                "URL": ["u1", "u2"],
+            }
+        )
         mock_st.data_editor.return_value = edited_df
         mock_st.button.return_value = True
 
-        from dashboard.pages.diagnostics import render_problem_table
         from sqlalchemy.orm import Session
+
+        from dashboard.pages.diagnostics import render_problem_table
 
         db = MagicMock(spec=Session)
         df = pd.DataFrame({"ID": [1, 2], "Name": ["A", "B"], "URL": ["u1", "u2"]})

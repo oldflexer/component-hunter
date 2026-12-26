@@ -1,6 +1,7 @@
 """
 Тесты для dnsight/parsers/base.py
 """
+
 import sys
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -22,8 +23,8 @@ class TestBaseParserInit:
     def test_init_sets_user_agent(self):
         """Инициализация устанавливает User-Agent в заголовках сессии."""
         parser = BaseParser()
-        assert 'User-Agent' in parser.session.headers
-        assert parser.session.headers['User-Agent'] != ""
+        assert "User-Agent" in parser.session.headers
+        assert parser.session.headers["User-Agent"] != ""
 
     def test_random_ua_returns_string(self):
         """random_ua возвращает строку."""
@@ -60,13 +61,15 @@ class TestBaseParserGetSoup:
         parser = BaseParser()
         parser.timeout = 1
 
-        with patch.object(parser.session, "get", side_effect=Exception("Network error")):
-            with patch("dnsight.parsers.base.random_ua", return_value="test-ua"):
-                with patch("dnsight.parsers.base.time.sleep"):
-                    try:
-                        parser._get_soup("https://example.com", retries=2)
-                    except Exception:
-                        pass  # Ожидаем исключение после исчерпания попыток
+        with (
+            patch.object(parser.session, "get", side_effect=Exception("Network error")),
+            patch("dnsight.parsers.base.random_ua", return_value="test-ua"),
+        ):
+            with patch("dnsight.parsers.base.time.sleep"):
+                try:
+                    parser._get_soup("https://example.com", retries=2)
+                except Exception:
+                    pass  # Ожидаем исключение после исчерпания попыток
 
     def test_get_soup_raises_captcha(self):
         """Исключение при обнаружении капчи."""

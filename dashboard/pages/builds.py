@@ -1,14 +1,20 @@
-import streamlit as st
-import pandas as pd
 import json
-from datetime import datetime, timezone
-from sqlalchemy.orm import Session
 from concurrent.futures import ThreadPoolExecutor
-from dnsight.services.component_service import ComponentService
-from dnsight.core.models import Product, SavedBuild, PriceHistory
-from dnsight.config.settings import GPU_TARGET_MULTIPLIER, TDP_PHASE_RATIO, INF_REPLACEMENT
+from datetime import UTC, datetime
+
+import pandas as pd
+import streamlit as st
 from sqlalchemy import func
+from sqlalchemy.orm import Session
+
 from dashboard.utils import safe_image
+from dnsight.config.settings import (
+    GPU_TARGET_MULTIPLIER,
+    INF_REPLACEMENT,
+    TDP_PHASE_RATIO,
+)
+from dnsight.core.models import PriceHistory, Product, SavedBuild
+from dnsight.services.component_service import ComponentService
 
 
 def get_all_last_prices(db: Session, product_ids: list[int]) -> dict[int, float]:
@@ -16,7 +22,9 @@ def get_all_last_prices(db: Session, product_ids: list[int]) -> dict[int, float]
     if not product_ids:
         return {}
     subquery = (
-        db.query(PriceHistory.product_id, func.max(PriceHistory.timestamp).label("max_ts"))
+        db.query(
+            PriceHistory.product_id, func.max(PriceHistory.timestamp).label("max_ts")
+        )
         .filter(PriceHistory.product_id.in_(product_ids))
         .group_by(PriceHistory.product_id)
         .subquery()
@@ -38,15 +46,19 @@ def get_cpu_data(db: Session) -> list[dict]:
     cpus = service.get_cpu_components()
     product_ids = [cpu._product.id for cpu in cpus if cpu._product]
     price_map = get_all_last_prices(db, product_ids)
-    return [{
-        "name": cpu.name,
-        "score": cpu.get_score(),
-        "benefit": cpu.get_benefit(),
-        "price": price_map.get(cpu._product.id, 0) if cpu._product else 0,
-        "socket": cpu.get_socket(),
-        "tdp": cpu.get_tdp() if hasattr(cpu, "get_tdp") else 0,
-        "image_url": cpu._product.image_url if cpu._product else None,
-    } for cpu in cpus if cpu.get_score() is not None]
+    return [
+        {
+            "name": cpu.name,
+            "score": cpu.get_score(),
+            "benefit": cpu.get_benefit(),
+            "price": price_map.get(cpu._product.id, 0) if cpu._product else 0,
+            "socket": cpu.get_socket(),
+            "tdp": cpu.get_tdp() if hasattr(cpu, "get_tdp") else 0,
+            "image_url": cpu._product.image_url if cpu._product else None,
+        }
+        for cpu in cpus
+        if cpu.get_score() is not None
+    ]
 
 
 def get_gpu_data(db: Session) -> list[dict]:
@@ -54,15 +66,19 @@ def get_gpu_data(db: Session) -> list[dict]:
     gpus = service.get_gpu_components()
     product_ids = [gpu._product.id for gpu in gpus if gpu._product]
     price_map = get_all_last_prices(db, product_ids)
-    return [{
-        "name": gpu.name,
-        "score": gpu.get_score(),
-        "benefit": gpu.get_benefit(),
-        "price": price_map.get(gpu._product.id, 0) if gpu._product else 0,
-        "power": gpu.get_power() if hasattr(gpu, "get_power") else 0,
-        "gpu_length": gpu.get_length() if hasattr(gpu, "get_length") else 0,
-        "image_url": gpu._product.image_url if gpu._product else None,
-    } for gpu in gpus if gpu.get_score() is not None]
+    return [
+        {
+            "name": gpu.name,
+            "score": gpu.get_score(),
+            "benefit": gpu.get_benefit(),
+            "price": price_map.get(gpu._product.id, 0) if gpu._product else 0,
+            "power": gpu.get_power() if hasattr(gpu, "get_power") else 0,
+            "gpu_length": gpu.get_length() if hasattr(gpu, "get_length") else 0,
+            "image_url": gpu._product.image_url if gpu._product else None,
+        }
+        for gpu in gpus
+        if gpu.get_score() is not None
+    ]
 
 
 def get_mb_data(db: Session) -> list[dict]:
@@ -76,15 +92,18 @@ def get_mb_data(db: Session) -> list[dict]:
         mb_products = db.query(Product).filter(Product.id.in_(mb_product_ids)).all()
         mb_image_map = {p.id: p.image_url for p in mb_products}
         price_map = get_all_last_prices(db, mb_product_ids)
-    return [{
-        "name": mb.name,
-        "benefit": mb.get_benefit(),
-        "socket": mb.get_socket(),
-        "price": price_map.get(mb.product_id, 0) if mb.product_id else 0,
-        "phase": mb.get_phase() if hasattr(mb, "get_phase") else 0,
-        "score": mb.get_score() or 0,
-        "image_url": mb_image_map.get(mb.product_id) if mb.product_id else None,
-    } for mb in mbs]
+    return [
+        {
+            "name": mb.name,
+            "benefit": mb.get_benefit(),
+            "socket": mb.get_socket(),
+            "price": price_map.get(mb.product_id, 0) if mb.product_id else 0,
+            "phase": mb.get_phase() if hasattr(mb, "get_phase") else 0,
+            "score": mb.get_score() or 0,
+            "image_url": mb_image_map.get(mb.product_id) if mb.product_id else None,
+        }
+        for mb in mbs
+    ]
 
 
 def get_ram_data(db: Session) -> list[dict]:
@@ -92,13 +111,17 @@ def get_ram_data(db: Session) -> list[dict]:
     rams = service.get_ram_components()
     product_ids = [ram._product.id for ram in rams if ram._product]
     price_map = get_all_last_prices(db, product_ids)
-    return [{
-        "name": ram.name,
-        "score": ram.get_score(),
-        "benefit": ram.get_benefit(),
-        "price": price_map.get(ram._product.id, 0) if ram._product else 0,
-        "image_url": ram._product.image_url if ram._product else None,
-    } for ram in rams if ram.get_score() is not None]
+    return [
+        {
+            "name": ram.name,
+            "score": ram.get_score(),
+            "benefit": ram.get_benefit(),
+            "price": price_map.get(ram._product.id, 0) if ram._product else 0,
+            "image_url": ram._product.image_url if ram._product else None,
+        }
+        for ram in rams
+        if ram.get_score() is not None
+    ]
 
 
 def get_case_data(db: Session) -> list[dict]:
@@ -112,15 +135,20 @@ def get_case_data(db: Session) -> list[dict]:
         case_products = db.query(Product).filter(Product.id.in_(case_product_ids)).all()
         case_image_map = {p.id: p.image_url for p in case_products}
         price_map = get_all_last_prices(db, case_product_ids)
-    return [{
-        "name": case.name,
-        "score": case.get_score(),
-        "benefit": case.get_benefit(),
-        "price": price_map.get(case.product_id, 0) if case.product_id else 0,
-        "gpu_length_max": case.get_gpu_length_max(),
-        "cooler_height_max": case.get_cooler_height_max(),
-        "image_url": case_image_map.get(case.product_id) if case.product_id else None,
-    } for case in cases]
+    return [
+        {
+            "name": case.name,
+            "score": case.get_score(),
+            "benefit": case.get_benefit(),
+            "price": price_map.get(case.product_id, 0) if case.product_id else 0,
+            "gpu_length_max": case.get_gpu_length_max(),
+            "cooler_height_max": case.get_cooler_height_max(),
+            "image_url": case_image_map.get(case.product_id)
+            if case.product_id
+            else None,
+        }
+        for case in cases
+    ]
 
 
 def get_cooler_data(db: Session) -> list[dict]:
@@ -131,17 +159,24 @@ def get_cooler_data(db: Session) -> list[dict]:
     cooler_image_map = {}
     price_map = {}
     if cooler_product_ids:
-        cooler_products = db.query(Product).filter(Product.id.in_(cooler_product_ids)).all()
+        cooler_products = (
+            db.query(Product).filter(Product.id.in_(cooler_product_ids)).all()
+        )
         cooler_image_map = {p.id: p.image_url for p in cooler_products}
         price_map = get_all_last_prices(db, cooler_product_ids)
-    return [{
-        "name": cooler.name,
-        "score": cooler.get_score(),
-        "benefit": cooler.get_benefit(),
-        "price": price_map.get(cooler.product_id, 0) if cooler.product_id else 0,
-        "tdp": cooler.get_tdp(),
-        "image_url": cooler_image_map.get(cooler.product_id) if cooler.product_id else None,
-    } for cooler in coolers]
+    return [
+        {
+            "name": cooler.name,
+            "score": cooler.get_score(),
+            "benefit": cooler.get_benefit(),
+            "price": price_map.get(cooler.product_id, 0) if cooler.product_id else 0,
+            "tdp": cooler.get_tdp(),
+            "image_url": cooler_image_map.get(cooler.product_id)
+            if cooler.product_id
+            else None,
+        }
+        for cooler in coolers
+    ]
 
 
 def get_psu_data(db: Session) -> list[dict]:
@@ -149,14 +184,17 @@ def get_psu_data(db: Session) -> list[dict]:
     psus = service.get_psu_components()
     product_ids = [psu._product.id for psu in psus if psu._product]
     price_map = get_all_last_prices(db, product_ids)
-    return [{
-        "name": psu.name,
-        "score": psu.get_score(),
-        "benefit": psu.get_benefit(),
-        "price": price_map.get(psu._product.id, 0) if psu._product else 0,
-        "power": psu.get_power(),
-        "image_url": psu._product.image_url if psu._product else None,
-    } for psu in psus]
+    return [
+        {
+            "name": psu.name,
+            "score": psu.get_score(),
+            "benefit": psu.get_benefit(),
+            "price": price_map.get(psu._product.id, 0) if psu._product else 0,
+            "power": psu.get_power(),
+            "image_url": psu._product.image_url if psu._product else None,
+        }
+        for psu in psus
+    ]
 
 
 def get_storage_data(db: Session) -> list[dict]:
@@ -164,23 +202,28 @@ def get_storage_data(db: Session) -> list[dict]:
     storages = service.get_storage_components()
     product_ids = [storage._product.id for storage in storages if storage._product]
     price_map = get_all_last_prices(db, product_ids)
-    return [{
-        "name": storage.name,
-        "score": storage.get_score(),
-        "benefit": storage.get_benefit(),
-        "price": price_map.get(storage._product.id, 0) if storage._product else 0,
-        "image_url": storage._product.image_url if storage._product else None,
-    } for storage in storages]
+    return [
+        {
+            "name": storage.name,
+            "score": storage.get_score(),
+            "benefit": storage.get_benefit(),
+            "price": price_map.get(storage._product.id, 0) if storage._product else 0,
+            "image_url": storage._product.image_url if storage._product else None,
+        }
+        for storage in storages
+    ]
 
 
-def calculate_combined_gpu(cpu_benefit, gpu_benefit, cpu_delta, gpu_delta, cpu_score, gpu_score):
+def calculate_combined_gpu(
+    cpu_benefit, gpu_benefit, cpu_delta, gpu_delta, cpu_score, gpu_score
+):
     if cpu_score is None or gpu_score is None:
         return 0.0
     target = cpu_score * GPU_TARGET_MULTIPLIER
     diff = abs(target - gpu_score)
-    optimal = 1.0 / diff if diff != 0 else float('inf')
+    optimal = 1.0 / diff if diff != 0 else float("inf")
     combined = cpu_benefit * gpu_benefit * cpu_delta * gpu_delta * optimal
-    return combined if combined != float('inf') else INF_REPLACEMENT
+    return combined if combined != float("inf") else INF_REPLACEMENT
 
 
 def calculate_combined_mb(cpu_benefit, mb_benefit, cpu_tdp, mb_phase):
@@ -194,16 +237,30 @@ def calculate_combined_mb(cpu_benefit, mb_benefit, cpu_tdp, mb_phase):
 
 def render_cpu_gpu_tab(cpu_data, gpu_data):
     st.header("Подбор CPU + GPU")
-    st.markdown("Для каждого процессора показаны три лучшие видеокарты по комбинированной оценке.")
+    st.markdown(
+        "Для каждого процессора показаны три лучшие видеокарты по комбинированной оценке."
+    )
     if not cpu_data or not gpu_data:
         st.warning("Нет данных о CPU или GPU")
         return
 
     col1, col2 = st.columns(2)
     with col1:
-        min_score = st.number_input("Минимальная сумма баллов CPU+GPU", min_value=0, value=0, step=1000, key="min_score_gpu")
+        min_score = st.number_input(
+            "Минимальная сумма баллов CPU+GPU",
+            min_value=0,
+            value=0,
+            step=1000,
+            key="min_score_gpu",
+        )
     with col2:
-        max_price = st.number_input("Максимальная стоимость (₽)", min_value=0, value=500_000, step=10000, key="max_price_gpu")
+        max_price = st.number_input(
+            "Максимальная стоимость (₽)",
+            min_value=0,
+            value=500_000,
+            step=10000,
+            key="max_price_gpu",
+        )
 
     all_pairs = []
     for cpu in cpu_data:
@@ -224,17 +281,17 @@ def render_cpu_gpu_tab(cpu_data, gpu_data):
             if total_score < min_score or total_price > max_price:
                 continue
             combined = calculate_combined_gpu(
-                cpu_benefit, gpu["benefit"],
-                1.0, 1.0,
-                cpu_score, gpu_score
+                cpu_benefit, gpu["benefit"], 1.0, 1.0, cpu_score, gpu_score
             )
-            all_pairs.append({
-                "CPU": cpu["name"],
-                "GPU": gpu["name"],
-                "Сумма баллов": total_score,
-                "Стоимость (₽)": total_price,
-                "Combined": combined,
-            })
+            all_pairs.append(
+                {
+                    "CPU": cpu["name"],
+                    "GPU": gpu["name"],
+                    "Сумма баллов": total_score,
+                    "Стоимость (₽)": total_price,
+                    "Combined": combined,
+                }
+            )
 
     if not all_pairs:
         st.warning("Нет пар, удовлетворяющих условиям.")
@@ -251,7 +308,9 @@ def render_cpu_gpu_tab(cpu_data, gpu_data):
 
     df = pd.DataFrame(top_pairs)
     st.subheader(f"Топ-3 видеокарты для каждого процессора (всего {len(df)} записей)")
-    st.dataframe(df[["CPU", "GPU", "Сумма баллов", "Стоимость (₽)", "Combined"]], width='stretch')
+    st.dataframe(
+        df[["CPU", "GPU", "Сумма баллов", "Стоимость (₽)", "Combined"]], width="stretch"
+    )
 
 
 def render_cpu_mb_tab(cpu_data, mb_data):
@@ -264,9 +323,21 @@ def render_cpu_mb_tab(cpu_data, mb_data):
     # Фильтры (аналогично CPU+GPU)
     col1, col2 = st.columns(2)
     with col1:
-        min_score = st.number_input("Минимальная сумма баллов CPU+MB", min_value=0, value=0, step=1000, key="min_score_mb")
+        min_score = st.number_input(
+            "Минимальная сумма баллов CPU+MB",
+            min_value=0,
+            value=0,
+            step=1000,
+            key="min_score_mb",
+        )
     with col2:
-        max_price = st.number_input("Максимальная стоимость (₽)", min_value=0, value=500_000, step=10000, key="max_price_mb")
+        max_price = st.number_input(
+            "Максимальная стоимость (₽)",
+            min_value=0,
+            value=500_000,
+            step=10000,
+            key="max_price_mb",
+        )
 
     mb_by_socket = {}
     for mb in mb_data:
@@ -290,18 +361,17 @@ def render_cpu_mb_tab(cpu_data, mb_data):
             if total_score < min_score or total_price > max_price:
                 continue
             combined = calculate_combined_mb(
-                cpu["benefit"],
-                mb["benefit"],
-                cpu["tdp"],
-                mb["phase"]
+                cpu["benefit"], mb["benefit"], cpu["tdp"], mb["phase"]
             )
-            all_pairs.append({
-                "CPU": cpu["name"],
-                "Motherboard": mb["name"],
-                "Сумма баллов": total_score,
-                "Стоимость (₽)": total_price,
-                "Combined": combined,
-            })
+            all_pairs.append(
+                {
+                    "CPU": cpu["name"],
+                    "Motherboard": mb["name"],
+                    "Сумма баллов": total_score,
+                    "Стоимость (₽)": total_price,
+                    "Combined": combined,
+                }
+            )
 
     if not all_pairs:
         st.warning("Нет пар, удовлетворяющих условиям.")
@@ -318,8 +388,13 @@ def render_cpu_mb_tab(cpu_data, mb_data):
         top_pairs.extend(sorted_pairs[:3])
 
     df = pd.DataFrame(top_pairs)
-    st.subheader(f"Топ-3 материнские платы для каждого процессора (всего {len(df)} записей)")
-    st.dataframe(df[["CPU", "Motherboard", "Сумма баллов", "Стоимость (₽)", "Combined"]], width='stretch')
+    st.subheader(
+        f"Топ-3 материнские платы для каждого процессора (всего {len(df)} записей)"
+    )
+    st.dataframe(
+        df[["CPU", "Motherboard", "Сумма баллов", "Стоимость (₽)", "Combined"]],
+        width="stretch",
+    )
 
 
 def _filter_by_budget(components, max_price):
@@ -335,8 +410,17 @@ def _socket_match(cpu_socket, mb_socket):
 
 
 def select_builds_by_budget(
-    cpu_data, gpu_data, mb_data, ram_data, case_data, cooler_data, psu_data, storage_data,
-    budget, num_variants=3, optimization_criterion="benefit",
+    cpu_data,
+    gpu_data,
+    mb_data,
+    ram_data,
+    case_data,
+    cooler_data,
+    psu_data,
+    storage_data,
+    budget,
+    num_variants=3,
+    optimization_criterion="benefit",
 ):
     if budget <= 0:
         return []
@@ -350,7 +434,16 @@ def select_builds_by_budget(
     psus = _filter_by_budget(psu_data, budget)
     storages = _filter_by_budget(storage_data, budget)
 
-    if not cpus or not mbs or not gpus or not rams or not cases or not coolers or not psus or not storages:
+    if (
+        not cpus
+        or not mbs
+        or not gpus
+        or not rams
+        or not cases
+        or not coolers
+        or not psus
+        or not storages
+    ):
         return []
 
     variants = []
@@ -362,7 +455,9 @@ def select_builds_by_budget(
             continue
 
         cpu_socket = cpu.get("socket")
-        compatible_mbs = [mb for mb in mbs if _socket_match(cpu_socket, mb.get("socket"))]
+        compatible_mbs = [
+            mb for mb in mbs if _socket_match(cpu_socket, mb.get("socket"))
+        ]
         if not compatible_mbs:
             continue
 
@@ -374,25 +469,48 @@ def select_builds_by_budget(
 
             remaining = budget - subtotal
 
-            gpu = _select_best_by_criterion(gpus, remaining, {cpu["name"], mb["name"]}, criterion=optimization_criterion)
+            gpu = _select_best_by_criterion(
+                gpus,
+                remaining,
+                {cpu["name"], mb["name"]},
+                criterion=optimization_criterion,
+            )
             if not gpu:
                 continue
             remaining -= gpu["price"] or 0
 
-            ram = _select_best_by_criterion(rams, remaining, {cpu["name"], mb["name"], gpu["name"]}, criterion=optimization_criterion)
+            ram = _select_best_by_criterion(
+                rams,
+                remaining,
+                {cpu["name"], mb["name"], gpu["name"]},
+                criterion=optimization_criterion,
+            )
             if not ram:
                 continue
             remaining -= ram["price"] or 0
 
-            case = _select_best_by_criterion(cases, remaining, {cpu["name"], mb["name"], gpu["name"], ram["name"]}, criterion=optimization_criterion)
+            case = _select_best_by_criterion(
+                cases,
+                remaining,
+                {cpu["name"], mb["name"], gpu["name"], ram["name"]},
+                criterion=optimization_criterion,
+            )
             if not case:
                 continue
             gpu_length = gpu.get("gpu_length") or 0
             case_gpu_max = case.get("gpu_length_max") or 0
             if gpu_length and case_gpu_max and gpu_length > case_gpu_max:
-                alt_cases = [c for c in cases if c["name"] != case["name"] and c.get("price") and 0 < c["price"] <= remaining]
+                alt_cases = [
+                    c
+                    for c in cases
+                    if c["name"] != case["name"]
+                    and c.get("price")
+                    and 0 < c["price"] <= remaining
+                ]
                 alt_case = None
-                for c in sorted(alt_cases, key=lambda x: x.get("benefit", 0) or 0, reverse=True):
+                for c in sorted(
+                    alt_cases, key=lambda x: x.get("benefit", 0) or 0, reverse=True
+                ):
                     c_gpu_max = c.get("gpu_length_max") or 0
                     if not gpu_length or not c_gpu_max or gpu_length <= c_gpu_max:
                         alt_case = c
@@ -402,22 +520,49 @@ def select_builds_by_budget(
                 case = alt_case
             remaining -= case["price"] or 0
 
-            cooler = _select_best_by_criterion(coolers, remaining, {cpu["name"], mb["name"], gpu["name"], ram["name"], case["name"]}, criterion=optimization_criterion)
+            cooler = _select_best_by_criterion(
+                coolers,
+                remaining,
+                {cpu["name"], mb["name"], gpu["name"], ram["name"], case["name"]},
+                criterion=optimization_criterion,
+            )
             if not cooler:
                 continue
             remaining -= cooler["price"] or 0
 
-            psu = _select_best_by_criterion(psus, remaining, {cpu["name"], mb["name"], gpu["name"], ram["name"], case["name"], cooler["name"]}, criterion=optimization_criterion)
+            psu = _select_best_by_criterion(
+                psus,
+                remaining,
+                {
+                    cpu["name"],
+                    mb["name"],
+                    gpu["name"],
+                    ram["name"],
+                    case["name"],
+                    cooler["name"],
+                },
+                criterion=optimization_criterion,
+            )
             if not psu:
                 continue
             cpu_tdp = cpu.get("tdp") or 0
             gpu_power = gpu.get("power") or 0
-            required_psu = int((cpu_tdp + gpu_power) * 1.5) if (cpu_tdp or gpu_power) else 0
+            required_psu = (
+                int((cpu_tdp + gpu_power) * 1.5) if (cpu_tdp or gpu_power) else 0
+            )
             psu_power = psu.get("power") or 0
             if required_psu and psu_power and psu_power < required_psu:
-                alt_psus = [p for p in psus if p["name"] != psu["name"] and p.get("price") and 0 < p["price"] <= remaining]
+                alt_psus = [
+                    p
+                    for p in psus
+                    if p["name"] != psu["name"]
+                    and p.get("price")
+                    and 0 < p["price"] <= remaining
+                ]
                 alt_psu = None
-                for p in sorted(alt_psus, key=lambda x: x.get("benefit", 0) or 0, reverse=True):
+                for p in sorted(
+                    alt_psus, key=lambda x: x.get("benefit", 0) or 0, reverse=True
+                ):
                     p_power = p.get("power") or 0
                     if not required_psu or p_power >= required_psu:
                         alt_psu = p
@@ -427,15 +572,33 @@ def select_builds_by_budget(
                 psu = alt_psu
             remaining -= psu["price"] or 0
 
-            storage = _select_best_by_criterion(storages, remaining, {cpu["name"], mb["name"], gpu["name"], ram["name"], case["name"], cooler["name"], psu["name"]}, criterion=optimization_criterion)
+            storage = _select_best_by_criterion(
+                storages,
+                remaining,
+                {
+                    cpu["name"],
+                    mb["name"],
+                    gpu["name"],
+                    ram["name"],
+                    case["name"],
+                    cooler["name"],
+                    psu["name"],
+                },
+                criterion=optimization_criterion,
+            )
             if not storage:
                 continue
             remaining -= storage["price"] or 0
 
             total_price = (
-                (cpu["price"] or 0) + (mb["price"] or 0) + (gpu["price"] or 0)
-                + (ram["price"] or 0) + (case["price"] or 0) + (cooler["price"] or 0)
-                + (psu["price"] or 0) + (storage["price"] or 0)
+                (cpu["price"] or 0)
+                + (mb["price"] or 0)
+                + (gpu["price"] or 0)
+                + (ram["price"] or 0)
+                + (case["price"] or 0)
+                + (cooler["price"] or 0)
+                + (psu["price"] or 0)
+                + (storage["price"] or 0)
             )
             total_benefit = sum(
                 c.get("benefit", 0) or 0
@@ -444,28 +607,34 @@ def select_builds_by_budget(
             total_tdp = (cpu.get("tdp") or 0) + (gpu.get("power") or 0)
             recommended_psu_power = int(total_tdp * 1.5) if total_tdp else 0
 
-            combo_key = tuple(sorted(c["name"] for c in [cpu, mb, gpu, ram, case, cooler, psu, storage]))
+            combo_key = tuple(
+                sorted(
+                    c["name"] for c in [cpu, mb, gpu, ram, case, cooler, psu, storage]
+                )
+            )
             if combo_key in used_combos:
                 continue
             used_combos.add(combo_key)
 
-            variants.append({
-                "total_price": total_price,
-                "total_benefit": total_benefit,
-                "total_tdp": total_tdp,
-                "recommended_psu_power": recommended_psu_power,
-                "remaining_budget": budget - total_price,
-                "components": {
-                    "CPU": cpu,
-                    "Motherboard": mb,
-                    "GPU": gpu,
-                    "RAM": ram,
-                    "Case": case,
-                    "Cooler": cooler,
-                    "PSU": psu,
-                    "Storage": storage,
-                },
-            })
+            variants.append(
+                {
+                    "total_price": total_price,
+                    "total_benefit": total_benefit,
+                    "total_tdp": total_tdp,
+                    "recommended_psu_power": recommended_psu_power,
+                    "remaining_budget": budget - total_price,
+                    "components": {
+                        "CPU": cpu,
+                        "Motherboard": mb,
+                        "GPU": gpu,
+                        "RAM": ram,
+                        "Case": case,
+                        "Cooler": cooler,
+                        "PSU": psu,
+                        "Storage": storage,
+                    },
+                }
+            )
 
             if len(variants) >= num_variants:
                 break
@@ -477,18 +646,28 @@ def select_builds_by_budget(
     return variants[:num_variants]
 
 
-def _select_best_by_criterion(components, max_price, exclude_names=None, criterion="benefit"):
+def _select_best_by_criterion(
+    components, max_price, exclude_names=None, criterion="benefit"
+):
     exclude_names = exclude_names or set()
     candidates = [
-        c for c in components
-        if c.get("price") and 0 < c["price"] <= max_price and c["name"] not in exclude_names
+        c
+        for c in components
+        if c.get("price")
+        and 0 < c["price"] <= max_price
+        and c["name"] not in exclude_names
     ]
     if not candidates:
         return None
     if criterion == "performance":
         return max(candidates, key=lambda x: x.get("score", 0) or 0)
     elif criterion == "balanced":
-        return max(candidates, key=lambda x: (x.get("benefit", 0) or 0) * 0.6 + (x.get("score", 0) or 0) / 100 * 0.4)
+        return max(
+            candidates,
+            key=lambda x: (
+                (x.get("benefit", 0) or 0) * 0.6 + (x.get("score", 0) or 0) / 100 * 0.4
+            ),
+        )
     else:
         return max(candidates, key=lambda x: x.get("benefit", 0) or 0)
 
@@ -511,8 +690,10 @@ def save_build(db: Session, name: str, variant: dict):
         existing.total_benefit = variant["total_benefit"]
         existing.total_tdp = variant.get("total_tdp", 0)
         existing.recommended_psu_power = variant.get("recommended_psu_power", 0)
-        existing.components_json = json.dumps(components_serializable, ensure_ascii=False)
-        existing.updated_at = datetime.now(timezone.utc)
+        existing.components_json = json.dumps(
+            components_serializable, ensure_ascii=False
+        )
+        existing.updated_at = datetime.now(UTC)
     else:
         new_build = SavedBuild(
             name=name,
@@ -543,7 +724,17 @@ def get_build_components_from_saved(build: SavedBuild):
     return components
 
 
-def render_budget_tab(db: Session, cpu_data, gpu_data, mb_data, ram_data, case_data, cooler_data, psu_data, storage_data):
+def render_budget_tab(
+    db: Session,
+    cpu_data,
+    gpu_data,
+    mb_data,
+    ram_data,
+    case_data,
+    cooler_data,
+    psu_data,
+    storage_data,
+):
     st.header("Подбор сборки по бюджету")
     st.markdown(
         "Укажите общий бюджет сборки, и система подберет оптимальные варианты "
@@ -572,7 +763,11 @@ def render_budget_tab(db: Session, cpu_data, gpu_data, mb_data, ram_data, case_d
         optimization_criterion = st.selectbox(
             "Критерий подбора",
             options=["benefit", "performance", "balanced"],
-            format_func=lambda x: {"benefit": "Выгода (Benefit)", "performance": "Производительность", "balanced": "Сбалансировано"}[x],
+            format_func=lambda x: {
+                "benefit": "Выгода (Benefit)",
+                "performance": "Производительность",
+                "balanced": "Сбалансировано",
+            }[x],
             key="optimization_criterion",
         )
 
@@ -582,8 +777,17 @@ def render_budget_tab(db: Session, cpu_data, gpu_data, mb_data, ram_data, case_d
             return
 
         variants = select_builds_by_budget(
-            cpu_data, gpu_data, mb_data, ram_data, case_data, cooler_data, psu_data, storage_data,
-            budget, num_variants, optimization_criterion=optimization_criterion,
+            cpu_data,
+            gpu_data,
+            mb_data,
+            ram_data,
+            case_data,
+            cooler_data,
+            psu_data,
+            storage_data,
+            budget,
+            num_variants,
+            optimization_criterion=optimization_criterion,
         )
 
         if not variants:
@@ -607,7 +811,11 @@ def render_budget_tab(db: Session, cpu_data, gpu_data, mb_data, ram_data, case_d
                         benefit = comp.get("benefit", 0) or 0
                         img_col, txt_col = st.columns([1, 5])
                         with img_col:
-                            safe_image(comp.get("image_url"), width=60, caption=comp.get("name", ""))
+                            safe_image(
+                                comp.get("image_url"),
+                                width=60,
+                                caption=comp.get("name", ""),
+                            )
                         with txt_col:
                             st.write(
                                 f"• **{comp_type}:** {comp['name']} — {price:,.0f} ₽ "
@@ -617,12 +825,16 @@ def render_budget_tab(db: Session, cpu_data, gpu_data, mb_data, ram_data, case_d
                     st.write("**Итоги сборки:**")
                     st.metric("Суммарная стоимость", f"{variant['total_price']:,.0f} ₽")
                     st.metric("Суммарный TDP", f"{variant['total_tdp']} Вт")
-                    st.metric("Реком. мощность БП", f"{variant['recommended_psu_power']} Вт")
+                    st.metric(
+                        "Реком. мощность БП", f"{variant['recommended_psu_power']} Вт"
+                    )
                     st.metric("Суммарный Benefit", f"{variant['total_benefit']:.2f}")
-                    st.metric("Остаток бюджета", f"{variant['remaining_budget']:,.0f} ₽")
+                    st.metric(
+                        "Остаток бюджета", f"{variant['remaining_budget']:,.0f} ₽"
+                    )
 
                 if st.button(
-                    f"Редактировать в ассистенте",
+                    "Редактировать в ассистенте",
                     key=f"edit_build_{i}",
                     use_container_width=True,
                 ):
@@ -630,7 +842,7 @@ def render_budget_tab(db: Session, cpu_data, gpu_data, mb_data, ram_data, case_d
                     st.switch_page("dashboard/pages/build_assistant.py")
 
                 if st.button(
-                    f"Сохранить сборку",
+                    "Сохранить сборку",
                     key=f"save_build_{i}",
                     use_container_width=True,
                 ):
@@ -647,7 +859,9 @@ def render_budget_tab(db: Session, cpu_data, gpu_data, mb_data, ram_data, case_d
 
 
 def render(db: Session):
-    st.markdown("<h2><i class='fas fa-circle-check'></i> ПК-подбор</h2>", unsafe_allow_html=True)
+    st.markdown(
+        "<h2><i class='fas fa-circle-check'></i> ПК-подбор</h2>", unsafe_allow_html=True
+    )
 
     # Загружаем данные параллельно — каждый поток создаёт свою сессию (Session не потобезопасен)
     from dnsight.core.database import SessionLocal
@@ -732,7 +946,17 @@ def render(db: Session):
     with tabs[1]:
         render_cpu_mb_tab(cpu_data, mb_data)
     with tabs[2]:
-        render_budget_tab(db, cpu_data, gpu_data, mb_data, ram_data, case_data, cooler_data, psu_data, storage_data)
+        render_budget_tab(
+            db,
+            cpu_data,
+            gpu_data,
+            mb_data,
+            ram_data,
+            case_data,
+            cooler_data,
+            psu_data,
+            storage_data,
+        )
     with tabs[3]:
         render_saved_builds_tab(db)
 
@@ -743,7 +967,9 @@ def render_saved_builds_tab(db: Session):
     builds = load_saved_builds(db)
 
     if not builds:
-        st.info("Нет сохраненных сборок. Подберите сборку во вкладке «Подбор по бюджету» и сохраните её.")
+        st.info(
+            "Нет сохраненных сборок. Подберите сборку во вкладке «Подбор по бюджету» и сохраните её."
+        )
         return
 
     for build in builds:
@@ -783,7 +1009,9 @@ def render_saved_builds_tab(db: Session):
             for comp_type, comp in components.items():
                 img_col, txt_col = st.columns([1, 5])
                 with img_col:
-                    safe_image(comp.get("image_url"), width=60, caption=comp.get("name", ""))
+                    safe_image(
+                        comp.get("image_url"), width=60, caption=comp.get("name", "")
+                    )
                 with txt_col:
                     st.write(
                         f"• **{comp_type}:** {comp.get('name', '—')} — "

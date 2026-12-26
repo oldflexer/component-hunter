@@ -1,17 +1,24 @@
 """
 Тесты для dnsight/workers/saver.py
 """
+
 import sys
 from pathlib import Path
-from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from dnsight.workers.saver import (
-    mark_product_seen, get_seen_product_ids, clear_seen_products,
-    normalize_gpu_model, extract_number_and_unit,
-    calculate_motherboard_score, calculate_ram_score, calculate_psu_score,
-    calculate_storage_score, calculate_case_score, calculate_cooler_score,
+    calculate_case_score,
+    calculate_cooler_score,
+    calculate_motherboard_score,
+    calculate_psu_score,
+    calculate_ram_score,
+    calculate_storage_score,
+    clear_seen_products,
+    extract_number_and_unit,
+    get_seen_product_ids,
+    mark_product_seen,
+    normalize_gpu_model,
 )
 
 

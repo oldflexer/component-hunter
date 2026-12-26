@@ -14,10 +14,14 @@ from sqlalchemy import text
 
 from dnsight.core.database import SessionLocal, init_db
 from dnsight.core.models import (
-    Product, Model, ModelScore, PriceHistory, AttributeValue, BenefitHistory,
+    AttributeValue,
+    BenefitHistory,
+    ModelScore,
+    PriceHistory,
+    Product,
 )
-from dnsight.workers.saver import save_product_and_attributes
 from dnsight.services.component_service import ComponentService
+from dnsight.workers.saver import save_product_and_attributes
 
 
 class TestParserToServiceFlow:
@@ -34,11 +38,31 @@ class TestParserToServiceFlow:
 
     def teardown_method(self):
         p = f"TEST_INTEGRATION_%_{self.suffix}%"
-        self.db.execute(text("DELETE FROM benefit_history WHERE product_id IN (SELECT id FROM products WHERE name LIKE :p)"), {"p": p})
-        self.db.execute(text("DELETE FROM price_history WHERE product_id IN (SELECT id FROM products WHERE name LIKE :p)"), {"p": p})
-        self.db.execute(text("DELETE FROM attribute_values WHERE product_id IN (SELECT id FROM products WHERE name LIKE :p)"), {"p": p})
+        self.db.execute(
+            text(
+                "DELETE FROM benefit_history WHERE product_id IN (SELECT id FROM products WHERE name LIKE :p)"
+            ),
+            {"p": p},
+        )
+        self.db.execute(
+            text(
+                "DELETE FROM price_history WHERE product_id IN (SELECT id FROM products WHERE name LIKE :p)"
+            ),
+            {"p": p},
+        )
+        self.db.execute(
+            text(
+                "DELETE FROM attribute_values WHERE product_id IN (SELECT id FROM products WHERE name LIKE :p)"
+            ),
+            {"p": p},
+        )
         self.db.execute(text("DELETE FROM products WHERE name LIKE :p"), {"p": p})
-        self.db.execute(text("DELETE FROM model_scores WHERE model_id IN (SELECT id FROM models WHERE name LIKE :p)"), {"p": p})
+        self.db.execute(
+            text(
+                "DELETE FROM model_scores WHERE model_id IN (SELECT id FROM models WHERE name LIKE :p)"
+            ),
+            {"p": p},
+        )
         self.db.execute(text("DELETE FROM models WHERE name LIKE :p"), {"p": p})
         self.db.commit()
         self.db.close()
@@ -69,7 +93,9 @@ class TestParserToServiceFlow:
         assert fetched.name == self.product_name
 
         # Атрибуты сохранены
-        attr_count = self.db.query(AttributeValue).filter_by(product_id=fetched.id).count()
+        attr_count = (
+            self.db.query(AttributeValue).filter_by(product_id=fetched.id).count()
+        )
         assert attr_count == len(specs)
 
         # Модель создана и скор вычислен (MB score > 0)

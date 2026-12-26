@@ -1,6 +1,7 @@
 """
 Тесты для dashboard/pages/heatmaps.py
 """
+
 import sys
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -8,14 +9,14 @@ from unittest.mock import MagicMock, patch
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from dashboard.pages.heatmaps import (
+    compute_heatmap_benefit,
+    compute_heatmap_combined,
+    compute_heatmap_combined_cpu_mb,
+    compute_heatmap_cpu_mb_benefit,
+    compute_heatmap_optimal,
+    compute_heatmap_power,
     get_cpu_socket_pcie,
     get_mb_socket_pcie,
-    compute_heatmap_benefit,
-    compute_heatmap_optimal,
-    compute_heatmap_combined,
-    compute_heatmap_cpu_mb_benefit,
-    compute_heatmap_power,
-    compute_heatmap_combined_cpu_mb,
 )
 
 
@@ -107,10 +108,15 @@ class TestComputeHeatmapBenefit:
     def test_returns_none_when_no_gpus(self):
         """Возвращает None когда нет GPU."""
         db = MagicMock()
-        with patch("dashboard.pages.heatmaps.get_cpu_components", return_value=[MagicMock()]):
-            with patch("dashboard.pages.heatmaps.get_gpu_components", return_value=[]):
-                result = compute_heatmap_benefit(db)
-                assert result == (None, None, None)
+        with (
+            patch(
+                "dashboard.pages.heatmaps.get_cpu_components",
+                return_value=[MagicMock()],
+            ),
+            patch("dashboard.pages.heatmaps.get_gpu_components", return_value=[]),
+        ):
+            result = compute_heatmap_benefit(db)
+            assert result == (None, None, None)
 
     def test_returns_matrix_when_data_exists(self):
         """Возвращает матрицу когда есть данные."""
@@ -122,11 +128,20 @@ class TestComputeHeatmapBenefit:
         mock_gpu.name = "GPU 1"
         mock_gpu.get_benefit.return_value = 0.8
 
-        with patch("dashboard.pages.heatmaps.get_cpu_components", return_value=[mock_cpu]):
-            with patch("dashboard.pages.heatmaps.get_gpu_components", return_value=[mock_gpu]):
-                with patch("dashboard.pages.heatmaps.HeatmapService.build_matrix", return_value=(["CPU 1"], ["GPU 1"], [[0.4]])):
-                    result = compute_heatmap_benefit(db)
-                    assert result == (["CPU 1"], ["GPU 1"], [[0.4]])
+        with (
+            patch(
+                "dashboard.pages.heatmaps.get_cpu_components", return_value=[mock_cpu]
+            ),
+            patch(
+                "dashboard.pages.heatmaps.get_gpu_components", return_value=[mock_gpu]
+            ),
+            patch(
+                "dashboard.pages.heatmaps.HeatmapService.build_matrix",
+                return_value=(["CPU 1"], ["GPU 1"], [[0.4]]),
+            ),
+        ):
+            result = compute_heatmap_benefit(db)
+            assert result == (["CPU 1"], ["GPU 1"], [[0.4]])
 
 
 class TestComputeHeatmapOptimal:
@@ -146,7 +161,10 @@ class TestComputeHeatmapCombined:
     def test_returns_none_when_benefit_none(self):
         """Возвращает None когда benefit матрица None."""
         db = MagicMock()
-        with patch("dashboard.pages.heatmaps.compute_heatmap_benefit", return_value=(None, None, None)):
+        with patch(
+            "dashboard.pages.heatmaps.compute_heatmap_benefit",
+            return_value=(None, None, None),
+        ):
             result = compute_heatmap_combined(db)
             assert result == (None, None, None)
 
@@ -179,33 +197,60 @@ class TestComputeHeatmapCombinedCpuMb:
     def test_returns_none_when_benefit_none(self):
         """Возвращает None когда benefit матрица None."""
         db = MagicMock()
-        with patch("dashboard.pages.heatmaps.compute_heatmap_cpu_mb_benefit", return_value=(None, None, None)):
+        with patch(
+            "dashboard.pages.heatmaps.compute_heatmap_cpu_mb_benefit",
+            return_value=(None, None, None),
+        ):
             result = compute_heatmap_combined_cpu_mb(db)
             assert result == (None, None, None)
 
     def test_returns_none_when_power_none(self):
         """Возвращает None когда power матрица None."""
         db = MagicMock()
-        with patch("dashboard.pages.heatmaps.compute_heatmap_cpu_mb_benefit", return_value=(["CPU"], ["MB"], [[1.0]])):
-            with patch("dashboard.pages.heatmaps.compute_heatmap_power", return_value=(None, None, None)):
-                result = compute_heatmap_combined_cpu_mb(db)
-                assert result == (None, None, None)
+        with (
+            patch(
+                "dashboard.pages.heatmaps.compute_heatmap_cpu_mb_benefit",
+                return_value=(["CPU"], ["MB"], [[1.0]]),
+            ),
+            patch(
+                "dashboard.pages.heatmaps.compute_heatmap_power",
+                return_value=(None, None, None),
+            ),
+        ):
+            result = compute_heatmap_combined_cpu_mb(db)
+            assert result == (None, None, None)
 
     def test_returns_combined_matrix(self):
         """Возвращает комбинированную матрицу benefit * power."""
         db = MagicMock()
-        with patch("dashboard.pages.heatmaps.compute_heatmap_cpu_mb_benefit", return_value=(["CPU1"], ["MB1"], [[2.0]])):
-            with patch("dashboard.pages.heatmaps.compute_heatmap_power", return_value=(["CPU1"], ["MB1"], [[3.0]])):
-                result = compute_heatmap_combined_cpu_mb(db)
-                assert result == (["CPU1"], ["MB1"], [[6.0]])
+        with (
+            patch(
+                "dashboard.pages.heatmaps.compute_heatmap_cpu_mb_benefit",
+                return_value=(["CPU1"], ["MB1"], [[2.0]]),
+            ),
+            patch(
+                "dashboard.pages.heatmaps.compute_heatmap_power",
+                return_value=(["CPU1"], ["MB1"], [[3.0]]),
+            ),
+        ):
+            result = compute_heatmap_combined_cpu_mb(db)
+            assert result == (["CPU1"], ["MB1"], [[6.0]])
 
     def test_returns_none_values_when_any_none(self):
         """Возвращает None если любое значение None."""
         db = MagicMock()
-        with patch("dashboard.pages.heatmaps.compute_heatmap_cpu_mb_benefit", return_value=(["CPU1"], ["MB1"], [[None]])):
-            with patch("dashboard.pages.heatmaps.compute_heatmap_power", return_value=(["CPU1"], ["MB1"], [[3.0]])):
-                result = compute_heatmap_combined_cpu_mb(db)
-                assert result == (["CPU1"], ["MB1"], [[None]])
+        with (
+            patch(
+                "dashboard.pages.heatmaps.compute_heatmap_cpu_mb_benefit",
+                return_value=(["CPU1"], ["MB1"], [[None]]),
+            ),
+            patch(
+                "dashboard.pages.heatmaps.compute_heatmap_power",
+                return_value=(["CPU1"], ["MB1"], [[3.0]]),
+            ),
+        ):
+            result = compute_heatmap_combined_cpu_mb(db)
+            assert result == (["CPU1"], ["MB1"], [[None]])
 
 
 class TestGetCpuSocketPcieSocketOrder:
@@ -231,7 +276,10 @@ class TestGetCpuSocketPcieSocketOrder:
         mock_cpu2.get_tdp.return_value = 125
 
         with patch("dashboard.pages.heatmaps.ComponentService") as mock_service:
-            mock_service.return_value.get_cpu_components.return_value = [mock_cpu1, mock_cpu2]
+            mock_service.return_value.get_cpu_components.return_value = [
+                mock_cpu1,
+                mock_cpu2,
+            ]
             result = get_cpu_socket_pcie(db)
             assert result[0]["socket"] == "Socket B"
             assert result[1]["socket"] == "Socket A"
@@ -250,12 +298,18 @@ class TestComputeHeatmapOptimalExtended:
         mock_gpu.name = "GPU 1"
         mock_gpu.get_score.return_value = 10000.0
 
-        with patch("dashboard.pages.heatmaps.get_cpu_components", return_value=[mock_cpu]):
-            with patch("dashboard.pages.heatmaps.get_gpu_components", return_value=[mock_gpu]):
-                with patch("dashboard.pages.heatmaps.HeatmapService.build_matrix") as mock_build:
-                    mock_build.return_value = (["CPU 1"], ["GPU 1"], [[0.0]])
-                    result = compute_heatmap_optimal(db)
-                    assert result == (["CPU 1"], ["GPU 1"], [[0.0]])
+        with (
+            patch(
+                "dashboard.pages.heatmaps.get_cpu_components", return_value=[mock_cpu]
+            ),
+            patch(
+                "dashboard.pages.heatmaps.get_gpu_components", return_value=[mock_gpu]
+            ),
+            patch("dashboard.pages.heatmaps.HeatmapService.build_matrix") as mock_build,
+        ):
+            mock_build.return_value = (["CPU 1"], ["GPU 1"], [[0.0]])
+            result = compute_heatmap_optimal(db)
+            assert result == (["CPU 1"], ["GPU 1"], [[0.0]])
 
     def test_optimal_func_none_gpu_score(self):
         """optimal_func возвращает 0.0 для None скора GPU."""
@@ -267,12 +321,18 @@ class TestComputeHeatmapOptimalExtended:
         mock_gpu.name = "GPU 1"
         mock_gpu.get_score.return_value = None
 
-        with patch("dashboard.pages.heatmaps.get_cpu_components", return_value=[mock_cpu]):
-            with patch("dashboard.pages.heatmaps.get_gpu_components", return_value=[mock_gpu]):
-                with patch("dashboard.pages.heatmaps.HeatmapService.build_matrix") as mock_build:
-                    mock_build.return_value = (["CPU 1"], ["GPU 1"], [[0.0]])
-                    result = compute_heatmap_optimal(db)
-                    assert result == (["CPU 1"], ["GPU 1"], [[0.0]])
+        with (
+            patch(
+                "dashboard.pages.heatmaps.get_cpu_components", return_value=[mock_cpu]
+            ),
+            patch(
+                "dashboard.pages.heatmaps.get_gpu_components", return_value=[mock_gpu]
+            ),
+            patch("dashboard.pages.heatmaps.HeatmapService.build_matrix") as mock_build,
+        ):
+            mock_build.return_value = (["CPU 1"], ["GPU 1"], [[0.0]])
+            result = compute_heatmap_optimal(db)
+            assert result == (["CPU 1"], ["GPU 1"], [[0.0]])
 
 
 class TestComputeHeatmapCombinedExtended:
@@ -281,18 +341,34 @@ class TestComputeHeatmapCombinedExtended:
     def test_returns_none_when_optimal_none(self):
         """Возвращает None когда optimal матрица None."""
         db = MagicMock()
-        with patch("dashboard.pages.heatmaps.compute_heatmap_benefit", return_value=(["CPU"], ["GPU"], [[1.0]])):
-            with patch("dashboard.pages.heatmaps.compute_heatmap_optimal", return_value=(None, None, None)):
-                result = compute_heatmap_combined(db)
-                assert result == (None, None, None)
+        with (
+            patch(
+                "dashboard.pages.heatmaps.compute_heatmap_benefit",
+                return_value=(["CPU"], ["GPU"], [[1.0]]),
+            ),
+            patch(
+                "dashboard.pages.heatmaps.compute_heatmap_optimal",
+                return_value=(None, None, None),
+            ),
+        ):
+            result = compute_heatmap_combined(db)
+            assert result == (None, None, None)
 
     def test_returns_combined_matrix(self):
         """Возвращает комбинированную матрицу benefit * optimal."""
         db = MagicMock()
-        with patch("dashboard.pages.heatmaps.compute_heatmap_benefit", return_value=(["CPU1"], ["GPU1"], [[2.0]])):
-            with patch("dashboard.pages.heatmaps.compute_heatmap_optimal", return_value=(["CPU1"], ["GPU1"], [[3.0]])):
-                result = compute_heatmap_combined(db)
-                assert result == (["CPU1"], ["GPU1"], [[6.0]])
+        with (
+            patch(
+                "dashboard.pages.heatmaps.compute_heatmap_benefit",
+                return_value=(["CPU1"], ["GPU1"], [[2.0]]),
+            ),
+            patch(
+                "dashboard.pages.heatmaps.compute_heatmap_optimal",
+                return_value=(["CPU1"], ["GPU1"], [[3.0]]),
+            ),
+        ):
+            result = compute_heatmap_combined(db)
+            assert result == (["CPU1"], ["GPU1"], [[6.0]])
 
 
 class TestComputeHeatmapCpuMbBenefitExtended:
@@ -301,26 +377,92 @@ class TestComputeHeatmapCpuMbBenefitExtended:
     def test_returns_none_when_no_mbs(self):
         """Возвращает None когда нет материнских плат."""
         db = MagicMock()
-        with patch("dashboard.pages.heatmaps.get_cpu_socket_pcie", return_value=[{"name": "CPU", "socket": "A", "benefit": 1.0, "score": 1000, "pcie": 4.0, "tdp": 65}]):
-            with patch("dashboard.pages.heatmaps.get_mb_socket_pcie", return_value=[]):
-                result = compute_heatmap_cpu_mb_benefit(db)
-                assert result == (None, None, None)
+        with (
+            patch(
+                "dashboard.pages.heatmaps.get_cpu_socket_pcie",
+                return_value=[
+                    {
+                        "name": "CPU",
+                        "socket": "A",
+                        "benefit": 1.0,
+                        "score": 1000,
+                        "pcie": 4.0,
+                        "tdp": 65,
+                    }
+                ],
+            ),
+            patch("dashboard.pages.heatmaps.get_mb_socket_pcie", return_value=[]),
+        ):
+            result = compute_heatmap_cpu_mb_benefit(db)
+            assert result == (None, None, None)
 
     def test_returns_matrix_with_none_for_incompatible(self):
         """Возвращает None для несовместимых сокетов."""
         db = MagicMock()
-        with patch("dashboard.pages.heatmaps.get_cpu_socket_pcie", return_value=[{"name": "CPU1", "socket": "A", "benefit": 1.0, "score": 1000, "pcie": 4.0, "tdp": 65}]):
-            with patch("dashboard.pages.heatmaps.get_mb_socket_pcie", return_value=[{"name": "MB1", "socket": "B", "benefit": 1.0, "score": 1000, "pcie": 4.0, "phase": 10}]):
-                result = compute_heatmap_cpu_mb_benefit(db)
-                assert result == (["CPU1"], ["MB1"], [[None]])
+        with (
+            patch(
+                "dashboard.pages.heatmaps.get_cpu_socket_pcie",
+                return_value=[
+                    {
+                        "name": "CPU1",
+                        "socket": "A",
+                        "benefit": 1.0,
+                        "score": 1000,
+                        "pcie": 4.0,
+                        "tdp": 65,
+                    }
+                ],
+            ),
+            patch(
+                "dashboard.pages.heatmaps.get_mb_socket_pcie",
+                return_value=[
+                    {
+                        "name": "MB1",
+                        "socket": "B",
+                        "benefit": 1.0,
+                        "score": 1000,
+                        "pcie": 4.0,
+                        "phase": 10,
+                    }
+                ],
+            ),
+        ):
+            result = compute_heatmap_cpu_mb_benefit(db)
+            assert result == (["CPU1"], ["MB1"], [[None]])
 
     def test_returns_matrix_with_values_for_compatible(self):
         """Возвращает benefit * benefit для совместимых сокетов."""
         db = MagicMock()
-        with patch("dashboard.pages.heatmaps.get_cpu_socket_pcie", return_value=[{"name": "CPU1", "socket": "A", "benefit": 2.0, "score": 1000, "pcie": 4.0, "tdp": 65}]):
-            with patch("dashboard.pages.heatmaps.get_mb_socket_pcie", return_value=[{"name": "MB1", "socket": "A", "benefit": 3.0, "score": 1000, "pcie": 4.0, "phase": 10}]):
-                result = compute_heatmap_cpu_mb_benefit(db)
-                assert result == (["CPU1"], ["MB1"], [[6.0]])
+        with (
+            patch(
+                "dashboard.pages.heatmaps.get_cpu_socket_pcie",
+                return_value=[
+                    {
+                        "name": "CPU1",
+                        "socket": "A",
+                        "benefit": 2.0,
+                        "score": 1000,
+                        "pcie": 4.0,
+                        "tdp": 65,
+                    }
+                ],
+            ),
+            patch(
+                "dashboard.pages.heatmaps.get_mb_socket_pcie",
+                return_value=[
+                    {
+                        "name": "MB1",
+                        "socket": "A",
+                        "benefit": 3.0,
+                        "score": 1000,
+                        "pcie": 4.0,
+                        "phase": 10,
+                    }
+                ],
+            ),
+        ):
+            result = compute_heatmap_cpu_mb_benefit(db)
+            assert result == (["CPU1"], ["MB1"], [[6.0]])
 
 
 class TestComputeHeatmapPowerExtended:
@@ -329,45 +471,163 @@ class TestComputeHeatmapPowerExtended:
     def test_returns_none_when_no_mbs(self):
         """Возвращает None когда нет материнских плат."""
         db = MagicMock()
-        with patch("dashboard.pages.heatmaps.get_cpu_socket_pcie", return_value=[{"name": "CPU", "socket": "A", "benefit": 1.0, "score": 1000, "pcie": 4.0, "tdp": 65}]):
-            with patch("dashboard.pages.heatmaps.get_mb_socket_pcie", return_value=[]):
-                result = compute_heatmap_power(db)
-                assert result == (None, None, None)
+        with (
+            patch(
+                "dashboard.pages.heatmaps.get_cpu_socket_pcie",
+                return_value=[
+                    {
+                        "name": "CPU",
+                        "socket": "A",
+                        "benefit": 1.0,
+                        "score": 1000,
+                        "pcie": 4.0,
+                        "tdp": 65,
+                    }
+                ],
+            ),
+            patch("dashboard.pages.heatmaps.get_mb_socket_pcie", return_value=[]),
+        ):
+            result = compute_heatmap_power(db)
+            assert result == (None, None, None)
 
     def test_returns_none_row_when_tdp_zero(self):
         """Возвращает строку из None когда TDP CPU = 0."""
         db = MagicMock()
-        with patch("dashboard.pages.heatmaps.get_cpu_socket_pcie", return_value=[{"name": "CPU1", "socket": "A", "benefit": 1.0, "score": 1000, "pcie": 4.0, "tdp": 0}]):
-            with patch("dashboard.pages.heatmaps.get_mb_socket_pcie", return_value=[{"name": "MB1", "socket": "A", "benefit": 1.0, "score": 1000, "pcie": 4.0, "phase": 10}]):
-                result = compute_heatmap_power(db)
-                assert result == (["CPU1"], ["MB1"], [[None]])
+        with (
+            patch(
+                "dashboard.pages.heatmaps.get_cpu_socket_pcie",
+                return_value=[
+                    {
+                        "name": "CPU1",
+                        "socket": "A",
+                        "benefit": 1.0,
+                        "score": 1000,
+                        "pcie": 4.0,
+                        "tdp": 0,
+                    }
+                ],
+            ),
+            patch(
+                "dashboard.pages.heatmaps.get_mb_socket_pcie",
+                return_value=[
+                    {
+                        "name": "MB1",
+                        "socket": "A",
+                        "benefit": 1.0,
+                        "score": 1000,
+                        "pcie": 4.0,
+                        "phase": 10,
+                    }
+                ],
+            ),
+        ):
+            result = compute_heatmap_power(db)
+            assert result == (["CPU1"], ["MB1"], [[None]])
 
     def test_returns_none_when_phase_zero(self):
         """Возвращает None когда фаза MB = 0."""
         db = MagicMock()
-        with patch("dashboard.pages.heatmaps.get_cpu_socket_pcie", return_value=[{"name": "CPU1", "socket": "A", "benefit": 1.0, "score": 1000, "pcie": 4.0, "tdp": 65}]):
-            with patch("dashboard.pages.heatmaps.get_mb_socket_pcie", return_value=[{"name": "MB1", "socket": "A", "benefit": 1.0, "score": 1000, "pcie": 4.0, "phase": 0}]):
-                result = compute_heatmap_power(db)
-                assert result == (["CPU1"], ["MB1"], [[None]])
+        with (
+            patch(
+                "dashboard.pages.heatmaps.get_cpu_socket_pcie",
+                return_value=[
+                    {
+                        "name": "CPU1",
+                        "socket": "A",
+                        "benefit": 1.0,
+                        "score": 1000,
+                        "pcie": 4.0,
+                        "tdp": 65,
+                    }
+                ],
+            ),
+            patch(
+                "dashboard.pages.heatmaps.get_mb_socket_pcie",
+                return_value=[
+                    {
+                        "name": "MB1",
+                        "socket": "A",
+                        "benefit": 1.0,
+                        "score": 1000,
+                        "pcie": 4.0,
+                        "phase": 0,
+                    }
+                ],
+            ),
+        ):
+            result = compute_heatmap_power(db)
+            assert result == (["CPU1"], ["MB1"], [[None]])
 
     def test_returns_none_when_sockets_dont_match(self):
         """Возвращает None когда сокеты не совпадают."""
         db = MagicMock()
-        with patch("dashboard.pages.heatmaps.get_cpu_socket_pcie", return_value=[{"name": "CPU1", "socket": "A", "benefit": 1.0, "score": 1000, "pcie": 4.0, "tdp": 65}]):
-            with patch("dashboard.pages.heatmaps.get_mb_socket_pcie", return_value=[{"name": "MB1", "socket": "B", "benefit": 1.0, "score": 1000, "pcie": 4.0, "phase": 10}]):
-                result = compute_heatmap_power(db)
-                assert result == (["CPU1"], ["MB1"], [[None]])
+        with (
+            patch(
+                "dashboard.pages.heatmaps.get_cpu_socket_pcie",
+                return_value=[
+                    {
+                        "name": "CPU1",
+                        "socket": "A",
+                        "benefit": 1.0,
+                        "score": 1000,
+                        "pcie": 4.0,
+                        "tdp": 65,
+                    }
+                ],
+            ),
+            patch(
+                "dashboard.pages.heatmaps.get_mb_socket_pcie",
+                return_value=[
+                    {
+                        "name": "MB1",
+                        "socket": "B",
+                        "benefit": 1.0,
+                        "score": 1000,
+                        "pcie": 4.0,
+                        "phase": 10,
+                    }
+                ],
+            ),
+        ):
+            result = compute_heatmap_power(db)
+            assert result == (["CPU1"], ["MB1"], [[None]])
 
     def test_returns_power_diff(self):
         """Возвращает diff = supplied_tdp / required_phases."""
         db = MagicMock()
-        with patch("dashboard.pages.heatmaps.get_cpu_socket_pcie", return_value=[{"name": "CPU1", "socket": "A", "benefit": 1.0, "score": 1000, "pcie": 4.0, "tdp": 65}]):
-            with patch("dashboard.pages.heatmaps.get_mb_socket_pcie", return_value=[{"name": "MB1", "socket": "A", "benefit": 1.0, "score": 1000, "pcie": 4.0, "phase": 10}]):
-                result = compute_heatmap_power(db)
-                assert result is not None
-                assert result[0] == ["CPU1"]
-                assert result[1] == ["MB1"]
-                assert result is not None
-                power_matrix = result[2]
-                assert power_matrix is not None
-                assert power_matrix[0][0] > 0
+        with (
+            patch(
+                "dashboard.pages.heatmaps.get_cpu_socket_pcie",
+                return_value=[
+                    {
+                        "name": "CPU1",
+                        "socket": "A",
+                        "benefit": 1.0,
+                        "score": 1000,
+                        "pcie": 4.0,
+                        "tdp": 65,
+                    }
+                ],
+            ),
+            patch(
+                "dashboard.pages.heatmaps.get_mb_socket_pcie",
+                return_value=[
+                    {
+                        "name": "MB1",
+                        "socket": "A",
+                        "benefit": 1.0,
+                        "score": 1000,
+                        "pcie": 4.0,
+                        "phase": 10,
+                    }
+                ],
+            ),
+        ):
+            result = compute_heatmap_power(db)
+            assert result is not None
+            assert result[0] == ["CPU1"]
+            assert result[1] == ["MB1"]
+            assert result is not None
+            power_matrix = result[2]
+            assert power_matrix is not None
+            assert power_matrix[0][0] > 0

@@ -1,18 +1,27 @@
 """
 Тесты для dashboard/pages/queries.py
 """
+
 import sys
 from pathlib import Path
-
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from sqlalchemy import create_engine, text
-from sqlalchemy.orm import sessionmaker, Session
-from dnsight.core.database import Base
-from dnsight.core.models import ProductType, Product, Model, ModelScore, PriceHistory, Attribute, AttributeValue
-from dnsight.config.attributes import ATTR_MODEL
+from sqlalchemy.orm import sessionmaker
+
 from dashboard.pages.queries import get_component_data
+from dnsight.config.attributes import ATTR_MODEL
+from dnsight.core.database import Base
+from dnsight.core.models import (
+    Attribute,
+    AttributeValue,
+    Model,
+    ModelScore,
+    PriceHistory,
+    Product,
+    ProductType,
+)
 
 
 class TestGetComponentData:
@@ -20,7 +29,9 @@ class TestGetComponentData:
 
     def setup_method(self):
         # Создаём отдельную in-memory БД для каждого теста
-        self.engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        self.engine = create_engine(
+            "sqlite:///:memory:", connect_args={"check_same_thread": False}
+        )
         Base.metadata.create_all(bind=self.engine)
         SessionFactory = sessionmaker(bind=self.engine)
         self.db = SessionFactory()

@@ -1,6 +1,7 @@
 """
 Тесты для dnsight/components/storage.py
 """
+
 import sys
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -38,7 +39,9 @@ class TestStorageComponent:
     def test_storage_component_init(self):
         """Инициализация StorageComponent."""
         with patch("dnsight.components.storage.Product") as mock_product_class:
-            mock_product_class.query.filter_by.return_value.first.return_value = self.mock_product
+            mock_product_class.query.filter_by.return_value.first.return_value = (
+                self.mock_product
+            )
             with patch("dnsight.components.storage.AttributeValue") as mock_attr_value:
                 mock_attr_value.query.filter_by.return_value.all.return_value = []
                 component = StorageComponent(self.db, self.model_id, self.name)
@@ -116,7 +119,9 @@ class TestStorageComponent:
     def test_get_read_speed(self):
         """Возвращает скорость чтения в МБ/с."""
         component = StorageComponent(self.db, self.model_id, self.name)
-        component._attrs = {"Максимальная скорость последовательного чтения": "3500 МБ/с"}
+        component._attrs = {
+            "Максимальная скорость последовательного чтения": "3500 МБ/с"
+        }
         speed = component.get_read_speed()
         assert speed == 3500
 
@@ -144,7 +149,9 @@ class TestStorageComponent:
     def test_get_write_speed(self):
         """Возвращает скорость записи в МБ/с."""
         component = StorageComponent(self.db, self.model_id, self.name)
-        component._attrs = {"Максимальная скорость последовательной записи": "3000 МБ/с"}
+        component._attrs = {
+            "Максимальная скорость последовательной записи": "3000 МБ/с"
+        }
         speed = component.get_write_speed()
         assert speed == 3000
 
@@ -199,7 +206,9 @@ class TestStorageComponent:
 
     def test_get_dwpd(self):
         """Возвращает DWPD."""
-        component = StorageComponent(self.db, self.model_id, self.name, attrs={"DWPD": "1.5"})
+        component = StorageComponent(
+            self.db, self.model_id, self.name, attrs={"DWPD": "1.5"}
+        )
         dwpd = component.get_dwpd()
         assert dwpd == 1.5
 
@@ -212,13 +221,17 @@ class TestStorageComponent:
 
     def test_get_warranty(self):
         """Возвращает гарантию."""
-        component = StorageComponent(self.db, self.model_id, self.name, attrs={"Гарантия": "5 лет"})
+        component = StorageComponent(
+            self.db, self.model_id, self.name, attrs={"Гарантия": "5 лет"}
+        )
         warranty = component.get_warranty()
         assert warranty == "5 лет"
 
     def test_get_warranty_empty(self):
         """Возвращает пустую строку если гарантия не указана."""
-        component = StorageComponent(self.db, self.model_id, self.name, attrs={"Гарантия": ""})
+        component = StorageComponent(
+            self.db, self.model_id, self.name, attrs={"Гарантия": ""}
+        )
         warranty = component.get_warranty()
         assert warranty == ""
 

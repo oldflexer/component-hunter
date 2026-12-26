@@ -1,23 +1,41 @@
 """
 Тесты для модуля ассистента подбора ПК (dnsight/assistants/build_assistant.py).
 """
+
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 import uuid
-from datetime import datetime, timezone
 
-from sqlalchemy import text, create_engine
-from sqlalchemy.orm import sessionmaker, Session
+from sqlalchemy import create_engine, text
+from sqlalchemy.orm import sessionmaker
 
-from dnsight.core.database import Base
-from dnsight.core.models import ProductType, Model, Product, Attribute, AttributeValue, PriceHistory, ModelScore
+from dnsight.assistants.build_assistant import (
+    RECOMMENDED_STEPS,
+    BuildAssistant,
+    BuildState,
+    BuildStep,
+)
+from dnsight.config.attributes import (
+    ATTR_CPU_TDP,
+    ATTR_GPU_POWER,
+    ATTR_PSU_POWER,
+    ATTR_SOCKET,
+)
 from dnsight.config.settings import ComponentType
-from dnsight.config.attributes import ATTR_SOCKET, ATTR_CPU_TDP, ATTR_GPU_POWER, ATTR_PSU_POWER
+from dnsight.core.database import Base
+from dnsight.core.models import (
+    Attribute,
+    AttributeValue,
+    Model,
+    ModelScore,
+    PriceHistory,
+    Product,
+    ProductType,
+)
 from dnsight.services.component_service import ComponentService
-from dnsight.assistants.build_assistant import BuildAssistant, BuildState, BuildStep, RECOMMENDED_STEPS
 
 
 class TestBuildState:
@@ -62,8 +80,15 @@ class TestBuildState:
     def test_is_complete_true(self):
         """is_complete возвращает True если все обязательные компоненты выбраны."""
         state = BuildState()
-        required = [BuildStep.CPU, BuildStep.MOTHERBOARD, BuildStep.RAM, BuildStep.GPU,
-                    BuildStep.CASE, BuildStep.COOLER, BuildStep.PSU]
+        required = [
+            BuildStep.CPU,
+            BuildStep.MOTHERBOARD,
+            BuildStep.RAM,
+            BuildStep.GPU,
+            BuildStep.CASE,
+            BuildStep.COOLER,
+            BuildStep.PSU,
+        ]
         for step in required:
             state.selected_components[step.value] = None
         assert state.is_complete()
@@ -74,7 +99,9 @@ class TestBuildAssistant:
 
     def setup_method(self):
         """Создаёт тестовую in-memory базу и заполняет её тестовыми данными."""
-        self.engine = create_engine("sqlite:///:memory:", connect_args={'check_same_thread': False})
+        self.engine = create_engine(
+            "sqlite:///:memory:", connect_args={"check_same_thread": False}
+        )
         Base.metadata.create_all(bind=self.engine)
         SessionFactory = sessionmaker(bind=self.engine)
         self.db = SessionFactory()
@@ -96,28 +123,33 @@ class TestBuildAssistant:
 
         # CPU с сокетом AM4
         self._create_product_with_attrs(
-            ComponentType.CPU, f"TEST_CPU_AM4_{self.unique}",
-            attrs={ATTR_SOCKET: "AM4", ATTR_CPU_TDP: "65 W"}
+            ComponentType.CPU,
+            f"TEST_CPU_AM4_{self.unique}",
+            attrs={ATTR_SOCKET: "AM4", ATTR_CPU_TDP: "65 W"},
         )
         # CPU с сокетом LGA1700 (несовместимый с AM4)
         self._create_product_with_attrs(
-            ComponentType.CPU, f"TEST_CPU_LGA_{self.unique}",
-            attrs={ATTR_SOCKET: "LGA1700", ATTR_CPU_TDP: "120 W"}
+            ComponentType.CPU,
+            f"TEST_CPU_LGA_{self.unique}",
+            attrs={ATTR_SOCKET: "LGA1700", ATTR_CPU_TDP: "120 W"},
         )
         # Motherboard с сокетом AM4 (совместимый)
         self._create_product_with_attrs(
-            ComponentType.MOTHERBOARD, f"TEST_MB_AM4_{self.unique}",
-            attrs={ATTR_SOCKET: "AM4"}
+            ComponentType.MOTHERBOARD,
+            f"TEST_MB_AM4_{self.unique}",
+            attrs={ATTR_SOCKET: "AM4"},
         )
         # Motherboard с сокетом LGA1700 (несовместимый)
         self._create_product_with_attrs(
-            ComponentType.MOTHERBOARD, f"TEST_MB_LGA_{self.unique}",
-            attrs={ATTR_SOCKET: "LGA1700"}
+            ComponentType.MOTHERBOARD,
+            f"TEST_MB_LGA_{self.unique}",
+            attrs={ATTR_SOCKET: "LGA1700"},
         )
         # GPU
         self._create_product_with_attrs(
-            ComponentType.GPU, f"TEST_GPU_{self.unique}",
-            attrs={ATTR_GPU_POWER: "200 W"}
+            ComponentType.GPU,
+            f"TEST_GPU_{self.unique}",
+            attrs={ATTR_GPU_POWER: "200 W"},
         )
         # RAM
         self._create_product(ComponentType.RAM, f"TEST_RAM_{self.unique}")
@@ -127,8 +159,9 @@ class TestBuildAssistant:
         self._create_product(ComponentType.COOLER, f"TEST_COOLER_{self.unique}")
         # PSU
         self._create_product_with_attrs(
-            ComponentType.PSU, f"TEST_PSU_{self.unique}",
-            attrs={ATTR_PSU_POWER: "600 W"}
+            ComponentType.PSU,
+            f"TEST_PSU_{self.unique}",
+            attrs={ATTR_PSU_POWER: "600 W"},
         )
         # Storage
         self._create_product(ComponentType.STORAGE, f"TEST_STORAGE_{self.unique}")
@@ -153,7 +186,7 @@ class TestBuildAssistant:
             type_id=pt.id,
             model_id=model.id,
             name=name,
-            url=f"https://example.com/test-{name}-{self.unique}"
+            url=f"https://example.com/test-{name}-{self.unique}",
         )
         self.db.add(product)
         self.db.flush()
@@ -164,7 +197,9 @@ class TestBuildAssistant:
         self.products[component_type] = product
         return product
 
-    def _create_product_with_attrs(self, component_type: ComponentType, name: str, attrs: dict):
+    def _create_product_with_attrs(
+        self, component_type: ComponentType, name: str, attrs: dict
+    ):
         """Создаёт продукт с атрибутами."""
         product = self._create_product(component_type, name)
         for attr_name, attr_value in attrs.items():
@@ -172,9 +207,7 @@ class TestBuildAssistant:
             self.db.add(attr)
             self.db.flush()
             attr_value_obj = AttributeValue(
-                product_id=product.id,
-                attribute_id=attr.id,
-                raw_value=attr_value
+                product_id=product.id, attribute_id=attr.id, raw_value=attr_value
             )
             self.db.add(attr_value_obj)
 
@@ -334,9 +367,16 @@ class TestBuildAssistant:
     def test_get_next_recommended_step_all_selected(self):
         """None when all required selected."""
         self.assistant.start_build()
-        for ctype in [ComponentType.CPU, ComponentType.MOTHERBOARD, ComponentType.RAM,
-                      ComponentType.GPU, ComponentType.CASE, ComponentType.COOLER,
-                      ComponentType.PSU, ComponentType.STORAGE]:
+        for ctype in [
+            ComponentType.CPU,
+            ComponentType.MOTHERBOARD,
+            ComponentType.RAM,
+            ComponentType.GPU,
+            ComponentType.CASE,
+            ComponentType.COOLER,
+            ComponentType.PSU,
+            ComponentType.STORAGE,
+        ]:
             product = self.products[ctype]
             self.assistant.select_component(ctype, product.id)
 
@@ -350,9 +390,15 @@ class TestBuildAssistant:
     def test_is_build_complete_true(self):
         """is_build_complete returns True when all required selected."""
         self.assistant.start_build()
-        for ctype in [ComponentType.CPU, ComponentType.MOTHERBOARD, ComponentType.RAM,
-                      ComponentType.GPU, ComponentType.CASE, ComponentType.COOLER,
-                      ComponentType.PSU]:
+        for ctype in [
+            ComponentType.CPU,
+            ComponentType.MOTHERBOARD,
+            ComponentType.RAM,
+            ComponentType.GPU,
+            ComponentType.CASE,
+            ComponentType.COOLER,
+            ComponentType.PSU,
+        ]:
             product = self.products[ctype]
             self.assistant.select_component(ctype, product.id)
 

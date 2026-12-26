@@ -1,19 +1,18 @@
+import random
 import re
 import time
-import random
-from typing import Optional
 
 import undetected_chromedriver as uc
-from selenium.webdriver.common.by import By
-from selenium.webdriver.support.ui import WebDriverWait
-from selenium.webdriver.support import expected_conditions as EC
 from bs4 import BeautifulSoup
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.support.ui import WebDriverWait
 
 from ..config.settings import REQUEST_TIMEOUT, SCRIPT_TIMEOUT
 from ..core.logging import get_logger
 from ..utils.chrome_version import detect_chrome_version, is_chrome_installed
 
-logger = get_logger("passmark", "logs/passmark.log", mode='a')
+logger = get_logger("passmark", "logs/passmark.log", mode="a")
 
 
 class PassMarkParser:
@@ -48,23 +47,27 @@ class PassMarkParser:
             return None
 
         options = uc.ChromeOptions()
-        options.page_load_strategy = 'eager'
+        options.page_load_strategy = "eager"
         if self.headless:
-            options.add_argument('--headless')
-        options.add_argument('--no-sandbox')
-        options.add_argument('--disable-dev-shm-usage')
-        options.add_argument('--disable-gpu')
-        options.add_argument('--disable-features=VizDisplayCompositor')
-        options.add_argument('--disable-blink-features=AutomationControlled')
-        options.add_argument('--disable-extensions')
-        options.add_argument('--disable-plugins')
-        options.add_argument('--window-size=1920,1080')
+            options.add_argument("--headless")
+        options.add_argument("--no-sandbox")
+        options.add_argument("--disable-dev-shm-usage")
+        options.add_argument("--disable-gpu")
+        options.add_argument("--disable-features=VizDisplayCompositor")
+        options.add_argument("--disable-blink-features=AutomationControlled")
+        options.add_argument("--disable-extensions")
+        options.add_argument("--disable-plugins")
+        options.add_argument("--window-size=1920,1080")
 
         try:
-            self.driver = uc.Chrome(options=options, version_main=detect_chrome_version())
+            self.driver = uc.Chrome(
+                options=options, version_main=detect_chrome_version()
+            )
             self.driver.set_page_load_timeout(REQUEST_TIMEOUT)
             self.driver.set_script_timeout(SCRIPT_TIMEOUT)
-            WebDriverWait(self.driver, 10).until(EC.presence_of_element_located((By.TAG_NAME, "body")))
+            WebDriverWait(self.driver, 10).until(
+                EC.presence_of_element_located((By.TAG_NAME, "body"))
+            )
             self.driver.switch_to.window(self.driver.current_window_handle)
             logger.info("Инициализирован ChromeDriver для PassMark")
         except Exception as e:
@@ -73,7 +76,8 @@ class PassMarkParser:
             return None
 
         return self.driver
-    def _search_cpu(self, model_name: str) -> Optional[float]:
+
+    def _search_cpu(self, model_name: str) -> float | None:
         driver = self._get_driver()
         if driver is None:
             logger.error("Не удалось инициализировать драйвер. Поиск CPU прерван.")
@@ -98,10 +102,12 @@ class PassMarkParser:
                 EC.presence_of_element_located((By.CSS_SELECTOR, "#cputable tbody tr"))
             )
         except Exception as e:
-            logger.warning(f"Таблица с результатами не загрузилась для CPU {model_name}: {e}")
+            logger.warning(
+                f"Таблица с результатами не загрузилась для CPU {model_name}: {e}"
+            )
             return None
 
-        soup = BeautifulSoup(driver.page_source, 'lxml')
+        soup = BeautifulSoup(driver.page_source, "lxml")
         rows = soup.select("#cputable tbody tr")
         if not rows:
             logger.debug(f"Нет строк в таблице для CPU {model_name}")
@@ -110,7 +116,9 @@ class PassMarkParser:
         # Ищем строку, где название совпадает с model_name (или частично)
         target_row = None
         for row in rows:
-            name_cell = row.select_one("td:nth-child(2)")  # второй столбец — название CPU
+            name_cell = row.select_one(
+                "td:nth-child(2)"
+            )  # второй столбец — название CPU
             if name_cell:
                 name = name_cell.get_text(strip=True)
                 if name.lower() == model_name.lower():
@@ -142,7 +150,7 @@ class PassMarkParser:
             logger.debug(f"Не удалось преобразовать значение '{score_cell}' в число")
             return None
 
-    def _search_gpu(self, model_name: str) -> Optional[float]:
+    def _search_gpu(self, model_name: str) -> float | None:
         driver = self._get_driver()
         if driver is None:
             logger.error("Не удалось инициализировать драйвер. Поиск GPU прерван.")
@@ -167,10 +175,12 @@ class PassMarkParser:
                 EC.presence_of_element_located((By.CSS_SELECTOR, "#cputable tbody tr"))
             )
         except Exception as e:
-            logger.warning(f"Таблица с результатами не загрузилась для GPU {model_name}: {e}")
+            logger.warning(
+                f"Таблица с результатами не загрузилась для GPU {model_name}: {e}"
+            )
             return None
 
-        soup = BeautifulSoup(driver.page_source, 'lxml')
+        soup = BeautifulSoup(driver.page_source, "lxml")
         rows = soup.select("#cputable tbody tr")
         if not rows:
             logger.debug(f"Нет строк в таблице для GPU {model_name}")
@@ -179,7 +189,9 @@ class PassMarkParser:
         # Ищем строку, где название совпадает с search_name (или частично)
         target_row = None
         for row in rows:
-            name_cell = row.select_one("td:nth-child(2)")  # второй столбец — название GPU
+            name_cell = row.select_one(
+                "td:nth-child(2)"
+            )  # второй столбец — название GPU
             if name_cell:
                 name = name_cell.get_text(strip=True)
                 if name.lower() == model_name.lower():
@@ -208,10 +220,12 @@ class PassMarkParser:
         try:
             return float(score_text)
         except ValueError:
-            logger.debug(f"Не удалось преобразовать значение '{score_cell}' в число для GPU")
+            logger.debug(
+                f"Не удалось преобразовать значение '{score_cell}' в число для GPU"
+            )
             return None
 
-    def get_score(self, model_name: str, component_type: str) -> Optional[float]:
+    def get_score(self, model_name: str, component_type: str) -> float | None:
         if component_type.upper() == "CPU":
             return self._search_cpu(model_name)
         elif component_type.upper() == "GPU":

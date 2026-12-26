@@ -10,19 +10,22 @@ PSUComponent предоставляет доступ к данным о БП и 
 - Сливинга проводов
 - Защит
 """
+
 import re
-from typing import Optional
+
 from sqlalchemy.orm import Session
-from .base import BaseComponent
-from dnsight.core.models import Product, AttributeValue
-from dashboard.utils import get_last_score, get_last_benefit
+
+from dashboard.utils import get_last_benefit, get_last_score
 from dnsight.config.attributes import (
-    ATTR_PSU_POWER,
-    ATTR_PSU_CERT,
     ATTR_PSU_CABLES,
-    ATTR_PSU_SLEEVING,
+    ATTR_PSU_CERT,
+    ATTR_PSU_POWER,
     ATTR_PSU_PROTECTIONS,
+    ATTR_PSU_SLEEVING,
 )
+from dnsight.core.models import AttributeValue, Product
+
+from .base import BaseComponent
 
 
 class PSUComponent(BaseComponent):
@@ -63,14 +66,16 @@ class PSUComponent(BaseComponent):
         """Загружает атрибуты продукта из БД."""
         if not self._product:
             return {}
-        attrs = self.db.query(AttributeValue).filter_by(product_id=self._product.id).all()
+        attrs = (
+            self.db.query(AttributeValue).filter_by(product_id=self._product.id).all()
+        )
         result = {}
         for av in attrs:
             if av.attribute is not None:
                 result[av.attribute.name] = av.raw_value
         return result
 
-    def get_score(self) -> Optional[float]:
+    def get_score(self) -> float | None:
         """
         Возвращает скор блока питания.
 
@@ -111,7 +116,7 @@ class PSUComponent(BaseComponent):
         raw = self._attrs.get(ATTR_PSU_POWER, "")
         if not raw:
             return 0
-        match = re.search(r'(\d+)', raw)
+        match = re.search(r"(\d+)", raw)
         return int(match.group(1)) if match else 0
 
     def get_cert(self) -> str:

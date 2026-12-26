@@ -1,15 +1,16 @@
 """
 Тесты для dnsight/core/logging.py
 """
-import sys
+
 import logging
 import os
+import sys
 import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from dnsight.core.logging import setup_logging, get_logger
+from dnsight.core.logging import get_logger, setup_logging
 
 
 def _close_logger_handlers(logger):
@@ -102,7 +103,7 @@ class TestGetLogger:
             # Создаём файл с начальным содержимым
             with open(log_file, "w") as f:
                 f.write("initial content\n")
-            logger = get_logger("test_logger_mode", log_file=log_file, mode='a')
+            logger = get_logger("test_logger_mode", log_file=log_file, mode="a")
             assert isinstance(logger, logging.Logger)
             assert os.path.exists(log_file)
             _close_logger_handlers(logger)

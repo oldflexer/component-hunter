@@ -1,6 +1,7 @@
 """
 Тесты для dnsight/components/cooler.py
 """
+
 import sys
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -27,7 +28,9 @@ class TestCoolerComponent:
     def test_cooler_component_init(self):
         """Инициализация CoolerComponent."""
         with patch("dnsight.components.cooler.Product") as mock_product_class:
-            mock_product_class.query.filter_by.return_value.first.return_value = self.mock_product
+            mock_product_class.query.filter_by.return_value.first.return_value = (
+                self.mock_product
+            )
             with patch("dnsight.components.cooler.AttributeValue") as mock_attr_value:
                 mock_attr_value.query.filter_by.return_value.all.return_value = []
                 component = CoolerComponent(self.db, self.model_id, self.name)
@@ -68,60 +71,80 @@ class TestCoolerComponent:
 
     def test_get_tdp(self):
         """Возвращает TDP кулера в Ваттах."""
-        component = CoolerComponent(self.db, self.model_id, self.name, attrs={"Рассеиваемая мощность": "150 Вт"})
+        component = CoolerComponent(
+            self.db, self.model_id, self.name, attrs={"Рассеиваемая мощность": "150 Вт"}
+        )
         tdp = component.get_tdp()
         assert tdp == 150
 
     def test_get_tdp_empty(self):
         """Возвращает 0 если TDP не указан."""
-        component = CoolerComponent(self.db, self.model_id, self.name, attrs={"Рассеиваемая мощность": ""})
+        component = CoolerComponent(
+            self.db, self.model_id, self.name, attrs={"Рассеиваемая мощность": ""}
+        )
         tdp = component.get_tdp()
         assert tdp == 0
 
     def test_get_type(self):
         """Возвращает тип охлаждения."""
-        component = CoolerComponent(self.db, self.model_id, self.name, attrs={"Тип конструкции": "воздушное"})
+        component = CoolerComponent(
+            self.db, self.model_id, self.name, attrs={"Тип конструкции": "воздушное"}
+        )
         cooler_type = component.get_type()
         assert cooler_type == "воздушное"
 
     def test_get_type_empty(self):
         """Возвращает пустую строку если тип не указан."""
-        component = CoolerComponent(self.db, self.model_id, self.name, attrs={"Тип конструкции": ""})
+        component = CoolerComponent(
+            self.db, self.model_id, self.name, attrs={"Тип конструкции": ""}
+        )
         cooler_type = component.get_type()
         assert cooler_type == ""
 
     def test_get_noise(self):
         """Возвращает уровень шума в дБА."""
-        component = CoolerComponent(self.db, self.model_id, self.name, attrs={"Уровень шума": "25 дБА"})
+        component = CoolerComponent(
+            self.db, self.model_id, self.name, attrs={"Уровень шума": "25 дБА"}
+        )
         noise = component.get_noise()
         assert noise == 25
 
     def test_get_noise_empty(self):
         """Возвращает 0 если шум не указан."""
-        component = CoolerComponent(self.db, self.model_id, self.name, attrs={"Уровень шума": ""})
+        component = CoolerComponent(
+            self.db, self.model_id, self.name, attrs={"Уровень шума": ""}
+        )
         noise = component.get_noise()
         assert noise == 0
 
     def test_get_sockets(self):
         """Возвращает список поддерживаемых сокетов."""
-        component = CoolerComponent(self.db, self.model_id, self.name, attrs={"Сокет": "AM5, LGA1700, LGA1200"})
+        component = CoolerComponent(
+            self.db, self.model_id, self.name, attrs={"Сокет": "AM5, LGA1700, LGA1200"}
+        )
         sockets = component.get_sockets()
         assert sockets == ["AM5", "LGA1700", "LGA1200"]
 
     def test_get_sockets_empty(self):
         """Возвращает пустой список если сокеты не указаны."""
-        component = CoolerComponent(self.db, self.model_id, self.name, attrs={"Сокет": ""})
+        component = CoolerComponent(
+            self.db, self.model_id, self.name, attrs={"Сокет": ""}
+        )
         sockets = component.get_sockets()
         assert sockets == []
 
     def test_get_height(self):
         """Возвращает высоту кулера в мм."""
-        component = CoolerComponent(self.db, self.model_id, self.name, attrs={"Высота": "155 мм"})
+        component = CoolerComponent(
+            self.db, self.model_id, self.name, attrs={"Высота": "155 мм"}
+        )
         height = component.get_height()
         assert height == 155
 
     def test_get_height_empty(self):
         """Возвращает 0 если высота не указана."""
-        component = CoolerComponent(self.db, self.model_id, self.name, attrs={"Высота": ""})
+        component = CoolerComponent(
+            self.db, self.model_id, self.name, attrs={"Высота": ""}
+        )
         height = component.get_height()
         assert height == 0

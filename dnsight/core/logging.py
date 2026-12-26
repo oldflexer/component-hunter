@@ -1,9 +1,9 @@
 import logging
-import sys
 import os
+import sys
 
 
-def setup_logging(level=logging.INFO, log_file: str = None, mode='a'):
+def setup_logging(level=logging.INFO, log_file: str = None, mode="a"):
     """Настройка корневого логгера для всего приложения."""
     root_logger = logging.getLogger()
     root_logger.setLevel(level)
@@ -12,8 +12,8 @@ def setup_logging(level=logging.INFO, log_file: str = None, mode='a'):
         root_logger.removeHandler(handler)
 
     formatter = logging.Formatter(
-        '%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-        datefmt='%Y-%m-%d %H:%M:%S'
+        "%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+        datefmt="%Y-%m-%d %H:%M:%S",
     )
 
     console_handler = logging.StreamHandler(sys.stdout)
@@ -22,12 +22,12 @@ def setup_logging(level=logging.INFO, log_file: str = None, mode='a'):
 
     if log_file:
         os.makedirs(os.path.dirname(log_file), exist_ok=True)
-        file_handler = logging.FileHandler(log_file, mode=mode, encoding='utf-8')
+        file_handler = logging.FileHandler(log_file, mode=mode, encoding="utf-8")
         file_handler.setFormatter(formatter)
         root_logger.addHandler(file_handler)
 
 
-def get_logger(name: str, log_file: str = None, level=logging.INFO, mode='a'):
+def get_logger(name: str, log_file: str = None, level=logging.INFO, mode="a"):
     """Создать и настроить логгер с заданным именем.
 
     Args:
@@ -46,8 +46,8 @@ def get_logger(name: str, log_file: str = None, level=logging.INFO, mode='a'):
         logger.removeHandler(handler)
 
     formatter = logging.Formatter(
-        '%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-        datefmt='%Y-%m-%d %H:%M:%S'
+        "%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+        datefmt="%Y-%m-%d %H:%M:%S",
     )
 
     console_handler = logging.StreamHandler(sys.stdout)
@@ -56,7 +56,7 @@ def get_logger(name: str, log_file: str = None, level=logging.INFO, mode='a'):
 
     if log_file:
         os.makedirs(os.path.dirname(log_file), exist_ok=True)
-        file_handler = logging.FileHandler(log_file, mode=mode, encoding='utf-8')
+        file_handler = logging.FileHandler(log_file, mode=mode, encoding="utf-8")
         file_handler.setFormatter(formatter)
         logger.addHandler(file_handler)
 
