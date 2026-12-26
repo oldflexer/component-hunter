@@ -71,7 +71,7 @@ html, body, [class*="st"] {
     background-color: #1a1a1a !important;
     color: #e0e0e0 !important;
     border: 1px solid #2a2a2a !important;
-    border-radius: 4px !important;
+    border-radius: 0 !important;
     background: #1a1a1a !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
@@ -98,7 +98,7 @@ html, body, [class*="st"] {
     background-color: #1a1a1a !important;
     color: #e0e0e0 !important;
     border: 1px solid #2a2a2a !important;
-    border-radius: 4px !important;
+    border-radius: 0 !important;
 }
 .stTextInput > div > div > input:focus,
 .stSelectbox > div > div:focus-within {
@@ -112,8 +112,9 @@ html, body, [class*="st"] {
 [data-testid="stMetric"] {
     background-color: #121212 !important;
     border: 1px solid #2a2a2a !important;
-    border-radius: 14px !important;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
 }
 .component-card {
     padding: 12px;
@@ -123,13 +124,14 @@ html, body, [class*="st"] {
 .component-card:hover,
 .category-card:hover {
     background-color: #1a1a1a !important;
-    border-color: #00d94d !important;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2), 0 0 0 3px #00d94d;
+    border: 1px solid #00d94d !important;
+    overflow: visible !important;
 }
 .component-card.selected {
-    border-color: #00d94d !important;
     background-color: #1a1a1a !important;
-    box-shadow: 0 0 12px rgba(0, 217, 77, 0.15);
+    border: 1px solid #00d94d !important;
+    border-left: 4px solid #00d94d !important;
+    overflow: visible !important;
 }
 .component-card .name {
     color: #e0e0e0;
@@ -161,11 +163,6 @@ html, body, [class*="st"] {
 .component-card .indicator.conflict { color: #ef4444; }
 .component-card .indicator.fallback { color: #f59e0b; }
 
-/* Убрать зелёную левую окантовку контейнеров Streamlit */
-[data-testid="stMarkdownContainer"] > div {
-    border-left: none !important;
-}
-
 /* Убрать фон за текстом выбранного раздела в радио-кнопках */
 .stRadio [data-baseweb="radio"] > div[data-checked="true"] {
     background-color: transparent !important;
@@ -175,7 +172,7 @@ html, body, [class*="st"] {
 .stDataFrame {
     background-color: #121212 !important;
     border: 1px solid #2a2a2a !important;
-    border-radius: 12px !important;
+    border-radius: 0 !important;
 }
 
 /* Адаптивность для мобильных устройств */
@@ -216,40 +213,128 @@ html, body, [class*="st"] {
     }
 }
 
-/* Навигация по разделам — плоские элементы через st.radio */
-section[data-testid="stSidebar"] .stRadio > div > div > label {
-    display: block !important;
-    padding: 10px 16px !important;
+/* Карточки категорий (вынесено из dashboard/pages/summary.py) */
+.category-card {
+    background: rgba(255, 255, 255, 0.03) !important;
+    border: 1px solid #2a2a2a !important;
+    border-radius: 0 !important;
+    padding: 12px !important;
+    margin-bottom: 12px !important;
+    box-shadow: none !important;
+    transition: all 0.2s ease !important;
+    overflow: visible !important;
+}
+.category-card:hover {
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: 1px solid #00d94d !important;
+    box-shadow: none !important;
+}
+.category-card h3 {
+    margin-top: 0 !important;
+    margin-bottom: 8px !important;
+}
+
+/* Навигация по разделам — стандартные кнопки без скруглений, с зелеными акцентами */
+.section-nav {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.section-nav .stButton {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+}
+
+.section-nav .stButton > button {
+    display: flex !important;
+    align-items: center !important;
+    width: 100% !important;
+    padding: 12px 16px !important;
     margin: 0 !important;
     background: transparent !important;
     background-color: transparent !important;
     border: none !important;
     border-radius: 0 !important;
-    color: #666666 !important;
+    color: #888888 !important;
     cursor: pointer !important;
     transition: all 0.2s ease !important;
     text-align: left !important;
     font-size: 0.95rem !important;
     font-weight: 600 !important;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
-    width: 100% !important;
+    position: relative !important;
+    overflow: hidden !important;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    height: auto !important;
+    min-height: 44px !important;
+    box-shadow: none !important;
+    outline: none !important;
 }
 
-section[data-testid="stSidebar"] .stRadio > div > div > label:hover {
+/* Градиентный индикатор выбора слева (скрыт по умолчанию) */
+.section-nav .stButton > button::before {
+    content: '' !important;
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    width: 0 !important;
+    background: linear-gradient(90deg, #00d94d 0%, #00a83e 100%) !important;
+    transition: width 0.2s ease !important;
+    z-index: 1 !important;
+}
+
+/* Текст внутри кнопки */
+.section-nav .stButton > button span {
+    position: relative !important;
+    z-index: 2 !important;
+    margin-left: 0 !important;
+    transition: margin-left 0.2s ease, color 0.2s ease !important;
+}
+
+/* Состояние наведения */
+.section-nav .stButton > button:hover:not([kind="primary"]) {
     background-color: #1a1a1a !important;
     background: #1a1a1a !important;
     color: #e0e0e0 !important;
 }
 
-section[data-testid="stSidebar"] .stRadio > div > div > label:has(input:checked) {
-    background: linear-gradient(90deg, #00d94d 0%, #00a83e 100%) !important;
-    background-color: #00d94d !important;
-    color: #0a0a0a !important;
-    transform: translateX(4px) !important;
-    box-shadow: 0 2px 8px rgba(0, 217, 77, 0.3) !important;
+.section-nav .stButton > button:hover:not([kind="primary"]) span {
+    color: #e0e0e0 !important;
 }
 
-section[data-testid="stSidebar"] .stRadio > div > div > input[type=\radio\] {
-    display: none !important;
+/* Состояние выбора — градиент выдвигается слева, текст темнеет и сдвигается вправо */
+.section-nav .stButton > button[kind="primary"] {
+    color: #0a0a0a !important;
+    background-color: rgba(0, 217, 77, 0.05) !important;
+    background: rgba(0, 217, 77, 0.05) !important;
+}
+
+.section-nav .stButton > button[kind="primary"]::before {
+    width: 6px !important;
+}
+
+.section-nav .stButton > button[kind="primary"] span {
+    color: #0a0a0a !important;
+    margin-left: 10px !important;
+}
+
+/* Убрать фокус-контур */
+.section-nav .stButton > button:focus {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+/* Разрешить отображение box-shadow за пределами родительских контейнеров */
+.stColumns > div,
+.stElementContainer,
+[data-testid="stColumn"],
+[data-testid="stVerticalBlock"] > div {
+    overflow: visible !important;
 }
 
