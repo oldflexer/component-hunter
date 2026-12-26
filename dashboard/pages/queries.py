@@ -5,7 +5,7 @@ from dnsight.core.database import SessionLocal
 from dnsight.core.models import ProductType, Product, Model, AttributeValue
 from dashboard.utils import get_last_price, get_last_benefit, get_last_score
 from dnsight.config.attributes import ATTR_MODEL
-from dnsight.config.settings import CACHE_TTL
+
 
 
 def get_component_data(component_type: str):

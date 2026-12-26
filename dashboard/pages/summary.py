@@ -46,7 +46,6 @@ def get_current_and_prev_avg(component_type: str, days_ago: int = 7):
                 sc = get_last_score(db, prod.model_id)
                 if sc:
                     scores_now.append(sc)
-            avg_score_now = sum(scores_now) / len(scores_now) if scores_now else 0.0
         avg_score_now = sum(scores_now) / len(scores_now) if scores_now else 0.0
         median_score_now = statistics.median(scores_now) if scores_now else 0.0
         # средний скор days_ago назад
@@ -59,7 +58,6 @@ def get_current_and_prev_avg(component_type: str, days_ago: int = 7):
             ).order_by(ModelScore.updated_at.desc()).first()
                 if prev_score and prev_score.score:
                     scores_prev.append(prev_score.score)
-            avg_score_prev = sum(scores_prev) / len(scores_prev) if scores_prev else avg_score_now
         avg_score_prev = sum(scores_prev) / len(scores_prev) if scores_prev else avg_score_now
         median_score_prev = statistics.median(scores_prev) if scores_prev else median_score_now
         # средний benefit сегодня
@@ -68,7 +66,6 @@ def get_current_and_prev_avg(component_type: str, days_ago: int = 7):
             bh = db.query(BenefitHistory).filter_by(product_id=pid).order_by(BenefitHistory.timestamp.desc()).first()
             if bh and bh.benefit:
                 benefit_now.append(bh.benefit)
-            avg_benefit_now = sum(benefit_now) / len(benefit_now) if benefit_now else 0.0
         avg_benefit_now = sum(benefit_now) / len(benefit_now) if benefit_now else 0.0
         median_benefit_now = statistics.median(benefit_now) if benefit_now else 0.0
         # средний benefit days_ago назад
@@ -80,7 +77,6 @@ def get_current_and_prev_avg(component_type: str, days_ago: int = 7):
             ).order_by(BenefitHistory.timestamp.desc()).first()
             if bh and bh.benefit:
                 benefit_prev.append(bh.benefit)
-            avg_benefit_prev = sum(benefit_prev) / len(benefit_prev) if benefit_prev else avg_benefit_now
         avg_benefit_prev = sum(benefit_prev) / len(benefit_prev) if benefit_prev else avg_benefit_now
         median_benefit_prev = statistics.median(benefit_prev) if benefit_prev else median_benefit_now
         return {
@@ -121,40 +117,40 @@ def render(db: Session):  # db используется только для по
             component_types.append(pt.name)
 
     if not component_types:
-            st.info("В базе данных есть типы продуктов, но пока нет ни одного продукта. Запустите парсинг DNS для заполнения базы.")
-            return
+        st.info("В базе данных есть типы продуктов, но пока нет ни одного продукта. Запустите парсинг DNS для заполнения базы.")
+        return
 
-            # Загружаем данные для всех типов параллельно
+    # Загружаем данные для всех типов параллельно
     with ThreadPoolExecutor() as executor:
-            stats_futures = {ct: executor.submit(get_current_and_prev_avg, ct) for ct in component_types}
-            stats = {ct: stats_futures[ct].result() for ct in component_types}
+        stats_futures = {ct: executor.submit(get_current_and_prev_avg, ct) for ct in component_types}
+        stats = {ct: stats_futures[ct].result() for ct in component_types}
 
-            # Определяем эмодзи для каждого типа (можно динамически, но пока оставим)
-            emojis = {
-            "CPU": '<i class="fas fa-microchip"></i>',
-            "GPU": '<i class="fas fa-vr-cardboard"></i>',
-            "Motherboard": '<i class="fas fa-border-all"></i>',
-            "RAM": '<i class="fas fa-memory"></i>',
-            "Storage": '<i class="fas fa-hdd"></i>',
-            "Cooler": '<i class="fas fa-fan"></i>',
-            "PSU": '<i class="fas fa-plug"></i>',
-            "Case": '<i class="fas fa-desktop"></i>',
-            }
+    # Определяем эмодзи для каждого типа (можно динамически, но пока оставим)
+    emojis = {
+        "CPU": '<i class="fas fa-microchip"></i>',
+        "GPU": '<i class="fas fa-vr-cardboard"></i>',
+        "Motherboard": '<i class="fas fa-border-all"></i>',
+        "RAM": '<i class="fas fa-memory"></i>',
+        "Storage": '<i class="fas fa-hdd"></i>',
+        "Cooler": '<i class="fas fa-fan"></i>',
+        "PSU": '<i class="fas fa-plug"></i>',
+        "Case": '<i class="fas fa-desktop"></i>',
+    }
 
-            # Пользовательский порядок категорий для отображения
-            CATEGORY_ORDER = ["CPU", "GPU", "Motherboard", "RAM", "Storage", "PSU", "Case", "Cooler"]
+    # Пользовательский порядок категорий для отображения
+    CATEGORY_ORDER = ["CPU", "GPU", "Motherboard", "RAM", "Storage", "PSU", "Case", "Cooler"]
 
-            # Сортируем категории по пользовательскому порядку
-            order_map = {name: i for i, name in enumerate(CATEGORY_ORDER)}
-            component_types.sort(key=lambda x: order_map.get(x, 999))
+    # Сортируем категории по пользовательскому порядку
+    order_map = {name: i for i, name in enumerate(CATEGORY_ORDER)}
+    component_types.sort(key=lambda x: order_map.get(x, 999))
 
-            # Разбиваем категории на 2 ряда
-            mid = (len(component_types) + 1) // 2
-            row1 = component_types[:mid]
-            row2 = component_types[mid:]
+    # Разбиваем категории на 2 ряда
+    mid = (len(component_types) + 1) // 2
+    row1 = component_types[:mid]
+    row2 = component_types[mid:]
 
-            # Первый ряд — кликабельные карточки
-            cols1 = st.columns(len(row1))
+    # Первый ряд — кликабельные карточки
+    cols1 = st.columns(len(row1))
     for idx, ct in enumerate(row1):
         with cols1[idx]:
             with st.container(key=f"card_{ct}"):
@@ -217,7 +213,7 @@ def render(db: Session):  # db используется только для по
                     st.session_state.active_queries_tab = ct
                     st.rerun()
 
-            # Второй ряд — кликабельные карточки
+    # Второй ряд — кликабельные карточки
     if row2:
         cols2 = st.columns(len(row2))
         for idx, ct in enumerate(row2):

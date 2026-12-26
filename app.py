@@ -39,9 +39,13 @@ def get_image_base64(path):
         data = f.read()
     return base64.b64encode(data).decode()
 
-logo_base64 = get_image_base64("static/logo.png")
+try:
+    logo_base64 = get_image_base64("static/logo.png")
+except FileNotFoundError:
+    logo_base64 = ""
+    st.warning("Файл static/logo.png не найден. Логотип не будет отображаться.")
 
-st.set_page_config(page_title="Component Hunter", layout="wide", page_icon="static/favicon.ico", initial_sidebar_state="expanded")
+st.set_page_config(page_title="Component Hunter", layout="wide", initial_sidebar_state="expanded")
 
 st.markdown("""
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -415,36 +419,40 @@ with st.sidebar:
 # ------------------------------------------------------------------
 selected_page = st.session_state.selected_page
 
-if selected_page == "Сводка":
-    summary.render(db)
-elif selected_page == "Таблицы":
-    tables.render(db)
-elif selected_page == "Диагностика":
-    diagnostics.render(db)
-elif selected_page == "Формы":
-    forms.render(db)
-elif selected_page == "Графики":
-    graphs.render(db)
-elif selected_page == "Аналитика":
-    analytics.render(db)
-elif selected_page == "Запросы":
-    queries.render(db)
-elif selected_page == "Подбор компонентов":
-    selection.render(db)
-elif selected_page == "Тепловые карты":
-    heatmaps.render(db)
-elif selected_page == "ПК-подбор":
-    builds.render(db)
-elif selected_page == "Ассистент сборки":
-    build_assistant.render(db)
-elif selected_page == "Настройки":
-    settings.render(db)
-elif selected_page == "Статус товаров":
-    product_status.render(db)
+try:
+    if selected_page == "Сводка":
+        summary.render(db)
+    elif selected_page == "Таблицы":
+        tables.render(db)
+    elif selected_page == "Диагностика":
+        diagnostics.render(db)
+    elif selected_page == "Формы":
+        forms.render(db)
+    elif selected_page == "Графики":
+        graphs.render(db)
+    elif selected_page == "Аналитика":
+        analytics.render(db)
+    elif selected_page == "Запросы":
+        queries.render(db)
+    elif selected_page == "Подбор компонентов":
+        selection.render(db)
+    elif selected_page == "Тепловые карты":
+        heatmaps.render(db)
+    elif selected_page == "ПК-подбор":
+        builds.render(db)
+    elif selected_page == "Ассистент сборки":
+        build_assistant.render(db)
+    elif selected_page == "Настройки":
+        settings.render(db)
+    elif selected_page == "Статус товаров":
+        product_status.render(db)
 
-# Переинжектим CSS в конце, чтобы перебить стили Streamlit (Emotion CSS загружается позже)
-with open("static/style.css", "r", encoding="utf-8") as f:
-    st.markdown(f"<style>{f.read()}</style>", unsafe_allow_html=True)
-
-# Закрываем сессию БД в конце скрипта
-db.close()
+    # Переинжектим CSS в конце, чтобы перебить стили Streamlit (Emotion CSS загружается позже)
+    try:
+        with open("static/style.css", "r", encoding="utf-8") as f:
+            st.markdown(f"<style>{f.read()}</style>", unsafe_allow_html=True)
+    except FileNotFoundError:
+        st.warning("Файл static/style.css не найден. Стили могут отображаться некорректно.")
+finally:
+    # Закрываем сессию БД в конце скрипта
+    db.close()

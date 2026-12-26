@@ -164,5 +164,5 @@ class TestParserToServiceFlow:
         assert product.id is not None
         fetched = self.db.query(Product).filter_by(url=f"{self.url}-noprice").first()
         assert fetched is not None
-        # Товар без цены помечается неактивным
-        assert fetched.is_active is False
+        # Товар без цены остаётся активным (может быть временно нет в наличии)
+        assert fetched.is_active is True

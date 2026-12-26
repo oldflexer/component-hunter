@@ -5,7 +5,7 @@ from sqlalchemy import text
 from concurrent.futures import ThreadPoolExecutor
 from dnsight.core.database import SessionLocal
 from dnsight.core.models import PriceHistory, ProductType, Product, ModelScore, Model
-from dnsight.config.settings import CACHE_TTL
+
 from dashboard.utils import render_delete_confirmation
 
 
