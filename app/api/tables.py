@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from dnsight.core.database import SessionLocal
@@ -39,17 +39,17 @@ def get_db():
         db.close()
 
 
-@router.get("/")
+@router.get("/", response_model=list[str])
 def list_tables():
     """Получить список доступных таблиц."""
     return list(MODEL_MAP.keys())
 
 
-@router.get("/{table_name}")
+@router.get("/{table_name}", response_model=list[dict[str, Any]])
 def get_table_data(
     table_name: str,
-    limit: int | None = None,
-    offset: int | None = None,
+    limit: int | None = Query(default=None, ge=0, le=1000),
+    offset: int | None = Query(default=None, ge=0),
     db: Session = Depends(get_db),
 ):
     """Получить данные таблицы с пагинацией."""
@@ -70,7 +70,7 @@ def get_table_data(
     ]
 
 
-@router.get("/{table_name}/count")
+@router.get("/{table_name}/count", response_model=dict[str, int])
 def get_table_count(table_name: str, db: Session = Depends(get_db)):
     """Получить количество строк в таблице."""
     model = MODEL_MAP.get(table_name)

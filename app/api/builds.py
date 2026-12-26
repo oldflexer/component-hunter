@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from dnsight.core.database import SessionLocal, log_change
 from dnsight.core.models import SavedBuild
-from dnsight.core.schemas import BuildCreate
+from dnsight.core.schemas import BuildCreate, SavedBuildResponse, BuildExport
 from dnsight.services.component_service import ComponentService
 
 router = APIRouter()
@@ -22,7 +22,7 @@ def get_db():
         db.close()
 
 
-@router.get("/")
+@router.get("/", response_model=list[SavedBuildResponse])
 def list_builds(db: Session = Depends(get_db)):
     """Получить список всех сохраненных сборок."""
     builds = db.query(SavedBuild).order_by(SavedBuild.created_at.desc()).all()
@@ -77,7 +77,7 @@ def create_build(
     return {"id": new_build.id, "name": new_build.name, "message": "Build created"}
 
 
-@router.get("/{build_id}")
+@router.get("/{build_id}", response_model=SavedBuildResponse)
 def get_build(build_id: int, db: Session = Depends(get_db)):
     """Получить детали сборки по ID."""
     build = db.query(SavedBuild).filter_by(id=build_id).first()
@@ -115,7 +115,7 @@ def delete_build(build_id: int, db: Session = Depends(get_db)):
     return {"message": f"Build '{build_name}' deleted"}
 
 
-@router.get("/{build_id}/export")
+@router.get("/{build_id}/export", response_model=BuildExport)
 def export_build(build_id: int, db: Session = Depends(get_db)):
     """Экспорт сборки в JSON."""
     build = db.query(SavedBuild).filter_by(id=build_id).first()

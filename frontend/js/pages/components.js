@@ -27,9 +27,13 @@ export const components = {
     // Загрузить типы
     try {
       const types = await api.getComponentTypes();
-      typeSelect.innerHTML = types.map(t => `<option value="${t.name}">${t.name}</option>`).join("");
+      typeSelect.innerHTML = types
+        .map((t) => `<option value="${t.name}">${t.name}</option>`)
+        .join("");
       currentType = types[0]?.name;
-      if (currentType) typeSelect.value = currentType;
+      if (currentType) {
+        typeSelect.value = currentType;
+      }
     } catch (e) {
       window.app.showAlert(container, `Ошибка загрузки типов: ${e.message}`);
     }
@@ -42,7 +46,9 @@ export const components = {
     refreshBtn.addEventListener("click", loadComponents);
 
     async function loadComponents() {
-      if (!currentType) return;
+      if (!currentType) {
+        return;
+      }
       loading.classList.remove("hidden");
       content.classList.add("hidden");
       try {
@@ -64,7 +70,7 @@ export const components = {
       }
 
       const headers = ["Название", "Модель", "Цена (₽)", "Балл", "Benefit", "Сокет", "Действие"];
-      let html = `<table><thead><tr>${headers.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>`;
+      let html = `<table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>`;
 
       for (const item of data) {
         html += `
@@ -79,7 +85,7 @@ export const components = {
           </tr>
         `;
       }
-      html += `</tbody></table>`;
+      html += "</tbody></table>";
       tableContainer.innerHTML = html;
     }
 

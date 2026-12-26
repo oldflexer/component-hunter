@@ -5,8 +5,8 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from dnsight.core.database import SessionLocal, get_setting, set_setting
-from dnsight.core.models import Product
+from dnsight.core.database import SessionLocal
+from dnsight.core.models import Product, AssistantState
 from dnsight.assistants.build_assistant import BuildAssistant, BuildStep, RECOMMENDED_STEPS
 from dnsight.config.settings import ComponentType
 from dnsight.services.component_service import ComponentService
@@ -26,41 +26,57 @@ def get_db():
 def _get_assistant(session_id: int, db: Session) -> BuildAssistant:
     service = ComponentService(db)
     assistant = BuildAssistant(db, service)
-    # Восстановить состояние из БД (таблица settings как временное хранилище)
-    state_json = get_setting(f"assistant_state_{session_id}", db=db)
-    if state_json:
-        state_data = json.loads(state_json)
+    # Восстановить состояние из dedicated таблицы assistant_states
+    state = db.query(AssistantState).filter_by(session_id=session_id).first()
+    if state:
         # Восстановить selected_components
         selected_components = {}
-        for ct_str, prod_data in state_data.get("selected_components", {}).items():
-            try:
-                ct = ComponentType(ct_str)
-                prod = db.query(Product).filter_by(id=prod_data["id"]).first()
-                if prod:
-                    selected_components[ct] = prod
-            except (ValueError, KeyError):
-                continue
-        if selected_components:
-            assistant.state.selected_components = selected_components
-        assistant.state.total_price = state_data.get("total_price", 0.0)
-        assistant.state.total_tdp = state_data.get("total_tdp", 0)
-        assistant.state.combined_scores = state_data.get("combined_scores", {})
+        try:
+            state_data = json.loads(state.selected_components)
+            for ct_str, prod_data in state_data.items():
+                try:
+                    ct = ComponentType(ct_str)
+                    prod = db.query(Product).filter_by(id=prod_data["id"]).first()
+                    if prod:
+                        selected_components[ct] = prod
+                except (ValueError, KeyError):
+                    continue
+            if selected_components:
+                assistant.state.selected_components = selected_components
+        except (json.JSONDecodeError, TypeError):
+            pass
+        assistant.state.total_price = state.total_price
+        assistant.state.total_tdp = state.total_tdp
+        try:
+            assistant.state.combined_scores = json.loads(state.combined_scores) if state.combined_scores else {}
+        except (json.JSONDecodeError, TypeError):
+            assistant.state.combined_scores = {}
     return assistant
 
 
 def _save_assistant_state(session_id: int, assistant: BuildAssistant, db: Session) -> None:
-    """Сохранить состояние ассистента в БД (таблица settings)."""
+    """Сохранить состояние ассистента в dedicated таблице assistant_states."""
     state = assistant.get_state()
     state_data = {
-        "selected_components": {
-            ct.value: {"id": p.id, "name": p.name, "type_id": p.type_id}
-            for ct, p in state.selected_components.items()
-        },
-        "total_price": state.total_price,
-        "total_tdp": state.total_tdp,
-        "combined_scores": state.combined_scores,
+        ct.value: {"id": p.id, "name": p.name, "type_id": p.type_id}
+        for ct, p in state.selected_components.items()
     }
-    set_setting(f"assistant_state_{session_id}", json.dumps(state_data, ensure_ascii=False), db=db)
+    existing = db.query(AssistantState).filter_by(session_id=session_id).first()
+    if existing:
+        existing.selected_components = json.dumps(state_data, ensure_ascii=False)
+        existing.total_price = state.total_price
+        existing.total_tdp = state.total_tdp
+        existing.combined_scores = json.dumps(state.combined_scores, ensure_ascii=False)
+    else:
+        existing = AssistantState(
+            session_id=session_id,
+            current_step=state.current_step.value if state.current_step else None,
+            selected_components=json.dumps(state_data, ensure_ascii=False),
+            total_price=state.total_price,
+            total_tdp=state.total_tdp,
+            combined_scores=json.dumps(state.combined_scores, ensure_ascii=False),
+        )
+        db.add(existing)
     db.commit()
 
 

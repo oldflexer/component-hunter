@@ -42,7 +42,7 @@ export const builds = {
         return;
       }
 
-      let html = `<div class="grid grid-cols-3">`;
+      let html = "<div class=\"grid grid-cols-3\">";
       for (const b of builds) {
         html += `
           <div class="card">
@@ -70,7 +70,7 @@ export const builds = {
           </div>
         `;
       }
-      html += `</div>`;
+      html += "</div>";
       list.innerHTML = html;
     }
 
@@ -102,14 +102,18 @@ export const builds = {
             <table>
               <thead><tr><th>Тип</th><th>Название</th><th>Цена</th><th>Benefit</th></tr></thead>
               <tbody>
-                ${Object.entries(build.components || {}).map(([type, comp]) => `
+                ${Object.entries(build.components || {})
+    .map(
+      ([type, comp]) => `
                   <tr>
                     <td>${type}</td>
                     <td>${comp.name || "—"}</td>
                     <td>${window.app.formatPrice(comp.price)}</td>
                     <td>${comp.benefit ? comp.benefit.toFixed(2) : "—"}</td>
                   </tr>
-                `).join("")}
+                `
+    )
+    .join("")}
               </tbody>
             </table>
             <div style="margin-top: 1rem; display: flex; gap: 0.5rem;">
@@ -125,7 +129,9 @@ export const builds = {
     };
 
     window.deleteBuild = async (id) => {
-      if (!confirm("Удалить эту сборку?")) return;
+      if (!confirm("Удалить эту сборку?")) {
+        return;
+      }
       try {
         await api.deleteBuild(id);
         loadBuilds();

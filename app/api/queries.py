@@ -21,14 +21,14 @@ def get_db():
         db.close()
 
 
-@router.get("/")
+@router.get("/", response_model=list[dict[str, str]])
 def list_component_types(db: Session = Depends(get_db)):
     """Получить список всех типов компонентов."""
     types = db.query(ProductType).order_by(ProductType.name).all()
     return [{"name": t.name} for t in types]
 
 
-@router.get("/{component_type}")
+@router.get("/{component_type}", response_model=list[dict[str, Any]])
 def get_component_data(
     component_type: str,
     db: Session = Depends(get_db),
