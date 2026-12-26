@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey
+from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import declarative_base, relationship
 from datetime import datetime, timezone
 
@@ -17,8 +17,12 @@ class ProductType(Base):
 class Model(Base):
     __tablename__ = "models"
     id = Column(Integer, primary_key=True)
-    name = Column(String(200), unique=True, nullable=False)
+    name = Column(String(200), nullable=False)
     type_id = Column(Integer, ForeignKey("product_types.id"), nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("name", "type_id", name="uq_model_name_type_id"),
+    )
 
     product_type = relationship("ProductType", back_populates="models")
     scores = relationship("ModelScore", back_populates="model", cascade="all, delete-orphan")

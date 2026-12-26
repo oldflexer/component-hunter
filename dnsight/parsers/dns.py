@@ -13,6 +13,7 @@ from bs4 import BeautifulSoup
 
 from ..config.settings import DNS_CATEGORIES, REQUEST_TIMEOUT
 from ..core.logging import get_logger
+from ..utils.chrome_version import detect_chrome_version
 
 COOLDOWN_SECONDS = 300  # 5 минут
 
@@ -34,7 +35,7 @@ class DNSParser:
         options.add_argument('--no-sandbox')
         options.add_argument('--disable-dev-shm-usage')
         
-        self.driver = uc.Chrome(options=options)
+        self.driver = uc.Chrome(options=options, version_main=detect_chrome_version())
         self.driver.set_page_load_timeout(REQUEST_TIMEOUT)
         time.sleep(random.uniform(5, 10))
         self.driver.switch_to.window(self.driver.current_window_handle)
