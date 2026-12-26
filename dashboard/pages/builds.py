@@ -7,8 +7,8 @@ from concurrent.futures import ThreadPoolExecutor
 from dnsight.services.component_service import ComponentService
 from dnsight.core.models import Product, SavedBuild, PriceHistory
 from dnsight.config.settings import GPU_TARGET_MULTIPLIER, TDP_PHASE_RATIO, INF_REPLACEMENT
-from dashboard.utils import get_last_price
 from sqlalchemy import func
+from dashboard.utils import safe_image
 
 
 def get_all_last_prices(db: Session, product_ids: list[int]) -> dict[int, float]:
@@ -330,17 +330,6 @@ def _filter_by_budget(components, max_price):
     )
 
 
-def _select_best(components, max_price, exclude_names=None):
-    exclude_names = exclude_names or set()
-    candidates = [
-        c for c in components
-        if c.get("price") and 0 < c["price"] <= max_price and c["name"] not in exclude_names
-    ]
-    if not candidates:
-        return None
-    return max(candidates, key=lambda x: x.get("benefit", 0) or 0)
-
-
 def _socket_match(cpu_socket, mb_socket):
     return bool(cpu_socket and mb_socket and cpu_socket == mb_socket)
 
@@ -618,8 +607,7 @@ def render_budget_tab(db: Session, cpu_data, gpu_data, mb_data, ram_data, case_d
                         benefit = comp.get("benefit", 0) or 0
                         img_col, txt_col = st.columns([1, 5])
                         with img_col:
-                            if comp.get("image_url"):
-                                st.image(comp["image_url"], width=60)
+                            safe_image(comp.get("image_url"), width=60, caption=comp.get("name", ""))
                         with txt_col:
                             st.write(
                                 f"• **{comp_type}:** {comp['name']} — {price:,.0f} ₽ "
@@ -661,16 +649,74 @@ def render_budget_tab(db: Session, cpu_data, gpu_data, mb_data, ram_data, case_d
 def render(db: Session):
     st.markdown("<h2><i class='fas fa-circle-check'></i> ПК-подбор</h2>", unsafe_allow_html=True)
 
-    # Загружаем данные параллельно
+    # Загружаем данные параллельно — каждый поток создаёт свою сессию (Session не потобезопасен)
+    from dnsight.core.database import SessionLocal
+
+    def _load_cpu():
+        d = SessionLocal()
+        try:
+            return get_cpu_data(d)
+        finally:
+            d.close()
+
+    def _load_gpu():
+        d = SessionLocal()
+        try:
+            return get_gpu_data(d)
+        finally:
+            d.close()
+
+    def _load_mb():
+        d = SessionLocal()
+        try:
+            return get_mb_data(d)
+        finally:
+            d.close()
+
+    def _load_ram():
+        d = SessionLocal()
+        try:
+            return get_ram_data(d)
+        finally:
+            d.close()
+
+    def _load_case():
+        d = SessionLocal()
+        try:
+            return get_case_data(d)
+        finally:
+            d.close()
+
+    def _load_cooler():
+        d = SessionLocal()
+        try:
+            return get_cooler_data(d)
+        finally:
+            d.close()
+
+    def _load_psu():
+        d = SessionLocal()
+        try:
+            return get_psu_data(d)
+        finally:
+            d.close()
+
+    def _load_storage():
+        d = SessionLocal()
+        try:
+            return get_storage_data(d)
+        finally:
+            d.close()
+
     with ThreadPoolExecutor() as executor:
-        future_cpu = executor.submit(get_cpu_data, db)
-        future_gpu = executor.submit(get_gpu_data, db)
-        future_mb = executor.submit(get_mb_data, db)
-        future_ram = executor.submit(get_ram_data, db)
-        future_case = executor.submit(get_case_data, db)
-        future_cooler = executor.submit(get_cooler_data, db)
-        future_psu = executor.submit(get_psu_data, db)
-        future_storage = executor.submit(get_storage_data, db)
+        future_cpu = executor.submit(_load_cpu)
+        future_gpu = executor.submit(_load_gpu)
+        future_mb = executor.submit(_load_mb)
+        future_ram = executor.submit(_load_ram)
+        future_case = executor.submit(_load_case)
+        future_cooler = executor.submit(_load_cooler)
+        future_psu = executor.submit(_load_psu)
+        future_storage = executor.submit(_load_storage)
         cpu_data = future_cpu.result()
         gpu_data = future_gpu.result()
         mb_data = future_mb.result()
@@ -737,8 +783,7 @@ def render_saved_builds_tab(db: Session):
             for comp_type, comp in components.items():
                 img_col, txt_col = st.columns([1, 5])
                 with img_col:
-                    if comp.get("image_url"):
-                        st.image(comp["image_url"], width=60)
+                    safe_image(comp.get("image_url"), width=60, caption=comp.get("name", ""))
                 with txt_col:
                     st.write(
                         f"• **{comp_type}:** {comp.get('name', '—')} — "
