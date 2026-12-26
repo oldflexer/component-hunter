@@ -120,6 +120,8 @@ def render(db: Session):  # db используется только для по
     .category-card:hover {
         border-color: rgba(255, 255, 255, 0.15);
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        border-left: 3px solid #00ff41;
+        padding-left: 9px;
     }
     .category-card h3 {
         margin-top: 0;
