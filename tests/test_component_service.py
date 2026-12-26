@@ -43,7 +43,10 @@ class TestComponentService:
         self.db.rollback()
         self.db.close()
         # Dispose engine to release all SQLite connections
-        self.db.engine.dispose()
+        try:
+            self.db.get_bind().dispose()
+        except Exception:
+            pass
 
     def _get_or_create_type(self, name):
         pt = self.db.query(ProductType).filter_by(name=name).first()
