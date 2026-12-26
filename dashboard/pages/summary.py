@@ -49,6 +49,7 @@ def get_current_and_prev_avg(component_type: str, days_ago: int = 7):
                 if sc:
                     scores_now.append(sc)
         avg_score_now = sum(scores_now) / len(scores_now) if scores_now else 0.0
+        median_score_now = statistics.median(scores_now) if scores_now else 0.0
 
         # средний скор days_ago назад
         scores_prev = []
@@ -61,6 +62,7 @@ def get_current_and_prev_avg(component_type: str, days_ago: int = 7):
                 if prev_score and prev_score.score:
                     scores_prev.append(prev_score.score)
         avg_score_prev = sum(scores_prev) / len(scores_prev) if scores_prev else avg_score_now
+        median_score_prev = statistics.median(scores_prev) if scores_prev else median_score_now
 
         # средний benefit сегодня
         benefit_now = []
@@ -69,6 +71,7 @@ def get_current_and_prev_avg(component_type: str, days_ago: int = 7):
             if bh and bh.benefit:
                 benefit_now.append(bh.benefit)
         avg_benefit_now = sum(benefit_now) / len(benefit_now) if benefit_now else 0.0
+        median_benefit_now = statistics.median(benefit_now) if benefit_now else 0.0
 
         # средний benefit days_ago назад
         benefit_prev = []
@@ -80,6 +83,7 @@ def get_current_and_prev_avg(component_type: str, days_ago: int = 7):
             if bh and bh.benefit:
                 benefit_prev.append(bh.benefit)
         avg_benefit_prev = sum(benefit_prev) / len(benefit_prev) if benefit_prev else avg_benefit_now
+        median_benefit_prev = statistics.median(benefit_prev) if benefit_prev else median_benefit_now
 
         return {
             "price_now": avg_price_now,
@@ -88,8 +92,12 @@ def get_current_and_prev_avg(component_type: str, days_ago: int = 7):
             "median_price_prev": median_price_prev,
             "score_now": avg_score_now,
             "score_prev": avg_score_prev,
+            "median_score_now": median_score_now,
+            "median_score_prev": median_score_prev,
             "benefit_now": avg_benefit_now,
             "benefit_prev": avg_benefit_prev,
+            "median_benefit_now": median_benefit_now,
+            "median_benefit_prev": median_benefit_prev,
             "product_count": len(products),
         }
     finally:
@@ -97,6 +105,29 @@ def get_current_and_prev_avg(component_type: str, days_ago: int = 7):
 
 
 def render(db: Session):  # db используется только для получения типов, но можно не использовать
+    # CSS для карточек категорий
+    st.markdown("""
+    <style>
+    .category-card {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
+        padding: 12px;
+        margin-bottom: 12px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        transition: all 0.2s ease;
+    }
+    .category-card:hover {
+        border-color: rgba(255, 255, 255, 0.15);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+    .category-card h3 {
+        margin-top: 0;
+        margin-bottom: 8px;
+    }
+    </style>
+    """, unsafe_allow_html=True)
+
     st.markdown("<h2><i class='fas fa-chart-simple'></i> Общая сводка</h2>", unsafe_allow_html=True)
 
     # Получаем все типы продуктов
@@ -135,19 +166,135 @@ def render(db: Session):  # db используется только для по
     "Case": '<i class="fas fa-desktop"></i>',
     }
 
-    cols = st.columns(len(component_types))
-    for idx, ct in enumerate(component_types):
-        with cols[idx]:
-            st.markdown(f"<h3>{emojis.get(ct, '')} {ct}</h3>", unsafe_allow_html=True)
+    # Пользовательский порядок категорий для отображения
+    CATEGORY_ORDER = ["CPU", "GPU", "Motherboard", "RAM", "Storage", "PSU", "Case", "Cooler"]
+
+    # Сортируем категории по пользовательскому порядку
+    order_map = {name: i for i, name in enumerate(CATEGORY_ORDER)}
+    component_types.sort(key=lambda x: order_map.get(x, 999))
+
+    # Разбиваем категории на 2 ряда
+    mid = (len(component_types) + 1) // 2
+    row1 = component_types[:mid]
+    row2 = component_types[mid:]
+
+    # Первый ряд — карточки как единые HTML-блоки
+    cols1 = st.columns(len(row1))
+    for idx, ct in enumerate(row1):
+        with cols1[idx]:
             stats_data = stats[ct]
             if stats_data:
-                st.metric("Медианная цена (₽)", f"{stats_data['median_price_now']:.0f}",
-                          delta=f"{stats_data['median_price_now'] - stats_data['median_price_prev']:.0f}",
-                          delta_color="inverse")
-                st.metric("Средний балл", f"{stats_data['score_now']:.0f}",
-                          delta=f"{stats_data['score_now'] - stats_data['score_prev']:.0f}")
-                st.metric("Средний Benefit", f"{stats_data['benefit_now']:.4f}",
-                          delta=f"{stats_data['benefit_now'] - stats_data['benefit_prev']:.4f}")
-                st.metric("Товаров (шт.)", stats_data['product_count'])
+                price_now = stats_data.get("median_price_now", 0)
+                price_prev = stats_data.get("median_price_prev", 0)
+                score_now = stats_data.get("median_score_now", 0)
+                score_prev = stats_data.get("median_score_prev", 0)
+                benefit_now = stats_data.get("median_benefit_now", 0)
+                benefit_prev = stats_data.get("median_benefit_prev", 0)
+                count = stats_data.get("product_count", 0)
+                price_delta = price_now - price_prev
+                score_delta = score_now - score_prev
+                benefit_delta = benefit_now - benefit_prev
+                price_color = "#00cc88" if price_delta >= 0 else "#ff4444"
+                score_color = "#00cc88" if score_delta >= 0 else "#ff4444"
+                benefit_color = "#00cc88" if benefit_delta >= 0 else "#ff4444"
+                card_html = f"""
+                <div class="category-card">
+                    <h3>{emojis.get(ct, "")} {ct}</h3>
+                    <div style="display: flex; flex-direction: column; gap: 6px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span style="font-size: 0.85rem; opacity: 0.7;">Медианная цена (₽)</span>
+                            <span style="font-size: 1.5rem; font-weight: bold;">{round(price_now):.0f}</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; color: {price_color};">
+                            <span>Δ {round(price_delta):+.0f}</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span style="font-size: 0.85rem; opacity: 0.7;">Медианный балл</span>
+                            <span style="font-size: 1.5rem; font-weight: bold;">{round(score_now):.0f}</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; color: {score_color};">
+                            <span>Δ {round(score_delta):+.0f}</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span style="font-size: 0.85rem; opacity: 0.7;">Медианный Benefit</span>
+                            <span style="font-size: 1.5rem; font-weight: bold;">{benefit_now:.4f}</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; color: {benefit_color};">
+                            <span>Δ {benefit_delta:+.4f}</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.1);">
+                            <span style="font-size: 0.85rem; opacity: 0.7;">Товаров (шт.)</span>
+                            <span style="font-size: 1.5rem; font-weight: bold;">{count}</span>
+                        </div>
+                    </div>
+                </div>
+                """
             else:
-                st.info(f"Нет данных по {ct}")
+                card_html = f"""
+                <div class="category-card">
+                    <h3>{emojis.get(ct, "")} {ct}</h3>
+                    <p style="opacity: 0.7;">Нет данных</p>
+                </div>
+                """
+            st.markdown(card_html, unsafe_allow_html=True)
+
+    # Второй ряд — карточки как единые HTML-блоки
+    if row2:
+        cols2 = st.columns(len(row2))
+        for idx, ct in enumerate(row2):
+            with cols2[idx]:
+                stats_data = stats[ct]
+                if stats_data:
+                    price_now = stats_data.get("median_price_now", 0)
+                    price_prev = stats_data.get("median_price_prev", 0)
+                    score_now = stats_data.get("median_score_now", 0)
+                    score_prev = stats_data.get("median_score_prev", 0)
+                    benefit_now = stats_data.get("median_benefit_now", 0)
+                    benefit_prev = stats_data.get("median_benefit_prev", 0)
+                    count = stats_data.get("product_count", 0)
+                    price_delta = price_now - price_prev
+                    score_delta = score_now - score_prev
+                    benefit_delta = benefit_now - benefit_prev
+                    price_color = "#00cc88" if price_delta >= 0 else "#ff4444"
+                    score_color = "#00cc88" if score_delta >= 0 else "#ff4444"
+                    benefit_color = "#00cc88" if benefit_delta >= 0 else "#ff4444"
+                    card_html = f"""
+                    <div class="category-card">
+                        <h3>{emojis.get(ct, "")} {ct}</h3>
+                        <div style="display: flex; flex-direction: column; gap: 6px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <span style="font-size: 0.85rem; opacity: 0.7;">Медианная цена (₽)</span>
+                                <span style="font-size: 1.5rem; font-weight: bold;">{round(price_now):.0f}</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; color: {price_color};">
+                                <span>Δ {round(price_delta):+.0f}</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <span style="font-size: 0.85rem; opacity: 0.7;">Медианный балл</span>
+                                <span style="font-size: 1.5rem; font-weight: bold;">{round(score_now):.0f}</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; color: {score_color};">
+                                <span>Δ {round(score_delta):+.0f}</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <span style="font-size: 0.85rem; opacity: 0.7;">Медианный Benefit</span>
+                                <span style="font-size: 1.5rem; font-weight: bold;">{benefit_now:.4f}</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; color: {benefit_color};">
+                                <span>Δ {benefit_delta:+.4f}</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.1);">
+                                <span style="font-size: 0.85rem; opacity: 0.7;">Товаров (шт.)</span>
+                                <span style="font-size: 1.5rem; font-weight: bold;">{count}</span>
+                            </div>
+                        </div>
+                    </div>
+                    """
+                else:
+                    card_html = f"""
+                    <div class="category-card">
+                        <h3>{emojis.get(ct, "")} {ct}</h3>
+                        <p style="opacity: 0.7;">Нет данных</p>
+                    </div>
+                    """
+                st.markdown(card_html, unsafe_allow_html=True)
