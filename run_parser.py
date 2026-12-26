@@ -5,7 +5,7 @@ import os
 from dnsight.core.database import init_db, get_db, get_setting_json
 from dnsight.parsers.dns import DNSParser
 from dnsight.workers.saver import save_product_and_attributes
-from dnsight.config.settings import DNS_CATEGORIES, CATEGORY_MAPPING as CATEGORY_TO_TYPE
+from dnsight.config.settings import DNS_CATEGORIES, CATEGORY_MAPPING as CATEGORY_TO_TYPE, ITEM_SLEEP_DELAY
 from dnsight.core.logging import setup_logging
 
 # Импорт функций бэкапа
@@ -33,7 +33,7 @@ def parse_and_save_category(parser, db, category_key: str, max_pages: int = 1, m
             price=prod['price'],
             specs=specs
         )
-        time.sleep(0.5)
+        time.sleep(ITEM_SLEEP_DELAY)
     logger.info(f"Категория {category_key} завершена.\n")
 
 def main():

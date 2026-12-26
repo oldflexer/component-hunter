@@ -1,4 +1,3 @@
-from sqlalchemy.orm import Session
 from ..core.database import get_db
 from ..core.models import ProductType, Product, Model, ModelScore, AttributeValue
 from ..core.logging import get_logger
@@ -8,12 +7,9 @@ from ..workers.saver import (
     calculate_case_score, calculate_cooler_score
 )
 from ..calculators.benefit import update_benefit_for_product
-from ..config.attributes import ATTR_MODEL, ATTR_CPU_TDP, ATTR_GPU_CHIP
-from dnsight.config.settings import PSU_POWER_DEFAULT_TARGET
-from datetime import datetime, timezone
+from ..config.settings import PSU_POWER_DEFAULT_TARGET
+from datetime import datetime, timezone, timedelta
 import time
-from datetime import timedelta
-import os
 
 logger = get_logger("recalc", "logs/recalc.log", mode='a')
 

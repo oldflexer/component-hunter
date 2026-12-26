@@ -3,10 +3,8 @@
 """
 
 import time
-import pandas as pd
 from datetime import datetime, timezone
 from sqlalchemy.orm import Session
-import os
 
 from ..core.database import get_db, get_setting_json
 from ..core.models import ProductType, Model, ModelScore, Product, Attribute, AttributeValue
@@ -14,7 +12,7 @@ from ..core.logging import get_logger
 from ..parsers.passmark import PassMarkParser
 from ..calculators.benefit import update_benefit_for_product
 from ..config.attributes import ATTR_GPU_CHIP
-from dnsight.config.settings import PASSMARK_REQUEST_DELAY
+from ..config.settings import PASSMARK_REQUEST_DELAY
 
 logger = get_logger("passmark_updater", "logs/passmark_updater.log", mode='a')
 
