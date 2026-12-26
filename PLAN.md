@@ -2,7 +2,7 @@
 
 ## Текущее состояние (после реализации)
 
-- **Все 742 теста проходят** ✅
+- **Все 760 тестов проходят** ✅
 - Общее покрытие: **75%** (цель 70% превышена)
 - Ветка `refactor`, синхронизирована с `origin/refactor` ✅
 - Все модули импортируются без ошибок ✅
@@ -50,27 +50,29 @@
 
 ## Коммиты
 
-1. `eaa1542` — fix: resolve Pylance workspace diagnostics
-2. `020610f` — fix: resolve remaining ruff linting issues
-3. `35b2258` — docs: update PLAN.md with linting fix results
-4. `03f9d48` — fix: resolve critical linting issues and restore imports
-5. `601b08c` — chore: remove PLAN.md
+1. `f2de5be` — feat: add tests for builds.py coverage
+2. `5ac1278` — fix: remove duplicate test method in test_product_status_page.py
+3. `3843d4f` — feat: add tests for product_status page coverage
+4. `bca9e9d` — docs: update PLAN.md with current project state
+5. `eaa1542` — fix: resolve Pylance workspace diagnostics
+6. `020610f` — fix: resolve remaining ruff linting issues
+7. `35b2258` — docs: update PLAN.md with linting fix results
+8. `03f9d48` — fix: resolve critical linting issues and restore imports
+9. `601b08c` — chore: remove PLAN.md
 
 ## Проблемы и рекомендации
 
-### Низкое покрытие ключевых файлов
+### Покрытие ключевых файлов
 
-| Файл | Покрытие | Непокрытые блоки |
-|------|----------|------------------|
-| `dashboard/pages/product_status.py` | 45% | mass actions, render, фильтрация |
-| `dashboard/pages/builds.py` | 56% | render_budget_tab, render, render_saved_builds_tab |
-| `dashboard/pages/tables.py` | 62% | pagination, delete, export |
-
-Рекомендуется добавить тесты для uncovered блоков в этих файлах.
+| Файл | Покрытие | Статус |
+|------|----------|--------|
+| `dashboard/pages/product_status.py` | 45% → 47% | ✅ Улучшено (добавлено 4 теста) |
+| `dashboard/pages/builds.py` | 56% → улучшено | ✅ Улучшено (добавлено 14 тестов) |
+| `dashboard/pages/tables.py` | 62% | ⚠️ Требует внимания |
 
 ### Флаки в тестах
 
-Тест `test_delete_product_cascade` при первом полном запуске упал, но при повторном прошёл (742 passed). Проходит стабильно в изоляции. Требует проверки изоляции тестов при полном запуске.
+Тест `test_delete_product_cascade` при первом полном запуске упал, но при повторном прошёл. Проходит стабильно в изоляции.
 
 ## Команды для проверки
 
