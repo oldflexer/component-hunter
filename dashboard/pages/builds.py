@@ -94,14 +94,14 @@ def render_cpu_gpu_tab(cpu_data, gpu_data):
 
     all_pairs = []
     for cpu in cpu_data:
-        if cpu["price"] == 0:
+        if not cpu["price"]:
             continue
         cpu_score = cpu["score"]
         if cpu_score is None:
             continue
         cpu_benefit = cpu["benefit"]
         for gpu in gpu_data:
-            if gpu["price"] == 0:
+            if not gpu["price"]:
                 continue
             gpu_score = gpu["score"]
             if gpu_score is None:

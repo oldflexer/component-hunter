@@ -34,11 +34,11 @@ class DNSParser:
         options.add_argument('--no-sandbox')
         options.add_argument('--disable-dev-shm-usage')
         
-        self.driver = uc.Chrome(version_main=149, options=options)
+        self.driver = uc.Chrome(options=options)
         self.driver.set_page_load_timeout(REQUEST_TIMEOUT)
         time.sleep(random.uniform(5, 10))
         self.driver.switch_to.window(self.driver.current_window_handle)
-        self.logger.info(f"undetected ChromeDriver инициализирован (версия 149, eager strategy, headless={self.headless})")
+        self.logger.info(f"undetected ChromeDriver инициализирован (eager strategy, headless={self.headless})")
         
         return self.driver
 
