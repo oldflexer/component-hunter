@@ -25,6 +25,8 @@ from dnsight.config.attributes import (
     ATTR_RAM_CAS,
     ATTR_RAM_HEATSINK,
     ATTR_RAM_CHANNELS,
+    ATTR_RAM_MEMORY_TYPE,
+    ATTR_RAM_FORM_FACTOR,
 )
 
 
@@ -41,7 +43,7 @@ class RAMComponent(BaseComponent):
         name: Название продукта
     """
 
-    def __init__(self, db: Session, model_id: int, name: str):
+    def __init__(self, db: Session, model_id: int, name: str, product=None, attrs=None):
         """
         Инициализация компонента памяти.
 
@@ -49,10 +51,18 @@ class RAMComponent(BaseComponent):
             db: Сессия базы данных
             model_id: ID модели в таблице Model
             name: Название продукта
+            product: Опциональный объект Product (для оптимизации)
+            attrs: Опциональный словарь атрибутов (для оптимизации)
         """
         super().__init__(db, model_id, name)
-        self._product = db.query(Product).filter_by(model_id=model_id).first()
-        self._attrs = self._load_attrs()
+        if product is not None:
+            self._product = product
+        else:
+            self._product = db.query(Product).filter_by(model_id=model_id).first()
+        if attrs is not None:
+            self._attrs = attrs
+        else:
+            self._attrs = self._load_attrs()
 
     def _load_attrs(self) -> dict:
         """Загружает атрибуты продукта из БД."""
@@ -178,3 +188,42 @@ class RAMComponent(BaseComponent):
             return 0
         match = re.search(r'(\d+)', raw)
         return int(match.group(1)) if match else 0
+
+    def get_memory_type(self) -> str:
+        """Возвращает тип памяти (DDR4, DDR5, DDR3 и т.д.)."""
+        # First try to get from attribute
+        mem_type = self._attrs.get(ATTR_RAM_MEMORY_TYPE, "").strip()
+        if mem_type:
+            return mem_type
+        # Fallback: extract from product name
+        if self._product and self._product.name:
+            name_upper = self._product.name.upper()
+            # Check for DDR5 first (before DDR4/DDR3)
+            if "DDR5" in name_upper:
+                return "DDR5"
+            if "DDR4" in name_upper:
+                return "DDR4"
+            if "DDR3L" in name_upper:
+                return "DDR3L"
+            if "DDR3" in name_upper:
+                return "DDR3"
+            if "DDR2" in name_upper:
+                return "DDR2"
+        return ""
+
+    def get_form_factor(self) -> str:
+        """Возвращает форм-фактор памяти (DIMM, SODIMM, UDIMM и т.д.)."""
+        # First try to get from attribute
+        ff = self._attrs.get(ATTR_RAM_FORM_FACTOR, "").strip()
+        if ff:
+            return ff
+        # Fallback: extract from product name
+        if self._product and self._product.name:
+            name_upper = self._product.name.upper()
+            if "SODIMM" in name_upper:
+                return "SODIMM"
+            if "UDIMM" in name_upper:
+                return "UDIMM"
+            if "DIMM" in name_upper:
+                return "DIMM"
+        return ""

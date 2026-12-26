@@ -16,7 +16,7 @@ from dnsight.workers.saver import save_product_and_attributes
 from dnsight.workers.update_passmark import update_passmark_scores
 from dnsight.workers.recalc import recalculate_scores
 from dnsight.config.settings import DNS_CATEGORIES, PASSMARK_CATEGORY_TO_TYPE, CATEGORY_MAPPING as CATEGORY_TO_TYPE
-from dashboard.pages import summary, tables, diagnostics, forms, graphs, analytics, queries, selection, heatmaps, builds, settings
+from dashboard.pages import summary, tables, diagnostics, forms, graphs, analytics, queries, selection, heatmaps, builds, build_assistant, settings
 
 # Импорт функций бэкапа
 from scripts.backup_db import create_backup, safe_create_backup
@@ -317,7 +317,7 @@ with st.sidebar:
 
     # Список страниц
     pages = ["Сводка", "Таблицы", "Диагностика", "Формы", "Графики",
-             "Аналитика", "Запросы", "Подбор компонентов", "Тепловые карты", "ПК-подбор", "Настройки"]
+             "Аналитика", "Запросы", "Подбор компонентов", "Тепловые карты", "ПК-подбор", "Ассистент сборки", "Настройки"]
 
     # Radio с синхронизацией с session_state
     selected = st.radio(
@@ -354,6 +354,8 @@ elif selected_page == "Тепловые карты":
     heatmaps.render(db)
 elif selected_page == "ПК-подбор":
     builds.render(db)
+elif selected_page == "Ассистент сборки":
+    build_assistant.render(db)
 elif selected_page == "Настройки":
     settings.render(db)
 

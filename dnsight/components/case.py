@@ -20,6 +20,7 @@ from dnsight.config.attributes import (
     ATTR_CASE_GPU_LENGTH,
     ATTR_CASE_CPU_COOLER_HEIGHT,
     ATTR_CASE_FANS,
+    ATTR_CASE_SUPPORTED_FF,
 )
 
 
@@ -37,7 +38,7 @@ class CaseComponent(BaseComponent):
         name: Название продукта
     """
     
-    def __init__(self, db: Session, product_id: int, name: str, model_id: Optional[int] = None):
+    def __init__(self, db: Session, product_id: int, name: str, model_id: Optional[int] = None, product=None, attrs=None):
         """
         Инициализация компонента корпуса.
         
@@ -46,11 +47,19 @@ class CaseComponent(BaseComponent):
             product_id: ID продукта в таблице Product
             name: Название продукта
             model_id: ID модели (опционально)
+            product: Опциональный объект Product (для оптимизации)
+            attrs: Опциональный словарь атрибутов (для оптимизации)
         """
         super().__init__(db, model_id, name)
         self.product_id = product_id
-        self._product = db.query(Product).filter_by(id=product_id).first()
-        self._attrs = self._load_attrs()
+        if product is not None:
+            self._product = product
+        else:
+            self._product = db.query(Product).filter_by(id=product_id).first()
+        if attrs is not None:
+            self._attrs = attrs
+        else:
+            self._attrs = self._load_attrs()
 
     def _load_attrs(self) -> dict:
         """Загружает атрибуты продукта из БД."""
@@ -141,3 +150,10 @@ class CaseComponent(BaseComponent):
             return 0
         match = re.search(r'\d+', raw)
         return int(match.group()) if match else 0
+
+    def get_supported_form_factors(self) -> list[str]:
+        """Возвращает список поддерживаемых форм-факторов плат."""
+        raw = self._attrs.get(ATTR_CASE_SUPPORTED_FF, "")
+        if not raw:
+            return []
+        return [s.strip().lower() for s in raw.split(",") if s.strip()]

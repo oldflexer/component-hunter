@@ -18,6 +18,8 @@ from dnsight.config.attributes import (
     ATTR_COOLER_TDP,
     ATTR_COOLER_TYPE,
     ATTR_COOLER_NOISE,
+    ATTR_COOLER_SOCKET,
+    ATTR_COOLER_HEIGHT,
 )
 
 
@@ -35,7 +37,7 @@ class CoolerComponent(BaseComponent):
         name: Название продукта
     """
     
-    def __init__(self, db: Session, product_id: int, name: str, model_id: Optional[int] = None):
+    def __init__(self, db: Session, product_id: int, name: str, model_id: Optional[int] = None, product=None, attrs=None):
         """
         Инициализация компонента кулера.
         
@@ -44,11 +46,19 @@ class CoolerComponent(BaseComponent):
             product_id: ID продукта в таблице Product
             name: Название продукта
             model_id: ID модели (опционально)
+            product: Опциональный объект Product (для оптимизации)
+            attrs: Опциональный словарь атрибутов (для оптимизации)
         """
         super().__init__(db, model_id, name)
         self.product_id = product_id
-        self._product = db.query(Product).filter_by(id=product_id).first()
-        self._attrs = self._load_attrs()
+        if product is not None:
+            self._product = product
+        else:
+            self._product = db.query(Product).filter_by(id=product_id).first()
+        if attrs is not None:
+            self._attrs = attrs
+        else:
+            self._attrs = self._load_attrs()
 
     def _load_attrs(self) -> dict:
         """Загружает атрибуты продукта из БД."""
@@ -122,6 +132,21 @@ class CoolerComponent(BaseComponent):
             Уровень шума в дБА или 0 если не указан
         """
         raw = self._attrs.get(ATTR_COOLER_NOISE, "")
+        if not raw:
+            return 0
+        match = re.search(r'\d+', raw)
+        return int(match.group()) if match else 0
+
+    def get_sockets(self) -> list[str]:
+        """Возвращает список поддерживаемых сокетов."""
+        raw = self._attrs.get(ATTR_COOLER_SOCKET, "")
+        if not raw:
+            return []
+        return [s.strip() for s in raw.split(",") if s.strip()]
+
+    def get_height(self) -> int:
+        """Возвращает высоту кулера в мм."""
+        raw = self._attrs.get(ATTR_COOLER_HEIGHT, "")
         if not raw:
             return 0
         match = re.search(r'\d+', raw)
