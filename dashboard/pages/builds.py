@@ -683,7 +683,7 @@ def render_saved_builds_tab(db: Session):
                 ):
                     components = get_build_components_from_saved(build)
                     st.session_state["build_from_budget"] = components
-                    st.switch_page("pages/build_assistant.py")
+                    st.switch_page("dashboard/pages/build_assistant.py")
                 if st.button(
                     "Удалить",
                     key=f"delete_saved_{build.id}",
