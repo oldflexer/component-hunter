@@ -47,7 +47,7 @@ def main():
     
     safe_create_backup(text_callback=log_callback)
 
-    parser = DNSParser(headless=True)
+    parser = DNSParser(headless=False)
     try:
         # Загружаем выбранные категории из БД
         selected_categories = get_setting_json("dns_selected_categories", 
