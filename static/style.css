@@ -329,50 +329,85 @@ html, body, [class*="st"] {
     box-shadow: none !important;
 }
 
-/* Кнопки управления — квадратные, в одну строку, скругленные, с зелеными акцентами */
+/* Кнопки управления — как кнопки разделов: прозрачные, без скруглений, с зелеными акцентами */
 .stSidebar .stButton > button[key^="mgmt_"] {
     width: 100% !important;
-    aspect-ratio: 1 / 1 !important;
-    padding: 8px 4px !important;
+    padding: 4px 8px !important;
     margin: 0 !important;
-    background-color: #1a1a1a !important;
-    background: #1a1a1a !important;
-    border: 1px solid #2a2a2a !important;
-    border-radius: 6px !important;
-    color: #e0e0e0 !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    color: #888888 !important;
     cursor: pointer !important;
     transition: all 0.2s ease !important;
     text-align: center !important;
-    font-size: 0.85rem !important;
+    font-size: 0.8rem !important;
     font-weight: 600 !important;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
     position: relative !important;
     overflow: hidden !important;
-    white-space: nowrap !important;
+    justify-content: center !important;
+    gap: 4px !important;
+    height: auto !important;
+    min-height: 24px !important;
     box-shadow: none !important;
     outline: none !important;
     display: flex !important;
     align-items: center !important;
-    justify-content: center !important;
 }
 
-.stSidebar .stButton > button[key^="mgmt_"]:hover {
-    background-color: #222222 !important;
-    border-color: #00d94d !important;
-    color: #00d94d !important;
+/* Градиентный индикатор выбора слева (скрыт по умолчанию) */
+.stSidebar .stButton > button[key^="mgmt_"]::before {
+    content: '' !important;
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    width: 0 !important;
+    background: linear-gradient(90deg, #00d94d 0%, #00a83e 100%) !important;
+    transition: width 0.2s ease !important;
+    z-index: 1 !important;
 }
 
-/* Активная кнопка управления горит зеленым */
+/* Текст внутри кнопки управления */
+.stSidebar .stButton > button[key^="mgmt_"] span {
+    position: relative !important;
+    z-index: 2 !important;
+    margin-left: 0 !important;
+    transition: margin-left 0.2s ease, color 0.2s ease !important;
+}
+
+/* Состояние наведения — подсветка как у кнопок разделов */
+.stSidebar .stButton > button[key^="mgmt_"]:hover:not([kind="primary"]) {
+    background-color: #1a1a1a !important;
+    background: #1a1a1a !important;
+    color: #e0e0e0 !important;
+}
+
+.stSidebar .stButton > button[key^="mgmt_"]:hover:not([kind="primary"]) span {
+    color: #e0e0e0 !important;
+}
+
+/* Активная кнопка управления горит зеленым — как у разделов */
 .stSidebar .stButton > button[key^="mgmt_"][kind="primary"] {
     background-color: #00d94d !important;
     background: #00d94d !important;
     color: #0a0a0a !important;
-    border: 1px solid #00d94d !important;
-    border-radius: 6px !important;
+    border: none !important;
+    border-left: 6px solid #00d94d !important;
+    padding-left: 10px !important;
 }
 
 .stSidebar .stButton > button[key^="mgmt_"][kind="primary"] span {
     color: #0a0a0a !important;
+    margin-left: 10px !important;
+}
+
+/* Убрать фокус-контур */
+.stSidebar .stButton > button[key^="mgmt_"]:focus {
+    outline: none !important;
+    box-shadow: none !important;
 }
 
 /* Уменьшить gap между колонками управления */
