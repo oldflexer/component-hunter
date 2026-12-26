@@ -1,6 +1,7 @@
 # component_service.py
 from datetime import datetime, timedelta
 
+from sqlalchemy import and_, func
 from sqlalchemy.orm import Session
 
 from dashboard.utils import (
@@ -21,6 +22,7 @@ from dnsight.core.models import (
     AttributeValue,
     Model,
     ModelScore,
+    PriceHistory,
     Product,
     ProductType,
 )
@@ -78,7 +80,10 @@ class ComponentService:
         return self.db.query(Product).filter_by(type_id=type_id).all()
 
     def _get_latest_scores_for_models(self, model_ids: list[int]) -> dict[int, float]:
-        """Получить последний скор для каждой модели одним запросом.
+        """Получить последний скор для каждой модели одним SQL-запросом.
+
+        Использует подзапрос с MAX(updated_at) вместо загрузки всех
+        записей и фильтрации в Python.
 
         Args:
             model_ids: Список ID моделей.
@@ -88,19 +93,29 @@ class ComponentService:
         """
         if not model_ids:
             return {}
-        scores_query = (
-            self.db.query(ModelScore).filter(ModelScore.model_id.in_(model_ids)).all()
+        # Подзапрос: для каждой модели находим максимальную updated_at
+        latest_subq = (
+            self.db.query(
+                ModelScore.model_id,
+                func.max(ModelScore.updated_at).label("max_updated"),
+            )
+            .filter(ModelScore.model_id.in_(model_ids))
+            .group_by(ModelScore.model_id)
+            .subquery()
         )
-        scores_by_model = {}
-        for ms in scores_query:
-            if ms.model_id not in scores_by_model:
-                scores_by_model[ms.model_id] = ms
-            else:
-                existing = scores_by_model[ms.model_id]
-                if ms.updated_at > existing.updated_at:
-                    scores_by_model[ms.model_id] = ms
-        # Возвращаем только значения скоров
-        return {mid: ms.score for mid, ms in scores_by_model.items()}
+        # Основной запрос: выбираем скоры, соответствующие latest_subq
+        scores_query = (
+            self.db.query(ModelScore)
+            .join(
+                latest_subq,
+                and_(
+                    ModelScore.model_id == latest_subq.c.model_id,
+                    ModelScore.updated_at == latest_subq.c.max_updated,
+                ),
+            )
+            .all()
+        )
+        return {ms.model_id: ms.score for ms in scores_query}
 
     def _get_attributes_for_products(
         self, product_ids: list[int]
@@ -458,8 +473,6 @@ class ComponentService:
         Returns:
             True, если есть недавняя цена, иначе False.
         """
-        from dnsight.core.models import PriceHistory
-
         cutoff_date = datetime.now() - timedelta(days=COMPONENT_PRICE_MAX_AGE_DAYS)
         latest_price = (
             self.db.query(PriceHistory)
@@ -472,6 +485,31 @@ class ComponentService:
         )
 
         return latest_price is not None
+
+    def _has_recent_prices(self, product_ids: list[int]) -> set[int]:
+        """Получить множествe ID продуктов, у которых есть недавняя цена.
+
+        Выполняет один SQL-запрос вместо N отдельных запросов.
+
+        Args:
+            product_ids: Список ID продуктов.
+
+        Returns:
+            Множество ID продуктов с недавней ценой.
+        """
+        if not product_ids:
+            return set()
+        cutoff_date = datetime.now() - timedelta(days=COMPONENT_PRICE_MAX_AGE_DAYS)
+        recent = (
+            self.db.query(PriceHistory.product_id)
+            .filter(
+                PriceHistory.product_id.in_(product_ids),
+                PriceHistory.timestamp >= cutoff_date,
+            )
+            .distinct()
+            .all()
+        )
+        return {pid for (pid,) in recent}
 
     def get_product_by_id(self, product_id: int):
         """Получить продукт по ID.
@@ -533,21 +571,11 @@ class ComponentService:
                         attrs_by_product[av.product_id] = {}
                     attrs_by_product[av.product_id][av.attribute.name] = av.raw_value
 
-            # Получить все скоры для моделей одним запросом
-            from dnsight.core.models import ModelScore
+            # Получить все скоры для моделей одним запросом (используем оптимизированный метод)
+            scores_by_model = self._get_latest_scores_for_models(model_ids)
 
-            scores_query = (
-                self.db.query(ModelScore)
-                .filter(ModelScore.model_id.in_(model_ids))
-                .all()
-            )
-            scores_by_model = {}
-            for ms in scores_query:
-                if (
-                    ms.model_id not in scores_by_model
-                    or ms.updated_at > scores_by_model[ms.model_id].updated_at
-                ):
-                    scores_by_model[ms.model_id] = ms
+            # Получить продукты с недавней ценой одним запросом
+            recent_product_ids = self._has_recent_prices(product_ids)
 
             # Создать компоненты с предзагруженными атрибутами
             result = []
@@ -560,8 +588,8 @@ class ComponentService:
                 if not score_obj:
                     continue
 
-                # Проверить, есть ли у продукта недавняя цена
-                if not self._has_recent_price(product.id):
+                # Проверить, есть ли у продукта недавняя цена (из пакетного результата)
+                if product.id not in recent_product_ids:
                     continue
 
                 # Проверить, что продукт активен
@@ -630,10 +658,13 @@ class ComponentService:
                 model_objs = self.db.query(Model).filter(Model.id.in_(model_ids)).all()
                 models = {m.id: m for m in model_objs}
 
+            # Получить продукты с недавней ценой одним запросом
+            recent_product_ids = self._has_recent_prices(product_ids)
+
             result = []
             for product in products:
-                # Проверить, есть ли у продукта недавняя цена
-                if not self._has_recent_price(product.id):
+                # Проверить, есть ли у продукта недавняя цена (из пакетного результата)
+                if product.id not in recent_product_ids:
                     continue
 
                 # Проверить, что продукт активен
