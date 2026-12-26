@@ -336,7 +336,7 @@ class ComponentService:
         
         # Для типов с product_id (атрибуты в AttributeValue)
         elif type_name in [ComponentType.MOTHERBOARD, ComponentType.CASE, ComponentType.COOLER]:
-            attrs = {av.attribute.name: av.raw_value for av in self.db.query(AttributeValue).filter_by(product_id=product.id).all()}
+            attrs = {av.attribute.name: av.raw_value for av in self.db.query(AttributeValue).filter_by(product_id=product.id).all() if av.attribute is not None}
             name = None
             if product.model_id:
                 model = self.db.query(Model).filter_by(id=product.model_id).first()
