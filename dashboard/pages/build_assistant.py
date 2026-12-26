@@ -316,6 +316,49 @@ def render_violations(assistant):
                 if v.suggestion:
                     st.caption('💡 ' + v.suggestion)
 
+                # B.2.7: Автозамена несовместимого компонента
+                # Определяем какой тип компонента нужно заменить
+                component_type_to_replace = None
+                if 'CPU' in v.component_a:
+                    component_type_to_replace = BuildStep.CPU
+                elif 'GPU' in v.component_a:
+                    component_type_to_replace = BuildStep.GPU
+                elif 'MB' in v.component_a or 'Motherboard' in v.component_a:
+                    component_type_to_replace = BuildStep.MOTHERBOARD
+                elif 'RAM' in v.component_a:
+                    component_type_to_replace = BuildStep.RAM
+                elif 'Case' in v.component_a:
+                    component_type_to_replace = BuildStep.CASE
+                elif 'Cooler' in v.component_a:
+                    component_type_to_replace = BuildStep.COOLER
+                elif 'PSU' in v.component_a:
+                    component_type_to_replace = BuildStep.PSU
+                elif 'Storage' in v.component_a:
+                    component_type_to_replace = BuildStep.STORAGE
+
+                if component_type_to_replace:
+                    # Находим лучший совместимый аналог
+                    options = assistant.get_available_options(component_type_to_replace.value)
+                    selected_components = list(state.selected_components.values())
+                    compatible = []
+                    for opt in options:
+                        comp_v = assistant.compatibility_service.check_against_build(opt, selected_components)
+                        crit = [x for x in comp_v if x.severity.value == 'critical']
+                        if not crit:
+                            compatible.append(opt)
+
+                    if compatible:
+                        # Берем лучший по benefit
+                        best = max(compatible, key=lambda c: c.get_benefit() if c.get_benefit() else 0)
+                        if st.button('🔄 Заменить на совместимый: ' + best.name, key='replace_' + v.rule_id + '_' + str(hash(v.message)), use_container_width=True):
+                            # Удаляем текущий компонент этого типа
+                            current = state.get_selected(component_type_to_replace.value)
+                            if current:
+                                assistant.deselect_component(component_type_to_replace.value)
+                            # Выбираем новый
+                            assistant.select_component(component_type_to_replace.value, best.id)
+                            st.rerun()
+
     if warnings:
         st.markdown('**Предупреждения:**')
         for v in warnings:
