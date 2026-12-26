@@ -238,14 +238,14 @@ html, body, [class*="st"] {
 .section-nav {
     display: flex !important;
     flex-direction: column !important;
-    row-gap: 1px !important;
+    row-gap: 4px !important;
     margin: 0 !important;
     padding: 0 !important;
 }
 
 /* row-gap на контейнере stVerticalBlock, который оборачивает кнопки разделов */
 [data-testid="stVerticalBlock"] {
-    row-gap: 1px !important;
+    row-gap: 4px !important;
 }
 
 .section-nav .stButton {
