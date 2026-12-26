@@ -1,6 +1,7 @@
 # component_service.py
 from typing import List, Optional
 from sqlalchemy.orm import Session
+from datetime import datetime, timedelta
 from dnsight.core.models import ProductType, Model, Product, Attribute, AttributeValue
 from dnsight.components.cpu import CPUComponent
 from dnsight.components.gpu import GPUComponent
@@ -10,9 +11,9 @@ from dnsight.components.cooler import CoolerComponent
 from dnsight.components.ram import RAMComponent
 from dnsight.components.psu import PSUComponent
 from dnsight.components.storage import StorageComponent
-from dnsight.config.settings import ComponentType
+from dnsight.config.settings import ComponentType, COMPONENT_PRICE_MAX_AGE_DAYS
 from dnsight.config.attributes import ATTR_MODEL
-from dashboard.utils import get_last_score, get_last_benefit, get_delta_ratio
+from dashboard.utils import get_last_score, get_last_benefit, get_delta_ratio, get_last_price
 
 
 class ComponentService:
@@ -189,6 +190,20 @@ class ComponentService:
         from dashboard.utils import get_last_price
         return get_last_price(self.db, product_id)
     
+    def _has_recent_price(self, product_id: int) -> bool:
+        """Проверить, есть ли у продукта цена, обновленная не позднее COMPONENT_PRICE_MAX_AGE_DAYS дней назад."""
+        from dashboard.utils import get_last_price
+        from dnsight.core.models import PriceHistory
+        from datetime import datetime, timedelta
+        
+        cutoff_date = datetime.now() - timedelta(days=COMPONENT_PRICE_MAX_AGE_DAYS)
+        latest_price = self.db.query(PriceHistory).filter(
+            PriceHistory.product_id == product_id,
+            PriceHistory.timestamp >= cutoff_date
+        ).order_by(PriceHistory.timestamp.desc()).first()
+        
+        return latest_price is not None
+    
     def get_product_by_id(self, product_id: int):
         """Получить продукт по ID."""
         return self.db.query(Product).filter_by(id=product_id).first()
@@ -240,6 +255,10 @@ class ComponentService:
                 if not score_obj:
                     continue
                 
+                # Проверить, есть ли у продукта недавняя цена
+                if not self._has_recent_price(product.id):
+                    continue
+                
                 attrs = attrs_by_product.get(product.id, {})
                 
                 if component_type == ComponentType.CPU:
@@ -286,6 +305,10 @@ class ComponentService:
             
             result = []
             for product in products:
+                # Проверить, есть ли у продукта недавняя цена
+                if not self._has_recent_price(product.id):
+                    continue
+                
                 attrs = attrs_by_product.get(product.id, {})
                 model = models.get(product.model_id) if product.model_id else None
                 name = model.name if model else attrs.get(ATTR_MODEL, product.name)

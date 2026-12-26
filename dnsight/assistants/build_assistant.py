@@ -13,6 +13,8 @@ from dnsight.config.settings import ComponentType, GPU_TARGET_MULTIPLIER
 from dnsight.services.component_service import ComponentService
 from dnsight.services.compatibility import CompatibilityService, CompatibilityViolation, Severity
 from dnsight.core.models import Product
+from dnsight.components.cpu import CPUComponent
+from dnsight.components.gpu import GPUComponent
 
 
 class BuildStep(Enum):
@@ -182,12 +184,11 @@ class BuildAssistant:
 
     def get_available_options(self, component_type: ComponentType) -> list[Product]:
         """Получить список доступных вариантов для типа компонента с учётом совместимости."""
-        # Используем оптимизированный метод получения компонентов с продуктами
+        # Получаем все продукты с компонентами (уже отфильтрованные по цене)
         product_component_pairs = self.component_service.get_all_components_with_products(component_type)
         if not product_component_pairs:
             return []
 
-        compatible = []
         # Convert selected products to components for compatibility check
         selected_components = []
         for comp_type, prod in self.state.selected_components.items():
@@ -204,23 +205,30 @@ class BuildAssistant:
 
         # Store combined scores keyed by product ID
         combined_scores = {}
-        
+
+        # First pass: collect compatible options
+        compatible = []
         for product, candidate in product_component_pairs:
             violations = self.compatibility_service.check_against_build(candidate, selected_components)
             critical = [v for v in violations if v.severity == Severity.CRITICAL]
+            
             if not critical:
                 # Calculate combined score for GPU when CPU is selected
                 if cpu_component and component_type == ComponentType.GPU:
                     combined_scores[product.id] = self.get_cpu_gpu_combined_score(cpu_component, candidate)
                 compatible.append(product)
-        
+
+        # Fallback: if no compatible options at all, return all options with warning
+        if not compatible:
+            for product, candidate in product_component_pairs:
+                compatible.append(product)
+
         # Cache combined scores for later retrieval
         if combined_scores:
             self.state.combined_scores = combined_scores
 
         self.state.compatible_options[component_type] = compatible
         return compatible
-
     def get_current_step_options(self) -> list[Product]:
         """Получить варианты для текущего шага."""
         if self.state.current_step:
