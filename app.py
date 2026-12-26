@@ -251,11 +251,6 @@ with st.sidebar:
     
     st.caption(f"🌐 DNS: {dns_count}/{dns_count} категорий" if dns_count == dns_total else f"🌐 DNS: {dns_count}/{dns_total} категорий")
     st.caption(f"📊 PassMark: {pm_count}/{pm_total} категорий")
-    
-    # Ссылка на страницу настроек
-    if st.button("⚙️ Настроить категории", width='stretch', key="sidebar_settings_link"):
-        st.session_state.selected_page = "Настройки"
-        st.rerun()
 
     # Инициализация флагов подтверждения для деструктивных действий
     if "confirm_full_cycle" not in st.session_state:
