@@ -1,0 +1,130 @@
+"""Тесты для парсеров: ленивая инициализация ChromeDriver и устойчивость к отсутствию Chrome."""
+
+import sys
+import os
+from unittest.mock import patch, MagicMock
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from dnsight.parsers.dns import DNSParser
+from dnsight.parsers.passmark import PassMarkParser
+
+
+class TestDNSParserDriver:
+    """Тесты ленивой инициализации драйвера DNSParser."""
+
+    def test_driver_is_none_before_init(self):
+        """До вызова ensure_driver() драйвер не создаётся (ленивая инициализация)."""
+        parser = DNSParser()
+        assert parser.driver is None
+
+    def test_ensure_driver_returns_none_when_chrome_missing(self):
+        """Если Chrome не установлен, ensure_driver() возвращает None, а не падает."""
+        parser = DNSParser()
+        with patch("dnsight.parsers.dns.is_chrome_installed", return_value=False):
+            assert parser.ensure_driver() is None
+        assert parser.driver is None
+
+    def test_ensure_driver_creates_driver_when_chrome_available(self):
+        """Если Chrome доступен, ensure_driver() создаёт и кэширует драйвер."""
+        parser = DNSParser()
+        fake_driver = MagicMock()
+        with patch("dnsight.parsers.dns.is_chrome_installed", return_value=True), \
+             patch("dnsight.parsers.dns.detect_chrome_version", return_value=120), \
+             patch("dnsight.parsers.dns.uc.Chrome", return_value=fake_driver) as mock_chrome, \
+             patch("dnsight.parsers.dns.WebDriverWait") as mock_wait:
+            mock_wait.return_value.until.return_value = True
+            driver = parser.ensure_driver()
+            assert driver is fake_driver
+            assert parser.driver is fake_driver
+            mock_chrome.assert_called_once()
+            # Повторный вызов не создаёт новый драйвер
+            assert parser.ensure_driver() is fake_driver
+            assert mock_chrome.call_count == 1
+
+    def test_ensure_driver_returns_none_on_init_failure(self):
+        """Если ChromeDriver не удалось создать, ensure_driver() возвращает None."""
+        parser = DNSParser()
+        with patch("dnsight.parsers.dns.is_chrome_installed", return_value=True), \
+             patch("dnsight.parsers.dns.detect_chrome_version", return_value=120), \
+             patch("dnsight.parsers.dns.uc.Chrome", side_effect=Exception("boom")):
+            assert parser.ensure_driver() is None
+        assert parser.driver is None
+
+
+class TestPassMarkParserDriver:
+    """Тесты ленивой инициализации драйвера PassMarkParser."""
+
+    def test_driver_is_none_before_init(self):
+        parser = PassMarkParser()
+        assert parser.driver is None
+
+    def test_ensure_driver_returns_none_when_chrome_missing(self):
+        parser = PassMarkParser()
+        with patch("dnsight.parsers.passmark.is_chrome_installed", return_value=False):
+            assert parser.ensure_driver() is None
+        assert parser.driver is None
+
+    def test_ensure_driver_creates_driver_when_chrome_available(self):
+        parser = PassMarkParser()
+        fake_driver = MagicMock()
+        with patch("dnsight.parsers.passmark.is_chrome_installed", return_value=True), \
+             patch("dnsight.parsers.passmark.detect_chrome_version", return_value=120), \
+             patch("dnsight.parsers.passmark.uc.Chrome", return_value=fake_driver) as mock_chrome, \
+             patch("dnsight.parsers.passmark.WebDriverWait") as mock_wait:
+            mock_wait.return_value.until.return_value = True
+            driver = parser.ensure_driver()
+            assert driver is fake_driver
+            assert parser.driver is fake_driver
+            mock_chrome.assert_called_once()
+            assert parser.ensure_driver() is fake_driver
+            assert mock_chrome.call_count == 1
+
+    def test_ensure_driver_returns_none_on_init_failure(self):
+        parser = PassMarkParser()
+        with patch("dnsight.parsers.passmark.is_chrome_installed", return_value=True), \
+             patch("dnsight.parsers.passmark.detect_chrome_version", return_value=120), \
+             patch("dnsight.parsers.passmark.uc.Chrome", side_effect=Exception("boom")):
+            assert parser.ensure_driver() is None
+        assert parser.driver is None
+
+
+class TestSQLiteBusyTimeout:
+    """Тесты настройки busy_timeout для SQLite (защита от 'database is locked')."""
+
+    def test_busy_timeout_pragma_is_set(self):
+        from dnsight.core.database import engine
+        with engine.connect() as conn:
+            result = conn.exec_driver_sql("PRAGMA busy_timeout").scalar()
+            assert result == 30000
+
+    def test_foreign_keys_pragma_is_set(self):
+        from dnsight.core.database import engine
+        with engine.connect() as conn:
+            result = conn.exec_driver_sql("PRAGMA foreign_keys").scalar()
+            assert result == 1
+
+
+class TestParseIdInput:
+    """Тесты парсера ввода ID на странице «Таблицы»."""
+
+    def test_single_ids(self):
+        from dashboard.pages.tables import parse_id_input
+        assert parse_id_input("1,3,5") == [1, 3, 5]
+
+    def test_range(self):
+        from dashboard.pages.tables import parse_id_input
+        assert parse_id_input("1-5") == [1, 2, 3, 4, 5]
+
+    def test_mixed(self):
+        from dashboard.pages.tables import parse_id_input
+        assert parse_id_input("1,3-5,7") == [1, 3, 4, 5, 7]
+
+    def test_spaces_and_duplicates(self):
+        from dashboard.pages.tables import parse_id_input
+        assert parse_id_input(" 1 , 3 - 5 , 3 ") == [1, 3, 4, 5]
+
+    def test_invalid_input(self):
+        from dashboard.pages.tables import parse_id_input
+        assert parse_id_input("abc") == []
+        assert parse_id_input("") == []

@@ -5,12 +5,13 @@
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/),
 версионирование — [Semantic Versioning](https://semver.org/lang/ru/).
 
-Теги в git пока не создавались; история ниже сгруппирована по эпикам из `PLAN.md` / `docs/ROADMAP.md`.
+Теги в git пока не создавались; история ниже сгруппирована по эпикам из `docs/ROADMAP.md` / `docs/WBS.md`.
 
 ## [Unreleased]
 
 ### Added
 
+- **Эпик 14 — Стабилизация (2026-12):** регрессионные тесты `tests/test_parsers.py` (15 тестов: ленивая инициализация ChromeDriver, `PRAGMA busy_timeout`, `parse_id_input`); всего 166 тестов.
 - **Эпик 13 — Документация (2026-12):** актуализация README, ARCHITECTURE, WBS, ROADMAP, PBS, PROJECT_VISION, SDD; спецификации spec_3.1/3.2/4.1 переведены в статус «Завершено»; добавлены `LICENSE` (Apache-2.0), `NOTICE`, `CHANGELOG.md`, `CONTRIBUTING.md`.
 - **Эпик 9 — UI/UX (2026-11/12):** тёмная тема по умолчанию с цифровым зелёным акцентом (#00ff41), единая цветовая палитра (`dnsight/config/colors.py`), отказ от эмодзи в интерфейсе, адаптивная вёрстка (viewport, медиа-запросы), шрифт Inter, анимации и переходы, «жидкое стекло» и фоновое изображение дашборда, компактная боковая панель с кнопками управления в одну строку.
 - **Эпик 8 — Подбор по бюджету (2026-11):** подбор оптимальных сборок ± от заданного бюджета, критерий оптимизации, сохранение и загрузка сборок (`saved_builds`), рекомендация мощности БП, учёт TDP, интеграция с ассистентом сборки.
@@ -33,6 +34,11 @@
 
 ### Fixed
 
+- **Критично:** парсинг DNS/PassMark не запускался — `app.py`, `run_parser.py`, `update_passmark.py` проверяли `parser.driver is None` сразу после конструктора, хотя драйвер создаётся лениво; добавлен публичный метод `ensure_driver()` в `DNSParser` и `PassMarkParser`.
+- `KeyError` при удалении товаров на странице «Диагностика» (`edited_df[""]` → `edited_df["Удалить"]`); исправлена подпись кнопки удаления.
+- Устаревшие данные в таблицах после удаления: добавлен `st.cache_data.clear()` в обоих путях удаления (`dashboard/pages/tables.py`).
+- `database is locked` в SQLite: `timeout=30` в `connect_args` + `PRAGMA busy_timeout=30000` при каждом подключении.
+- Логи затирались при каждом запуске (`mode='w'`): parser/passmark/dashboard переведены на append-режим (`mode='a'`).
 - Ошибка кэша в heatmaps: убран `@st.cache_data` с component getters (f3dcd72).
 - Ошибки типизации Pylance в `queries`, `component_service`, `recalc` (63f4940).
 - Квадратные summary-карточки с hover-эффектом (e3b858d).

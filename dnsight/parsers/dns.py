@@ -17,11 +17,23 @@ from ..utils.chrome_version import detect_chrome_version, is_chrome_installed
 
 class DNSParser:
     def __init__(self, log_file="logs/parser.log", log_level=logging.INFO, headless: bool = False):
-        self.logger = get_logger("parser", log_file, level=log_level, mode='w')
+        self.logger = get_logger("parser", log_file, level=log_level, mode='a')
         self.base_url = "https://www.dns-shop.ru"
         self.driver = None
         self.headless = headless
         self._pages_processed = 0
+
+    def ensure_driver(self):
+        """Публичный метод для ленивой инициализации ChromeDriver.
+
+        Драйвер создаётся только при первом вызове (ленивая инициализация).
+        Используйте этот метод вместо прямой проверки ``parser.driver``,
+        которая всегда возвращает None до первого обращения к драйверу.
+
+        Returns:
+            Экземпляр WebDriver или None, если Chrome недоступен или не удалось инициализировать драйвер.
+        """
+        return self._get_driver()
 
     def _get_driver(self):
         if self.driver is not None:

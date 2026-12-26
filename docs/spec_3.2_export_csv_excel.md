@@ -84,7 +84,7 @@
 
 | Документ | Связь |
 |----------|-------|
-| PLAN.md | Задача 3.2 |
+| docs/WBS.md | Задача 5.5 |
 | docs/SDD_TEMPLATE.md | Шаблон данной спецификации |
 | dashboard/pages/tables.py | Страница таблиц |
 | dashboard/pages/queries.py | Страница запросов |

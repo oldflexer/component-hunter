@@ -180,6 +180,7 @@ def render_table_with_data_editor(db: Session, table_name: str, id_column: str, 
                                 conn.execute(text(f"DELETE FROM {table_name} WHERE {id_column} IN ({ids_str})"))
                             conn.commit()
                         db.expire_all()
+                        st.cache_data.clear()
                         st.success(f"Удалено {len(ids_to_delete)} записей.")
                         st.session_state[f"show_confirm_{table_name}"] = False
                         st.session_state[f"to_delete_{table_name}"] = []
@@ -247,6 +248,7 @@ def render_table_with_data_editor(db: Session, table_name: str, id_column: str, 
                             db.execute(text(f"DELETE FROM {table_name} WHERE {id_column} IN ({ids_str})"))
                         db.commit()
                         db.expire_all()
+                        st.cache_data.clear()
                         st.success(f"Удалено {len(ids_to_delete)} записей.")
                         # Сброс состояния
                         st.session_state[f"show_confirm_ids_{table_name}"] = False

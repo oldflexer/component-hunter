@@ -5,10 +5,17 @@ from ..config.settings import DATABASE_URL
 from .models import Base, Setting
 import json
 
+_is_sqlite = DATABASE_URL.startswith("sqlite")
+
+_connect_args = {'check_same_thread': False}
+if _is_sqlite:
+    # Ждать до 30 секунд при блокировке БД вместо мгновенного "database is locked"
+    _connect_args['timeout'] = 30
+
 engine = create_engine(
     DATABASE_URL,
     echo=False,
-    connect_args={'check_same_thread': False},
+    connect_args=_connect_args,
     poolclass=NullPool
 )
 SessionLocal = sessionmaker(bind=engine)
@@ -167,4 +174,7 @@ def set_sqlite_pragma(dbapi_connection, connection_record):
     """
     cursor = dbapi_connection.cursor()
     cursor.execute("PRAGMA foreign_keys=ON;")
+    if _is_sqlite:
+        # Ожидание освобождения блокировки до 30 секунд (защита от "database is locked")
+        cursor.execute("PRAGMA busy_timeout=30000;")
     cursor.close()
