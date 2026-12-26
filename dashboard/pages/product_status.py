@@ -7,7 +7,9 @@ import streamlit as st
 import pandas as pd
 from sqlalchemy.orm import Session
 from sqlalchemy import text
-from dnsight.core.models import ProductType, Product, PriceHistory
+from dnsight.core.models import (
+    ProductType, Product, PriceHistory, BenefitHistory, AttributeValue
+)
 from dashboard.utils import get_last_price
 
 
@@ -126,10 +128,10 @@ def render(db: Session):
         with col_act1:
             if st.button("Активировать выбранные", key="ps_activate", width='stretch'):
                 try:
-                    ids_str = ','.join(str(i) for i in selected_ids)
-                    with db.connection() as conn:
-                        conn.execute(text(f"UPDATE products SET is_active = 1 WHERE id IN ({ids_str})"))
-                        conn.commit()
+                    db.query(Product).filter(Product.id.in_(selected_ids)).update(
+                        {Product.is_active: True}, synchronize_session=False
+                    )
+                    db.commit()
                     db.expire_all()
                     st.success(f"Активировано {len(selected_ids)} товаров.")
                     st.rerun()
@@ -140,10 +142,10 @@ def render(db: Session):
         with col_act2:
             if st.button("Деактивировать выбранные", key="ps_deactivate", width='stretch'):
                 try:
-                    ids_str = ','.join(str(i) for i in selected_ids)
-                    with db.connection() as conn:
-                        conn.execute(text(f"UPDATE products SET is_active = 0 WHERE id IN ({ids_str})"))
-                        conn.commit()
+                    db.query(Product).filter(Product.id.in_(selected_ids)).update(
+                        {Product.is_active: False}, synchronize_session=False
+                    )
+                    db.commit()
                     db.expire_all()
                     st.success(f"Деактивировано {len(selected_ids)} товаров.")
                     st.rerun()
@@ -165,13 +167,20 @@ def render(db: Session):
             with col_del1:
                 if st.button("Да, удалить", key="ps_confirm_delete_yes", width='stretch'):
                     try:
-                        ids_str = ','.join(str(i) for i in ids_to_delete)
-                        with db.connection() as conn:
-                            conn.execute(text(f"DELETE FROM benefit_history WHERE product_id IN ({ids_str})"))
-                            conn.execute(text(f"DELETE FROM price_history WHERE product_id IN ({ids_str})"))
-                            conn.execute(text(f"DELETE FROM attribute_values WHERE product_id IN ({ids_str})"))
-                            conn.execute(text(f"DELETE FROM products WHERE id IN ({ids_str})"))
-                            conn.commit()
+                        # Каскадное удаление связанных записей через ORM
+                        db.query(BenefitHistory).filter(BenefitHistory.product_id.in_(ids_to_delete)).delete(
+                            synchronize_session=False
+                        )
+                        db.query(PriceHistory).filter(PriceHistory.product_id.in_(ids_to_delete)).delete(
+                            synchronize_session=False
+                        )
+                        db.query(AttributeValue).filter(AttributeValue.product_id.in_(ids_to_delete)).delete(
+                            synchronize_session=False
+                        )
+                        db.query(Product).filter(Product.id.in_(ids_to_delete)).delete(
+                            synchronize_session=False
+                        )
+                        db.commit()
                         db.expire_all()
                         st.success(f"Удалено {len(ids_to_delete)} товаров.")
                         st.session_state["ps_show_confirm_delete"] = False
@@ -201,17 +210,13 @@ def render(db: Session):
                 pt = db.query(ProductType).filter_by(name=quick_category).first()
                 if pt:
                     try:
-                        ids = [p.id for p in db.query(Product).filter_by(type_id=pt.id).all()]
-                        if ids:
-                            ids_str = ','.join(str(i) for i in ids)
-                            with db.connection() as conn:
-                                conn.execute(text(f"UPDATE products SET is_active = 1 WHERE id IN ({ids_str})"))
-                                conn.commit()
-                            db.expire_all()
-                            st.success(f"Активировано {len(ids)} товаров категории '{quick_category}'.")
-                            st.rerun()
-                        else:
-                            st.info("Нет товаров в этой категории.")
+                        count = db.query(Product).filter_by(type_id=pt.id).update(
+                            {Product.is_active: True}, synchronize_session=False
+                        )
+                        db.commit()
+                        db.expire_all()
+                        st.success(f"Активировано {count} товаров категории '{quick_category}'.")
+                        st.rerun()
                     except Exception as e:
                         db.rollback()
                         st.error(f"Ошибка: {type(e).__name__}: {e}")
@@ -221,17 +226,13 @@ def render(db: Session):
                 pt = db.query(ProductType).filter_by(name=quick_category).first()
                 if pt:
                     try:
-                        ids = [p.id for p in db.query(Product).filter_by(type_id=pt.id).all()]
-                        if ids:
-                            ids_str = ','.join(str(i) for i in ids)
-                            with db.connection() as conn:
-                                conn.execute(text(f"UPDATE products SET is_active = 0 WHERE id IN ({ids_str})"))
-                                conn.commit()
-                            db.expire_all()
-                            st.success(f"Деактивировано {len(ids)} товаров категории '{quick_category}'.")
-                            st.rerun()
-                        else:
-                            st.info("Нет товаров в этой категории.")
+                        count = db.query(Product).filter_by(type_id=pt.id).update(
+                            {Product.is_active: False}, synchronize_session=False
+                        )
+                        db.commit()
+                        db.expire_all()
+                        st.success(f"Деактивировано {count} товаров категории '{quick_category}'.")
+                        st.rerun()
                     except Exception as e:
                         db.rollback()
                         st.error(f"Ошибка: {type(e).__name__}: {e}")

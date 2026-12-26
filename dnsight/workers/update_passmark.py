@@ -182,7 +182,6 @@ def update_passmark_scores(headless: bool = False, update_cpu: bool = True, upda
         raise
     finally:
         parser.close()
-        db.close()
         logger.info("Обновление PassMark завершено")
 
 if __name__ == "__main__":

@@ -32,7 +32,7 @@ from dnsight.config.settings import DNS_CATEGORIES, PASSMARK_CATEGORY_TO_TYPE, C
 from dashboard.pages import summary, tables, diagnostics, forms, graphs, analytics, queries, selection, heatmaps, builds, build_assistant, settings, product_status
 
 # Импорт функций бэкапа
-from scripts.backup_db import create_backup, safe_create_backup
+from dnsight.core.backup import create_backup, safe_create_backup
 
 def get_image_base64(path):
     with open(path, "rb") as f:
