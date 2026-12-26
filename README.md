@@ -1,8 +1,8 @@
 # DNSight
 
-Python 3.10+ | SQLite | Streamlit | Apache-2.0 License
+Python 3.10+ | SQLite | FastAPI | HTML/JS | Apache-2.0 License
 
-DNSight — инструмент для автоматического сбора и анализа комплектующих ПК с DNS-Shop и PassMark. Рассчитывает метрику выгодности Benefit = Score / Price, ведёт историю цен, бенчмарков и выгодности, предоставляет дашборд и конфигуратор сборок.
+DNSight — инструмент для автоматического сбора и анализа комплектующих ПК с DNS-Shop и PassMark. Рассчитывает метрику выгодности Benefit = Score / Price, ведёт историю цен, бенчмарков и выгодности, предоставляет REST API и HTML/JS фронтенд для подбора сборок.
 
 ## Возможности
 
@@ -10,10 +10,10 @@ DNSight — инструмент для автоматического сбор�
 - Парсинг PassMark: получение баллов производительности для CPU/GPU.
 - Расчёт Benefit: Score / Price — чем выше, тем выгоднее.
 - Исторические данные: отслеживание динамики цен, скоров и выгодности во времени.
-- Визуализация: интерактивные графики на Streamlit (Plotly).
+- Визуализация: интерактивный HTML/JS фронтенд с REST API бэкендом.
 - **Ассистент сборки:** поэтапный подбор компонентов (CPU → GPU → Motherboard → RAM → Case → Cooler → PSU → Storage) с проверкой совместимости, отображением итоговой стоимости и TDP системы в реальном времени. Сортировка по Benefit, для CPU/GPU — по комбинированному скору из тепловых карт.
 - **Статус товаров:** страница управления статусом товаров (активен, архив, удалён).
-- **Кэширование:** тяжелые запросы дашборда кэшируются через `@st.cache_data` для ускорения загрузки страниц.
+- Кэширование: фронтенд кэширует данные в localStorage для ускорения загрузки страниц.
 - Конфигуратор ПК: подбор компонентов с максимальным Benefit под заданный бюджет (реализован: страницы «ПК-подбор» и «Ассистент сборки»).
 - Гибкая БД: отдельные таблицы для каждого типа компонентов, полиморфные истории, поддержка миграций через SQLAlchemy.
 - Автоматическое обновление: по расписанию (APScheduler объявлен, не используется без сервера; запуск вручную или через cron/Task Scheduler).
@@ -39,28 +39,50 @@ DNSight — инструмент для автоматического сбор�
 - База данных: SQLite (возможен переход на PostgreSQL)
 - ORM: SQLAlchemy 2.0
 - Парсинг: requests, BeautifulSoup4, undetected-chromedriver, Selenium
-- Веб-интерфейс: Streamlit, Plotly
+- Веб-API: FastAPI, Uvicorn
+- Фронтенд: HTML5, CSS3, Vanilla JS (без фреймворков)
 - Шрифты и иконки: self-hosted (Inter variable, Font Awesome 6.7.2 Free) — без внешних CDN, см. `static/vendor/`
 - Планировщик: APScheduler (объявлен, не используется без сервера)
 - Методология разработки: Spec-Driven Development (SDD) — спецификации фич хранятся в `docs/`
 
 ## Структура проекта
 
-```
+```text
 component-hunter/
+├── app/                     # FastAPI приложение
+│   ├── __init__.py
+│   ├── main.py              # Точка входа FastAPI
+│   ├── api/                 # REST API роутеры
+│   │   ├── __init__.py
+│   │   ├── components.py    # Компоненты
+│   │   ├── builds.py        # Сборки
+│   │   ├── assistant.py     # Ассистент сборки
+│   │   ├── parsing.py       # Парсинг и пересчёт
+│   │   ├── tables.py        # Таблицы БД
+│   │   ├── change_log.py    # Аудит-лог
+│   │   ├── settings.py      # Настройки
+│   │   └── queries.py       # Запросы к данным
+│   ├── services/            # Бизнес-логика для API
+│   ├── static/              # Статические файлы (CSS, JS, img)
+│   └── templates/           # HTML шаблоны
+├── frontend/                # HTML/JS фронтенд
+│   ├── index.html           # Главная страница
+│   ├── css/
+│   │   └── style.css        # Стили (тёмная тема)
+│   └── js/
+│       ├── api.js           # API клиент
+│       ├── app.js           # Основное приложение, навигация
+│       └── pages/           # Страницы (summary, components, builds, assistant, parsing, tables, changelog, settings)
 ├── dnsight/                 # Основной пакет
 │   ├── config/              # Конфигурация (settings.py, attributes.py, colors.py)
 │   ├── calculators/         # Нормализация и расчёт benefit
 │   ├── components/          # Компоненты (CPU, GPU, Motherboard, RAM, PSU, Storage, Case, Cooler)
 │   ├── core/                # БД, модели, логирование
 │   ├── parsers/             # DNS и PassMark парсеры
-│   ├── services/            # Сервисы для дашборда
+│   ├── services/            # Сервисы (component_service, compatibility, heatmap_service)
 │   ├── assistants/          # Ассистент сборки ПК (build_assistant.py)
-│   ├── utils/               # Утилиты (chrome_version.py)
+│   ├── utils/               # Утилиты (chrome_version.py, queries.py — запросы к БД)
 │   └── workers/             # Фоновые задачи (recalc, saver, update_passmark)
-├── dashboard/               # Streamlit дашборд
-│   ├── pages/               # Страницы дашборда
-│   └── utils.py             # Утилиты для дашборда
 ├── scripts/                 # Вспомогательные скрипты
 │   ├── backup_db.py         # Бэкап БД с ротацией (3 шт.) и integrity check
 │   ├── recalc_mb_scores.py  # Пересчёт скоров материнских плат
@@ -74,7 +96,6 @@ component-hunter/
 ├── backups/                 # Бэкапы БД (автоматические, последние 3)
 ├── requirements.txt
 ├── alembic.ini              # Конфигурация Alembic
-├── app.py                   # Точка входа Streamlit
 ├── run_parser.py            # Точка входа для парсинга DNS
 ├── CHANGELOG.md             # История изменений
 ├── CONTRIBUTING.md          # Руководство для контрибьюторов
@@ -125,12 +146,14 @@ component-hunter/
    python -m dnsight.workers.recalc
    ```
 
-9. Запустить веб-дашборд:
+9. Запустить API сервер:
    ```bash
-   streamlit run app.py
+   uvicorn app.main:app --reload
    ```
 
-Дашборд будет доступен по адресу http://localhost:8501.
+API будет доступно по адресу http://localhost:8000.
+Документация API: http://localhost:8000/docs
+Фронтенд: http://localhost:8000/frontend/
 
 ## Основные команды CLI
 
@@ -157,7 +180,7 @@ component-hunter/
 - Логирование в `logs/backup.log`
 
 **Автоматические точки бэкапа:**
-- При запуске веб-приложения (`app.py`)
+- При запуске API сервера (`uvicorn app.main:app`)
 - Перед парсингом DNS (через UI или `run_parser.py`)
 - Перед обновлением PassMark
 - Перед пересчётом скоров (recalc)
@@ -221,7 +244,7 @@ python scripts/backup_db.py --vacuum
 ```bash
 pytest tests/
 ```
-На данный момент: 857 тестов, все проходят.
+На данный момент: 883 теста, все проходят.
 
 ## Планы по развитию
 
@@ -253,4 +276,4 @@ pytest tests/
 
 - DNS Shop за данные (парсинг осуществляется в образовательных целях, с соблюдением robots.txt и задержками).
 - PassMark за бенчмарки.
-- Streamlit и SQLAlchemy за отличные инструменты.
+- FastAPI и SQLAlchemy за отличные инструменты.

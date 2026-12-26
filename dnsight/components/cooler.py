@@ -13,7 +13,6 @@ import re
 
 from sqlalchemy.orm import Session
 
-from dashboard.utils import get_last_benefit, get_last_score
 from dnsight.config.attributes import (
     ATTR_COOLER_HEIGHT,
     ATTR_COOLER_NOISE,
@@ -21,6 +20,7 @@ from dnsight.config.attributes import (
     ATTR_COOLER_TDP,
     ATTR_COOLER_TYPE,
 )
+from dnsight.core.metrics import get_last_benefit, get_last_score
 from dnsight.core.models import AttributeValue, Product
 
 from .base import BaseComponent
@@ -155,10 +155,10 @@ class CoolerComponent(BaseComponent):
 
     def get_sockets(self) -> list[str]:
         """Возвращает список поддерживаемых сокетов."""
-        raw = self._attrs.get(ATTR_COOLER_SOCKET, "")
+        raw = self._attrs.get(ATTR_COOLER_SOCKET)
         if not raw:
             return []
-        return [s.strip() for s in raw.split(",") if s.strip()]
+        return [s.strip() for s in str(raw).split(",") if s.strip()]
 
     def get_height(self) -> int:
         """Возвращает высоту кулера в мм."""

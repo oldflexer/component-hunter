@@ -23,23 +23,25 @@ from dnsight.workers.saver import (
 
 
 class TestSeenProducts:
-    """Тесты для отслеживанияseen продуктов."""
+    """Тесты для отслеживания seen продуктов."""
 
     def test_mark_and_get_seen(self):
         """Маркировка и получение seen продуктов."""
-        clear_seen_products()
-        mark_product_seen(1)
-        mark_product_seen(2)
-        ids = get_seen_product_ids()
+        seen_ids: set[int] = set()
+        clear_seen_products(seen_ids)
+        mark_product_seen(1, seen_ids)
+        mark_product_seen(2, seen_ids)
+        ids = get_seen_product_ids(seen_ids)
         assert 1 in ids
         assert 2 in ids
 
     def test_clear_seen(self):
         """Очистка seen продуктов."""
-        clear_seen_products()
-        mark_product_seen(1)
-        clear_seen_products()
-        assert get_seen_product_ids() == set()
+        seen_ids: set[int] = set()
+        clear_seen_products(seen_ids)
+        mark_product_seen(1, seen_ids)
+        clear_seen_products(seen_ids)
+        assert get_seen_product_ids(seen_ids) == set()
 
 
 class TestNormalizeGpuModel:

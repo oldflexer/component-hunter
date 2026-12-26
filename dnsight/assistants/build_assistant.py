@@ -57,6 +57,7 @@ class BuildState:
     total_price: float = 0.0
     total_tdp: int = 0
     compatible_options: dict[ComponentType, list[Product]] = field(default_factory=dict)
+    combined_scores: dict[int, float] = field(default_factory=dict)
 
     def get_selected(self, component_type: ComponentType) -> Product | None:
         return self.selected_components.get(component_type)
@@ -222,7 +223,7 @@ class BuildAssistant:
     def get_available_options(self, component_type: ComponentType) -> list[Product]:
         """Получить список доступных вариантов для типа компонента с учётом совместимости."""
         # Получаем все продукты с компонентами (уже отфильтрованные по цене)
-        product_component_pairs = (
+        product_component_pairs, _ = (
             self.component_service.get_all_components_with_products(component_type)
         )
         if not product_component_pairs:
@@ -285,7 +286,7 @@ class BuildAssistant:
             return []
 
         component_type = self.state.current_step.value
-        product_component_pairs = (
+        product_component_pairs, _ = (
             self.component_service.get_all_components_with_products(component_type)
         )
         if not product_component_pairs:

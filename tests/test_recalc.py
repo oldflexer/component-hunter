@@ -116,7 +116,7 @@ class TestRecalculateScores:
             recalculate_scores(db=self.db)
 
     def test_with_status_object(self):
-        """Работа со status объектом Streamlit."""
+        """Пересчёт работает без Streamlit объектов."""
         mock_type = MagicMock()
         mock_type.id = 1
         self.db.query.return_value.filter_by.return_value.first.return_value = mock_type
@@ -138,12 +138,10 @@ class TestRecalculateScores:
         mock_attr.raw_value = "значение"
         self.db.query.return_value.filter_by.return_value.all.return_value = [mock_attr]
 
-        mock_status = MagicMock()
         with (
             patch(
                 "dnsight.workers.recalc.calculate_motherboard_score", return_value=85.0
             ),
             patch("dnsight.workers.recalc.update_benefit_for_product"),
         ):
-            recalculate_scores(db=self.db, status=mock_status)
-        mock_status.update.assert_called()
+            recalculate_scores(db=self.db)

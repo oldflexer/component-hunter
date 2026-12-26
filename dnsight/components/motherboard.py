@@ -3,7 +3,6 @@ import re
 
 from sqlalchemy.orm import Session
 
-from dashboard.utils import get_last_benefit, get_last_score
 from dnsight.config.attributes import (
     ATTR_MB_FORM_FACTOR,
     ATTR_MB_MEMORY_TYPE,
@@ -11,6 +10,7 @@ from dnsight.config.attributes import (
     ATTR_MB_PHASES,
     ATTR_SOCKET,
 )
+from dnsight.core.metrics import get_last_benefit, get_last_score
 from dnsight.core.models import AttributeValue, Product
 
 from .base import BaseComponent
@@ -96,7 +96,8 @@ class MotherboardComponent(BaseComponent):
 
     def get_socket(self) -> str:
         """Возвращает сокет материнской платы."""
-        return self._attrs.get(ATTR_SOCKET, "").strip()
+        raw = self._attrs.get(ATTR_SOCKET)
+        return raw.strip() if raw else ""
 
     def get_pcie_version(self) -> float:
         """Возвращает версию PCIe материнской платы."""

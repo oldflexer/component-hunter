@@ -1,11 +1,12 @@
 import json
 
 from sqlalchemy import create_engine, event
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import NullPool
 
 from ..config.settings import DATABASE_URL
-from .models import Base, Setting
+from .models import Base, ChangeLog, Setting
 
 _is_sqlite = DATABASE_URL.startswith("sqlite")
 
@@ -20,11 +21,14 @@ engine = create_engine(
 SessionLocal = sessionmaker(bind=engine, autoflush=False)
 
 
-def _init_default_settings() -> None:
+def _init_default_settings(db: Session | None = None) -> None:
     """Инициализация настроек по умолчанию при первом запуске.
 
     Создаёт типы продуктов (CPU, GPU, Motherboard, RAM, Case, Cooler, PSU, Storage)
     и базовые настройки для категорий парсинга DNS и PassMark.
+
+    Args:
+        db: Активная сессия SQLAlchemy. Если не передана — создаётся через SessionLocal.
     """
     from dnsight.config.settings import (
         DNS_CATEGORIES,
@@ -35,7 +39,10 @@ def _init_default_settings() -> None:
     from ..config.settings import CATEGORY_MAPPING as CATEGORY_TO_TYPE
     from ..core.models import ProductType
 
-    db = SessionLocal()
+    own_session = False
+    if db is None:
+        db = SessionLocal()
+        own_session = True
     try:
         # Создаём типы продуктов, если их ещё нет
         for component_type in ComponentType:
@@ -69,10 +76,12 @@ def _init_default_settings() -> None:
             "Выбранные категории для обновления PassMark (JSON список)",
         )
         db.commit()
-    except Exception:  # noqa: BLE001
+    except SQLAlchemyError:
         db.rollback()
+        raise
     finally:
-        db.close()
+        if own_session:
+            db.close()
 
 
 def _set_setting_if_not_exists(
@@ -95,25 +104,32 @@ def _set_setting_if_not_exists(
 # --- Helper функции для работы с настройками ---
 
 
-def get_setting(key: str, default: str | None = None) -> str | None:
+def get_setting(key: str, default: str | None = None, db: Session | None = None) -> str | None:
     """Получить значение настройки по ключу.
 
     Args:
         key: Ключ настройки.
         default: Значение по умолчанию, если настройка не найдена.
+        db: Активная сессия SQLAlchemy. Если не передана — создаётся через SessionLocal.
 
     Returns:
         Значение настройки или default, если настройка отсутствует.
     """
-    db = SessionLocal()
+    own_session = False
+    if db is None:
+        db = SessionLocal()
+        own_session = True
     try:
         setting = db.query(Setting).filter_by(key=key).first()
         return setting.value if setting else default
     finally:
-        db.close()
+        if own_session:
+            db.close()
 
 
-def set_setting(key: str, value: str, description: str | None = None) -> None:
+def set_setting(
+    key: str, value: str, description: str | None = None, db: Session | None = None
+) -> None:
     """Установить значение настройки.
 
     Если настройка с таким ключом уже существует — обновляет её значение.
@@ -123,8 +139,12 @@ def set_setting(key: str, value: str, description: str | None = None) -> None:
         key: Ключ настройки.
         value: Значение настройки (строка).
         description: Описание настройки (опционально).
+        db: Активная сессия SQLAlchemy. Если не передана — создаётся через SessionLocal.
     """
-    db = SessionLocal()
+    own_session = False
+    if db is None:
+        db = SessionLocal()
+        own_session = True
     try:
         setting = db.query(Setting).filter_by(key=key).first()
         if setting:
@@ -139,37 +159,55 @@ def set_setting(key: str, value: str, description: str | None = None) -> None:
         db.rollback()
         raise
     finally:
-        db.close()
+        if own_session:
+            db.close()
 
 
-def get_setting_json(key: str, default: list | None = None) -> list:
+def get_setting_json(
+    key: str, default: list | None = None, db: Session | None = None
+) -> list:
     """Получить значение настройки как JSON-список.
 
     Args:
         key: Ключ настройки.
         default: Значение по умолчанию, если настройка не найдена или некорректна.
+        db: Активная сессия SQLAlchemy. Если не передана — создаётся через SessionLocal.
 
     Returns:
         Список значений из JSON или default, если настройка отсутствует.
     """
-    value = get_setting(key)
-    if value:
-        try:
-            return json.loads(value)
-        except json.JSONDecodeError:
-            return default or []
-    return default or []
+    own_session = False
+    if db is None:
+        db = SessionLocal()
+        own_session = True
+    try:
+        value = get_setting(key, db=db)
+        if value:
+            try:
+                return json.loads(value)
+            except json.JSONDecodeError:
+                return default or []
+        return default or []
+    finally:
+        if own_session:
+            db.close()
 
 
-def set_setting_json(key: str, value: list, description: str | None = None) -> None:
+def set_setting_json(
+    key: str,
+    value: list,
+    description: str | None = None,
+    db: Session | None = None,
+) -> None:
     """Установить значение настройки как JSON-список.
 
     Args:
         key: Ключ настройки.
         value: Список значений для сохранения в формате JSON.
         description: Описание настройки (опционально).
+        db: Активная сессия SQLAlchemy. Если не передана — создаётся через SessionLocal.
     """
-    set_setting(key, json.dumps(value), description)
+    set_setting(key, json.dumps(value), description, db=db)
 
 
 def get_db() -> Session:
@@ -181,13 +219,27 @@ def get_db() -> Session:
     return SessionLocal()
 
 
-def init_db() -> None:
+def init_db(engine=None, db=None) -> None:
     """Инициализировать базу данных.
 
     Создаёт все таблицы по моделям SQLAlchemy и заполняет настройки по умолчанию.
+
+    Args:
+        engine: Движок SQLAlchemy. Если не передан — используется модульный engine.
+        db: Активная сессия SQLAlchemy. Если передана — используется она.
     """
-    Base.metadata.create_all(bind=engine)
-    _init_default_settings()
+    bind_engine = engine if engine is not None else globals().get("engine")
+    Base.metadata.create_all(bind=bind_engine)
+    if db is not None:
+        _init_default_settings(db)
+    else:
+        # Создаём сессию привязанную к переданному engine (или модульному)
+        from sqlalchemy.orm import sessionmaker as _sessionmaker
+        session_db = _sessionmaker(bind=bind_engine)()
+        try:
+            _init_default_settings(session_db)
+        finally:
+            session_db.close()
 
 
 @event.listens_for(engine, "connect")
@@ -208,8 +260,7 @@ def set_sqlite_pragma(dbapi_connection, connection_record):
 
 # --- Аудит-лог изменений (Эпик 12.4) ---
 
-from datetime import datetime as _datetime  # noqa: E402
-from ..core.models import ChangeLog  # noqa: E402
+from datetime import datetime as _datetime
 
 _TRACKED_TABLES = [
     "product_types",

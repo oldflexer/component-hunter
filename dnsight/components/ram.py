@@ -16,7 +16,6 @@ import re
 
 from sqlalchemy.orm import Session
 
-from dashboard.utils import get_last_benefit, get_last_score
 from dnsight.config.attributes import (
     ATTR_RAM_CAS,
     ATTR_RAM_CHANNELS,
@@ -28,6 +27,7 @@ from dnsight.config.attributes import (
     ATTR_RAM_MODULE,
     ATTR_RAM_TOTAL,
 )
+from dnsight.core.metrics import get_last_benefit, get_last_score
 from dnsight.core.models import AttributeValue, Product
 
 from .base import BaseComponent

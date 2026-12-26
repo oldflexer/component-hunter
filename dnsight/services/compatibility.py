@@ -227,8 +227,8 @@ class CompatibilityService:
     ) -> list[CompatibilityViolation]:
         """R1: Сокет CPU = Сокет Motherboard"""
         violations = []
-        cpu_socket = cpu.get_socket().strip()
-        mb_socket = mb.get_socket().strip()
+        cpu_socket = cpu.get_socket() or ""
+        mb_socket = mb.get_socket() or ""
 
         if cpu_socket and mb_socket and cpu_socket != mb_socket:
             violations.append(
