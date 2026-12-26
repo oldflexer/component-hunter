@@ -564,6 +564,10 @@ def save_product_and_attributes(
         )
         db.add(price_history)
         logger.debug(f"Добавлена цена {price} для продукта {product.id}")
+    else:
+        # Цена не извлечена — товар считается выбывшим из продажи
+        product.is_active = False
+        logger.warning(f"Цена не извлечена для продукта {product_name} (ID: {product.id}), помечен как неактивный")
 
     # Характеристики
     for attr_name, value in specs.items():
