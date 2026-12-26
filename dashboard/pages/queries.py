@@ -117,8 +117,21 @@ def render(db: Session):
     # Ленивая загрузка: только активная вкладка загружает данные
     tab_names = [pt.name for pt in types_with_products]
     active_tab_key = "active_queries_tab"
+
+    # Инициализация/нормализация active_queries_tab: принимает либо имя типа (str), либо индекс (int)
     if active_tab_key not in st.session_state:
         st.session_state[active_tab_key] = 0
+    else:
+        val = st.session_state[active_tab_key]
+        if isinstance(val, str):
+            # Пришло имя категории из сводки — ищем индекс по имени
+            if val in tab_names:
+                st.session_state[active_tab_key] = tab_names.index(val)
+            else:
+                st.session_state[active_tab_key] = 0
+        else:
+            # Числовое значение — clamp в допустимые границы
+            st.session_state[active_tab_key] = max(0, min(int(val), len(tab_names) - 1))
 
     selected = st.radio(
         "Тип компонента",
