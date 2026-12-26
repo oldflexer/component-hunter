@@ -1,0 +1,93 @@
+"""API для диагностики состояния системы (БД, диск, парсеры)."""
+
+import shutil
+from datetime import UTC, datetime
+from typing import Any
+
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
+from sqlalchemy import text
+
+from dnsight.core.database import SessionLocal
+from dnsight.core.models import Product, ProductType, Model, ChangeLog
+
+router = APIRouter()
+
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+def _check_database(db: Session) -> dict[str, Any]:
+    """Проверить состояние базы данных."""
+    try:
+        product_count = db.query(Product).count()
+        model_count = db.query(Model).count()
+        type_count = db.query(ProductType).count()
+        changelog_count = db.query(ChangeLog).count()
+        return {
+            "status": "ok",
+            "tables": {
+                "products": product_count,
+                "models": model_count,
+                "product_types": type_count,
+                "changelog": changelog_count,
+            },
+        }
+    except Exception as e:
+        return {"status": "error", "error": str(e)}
+
+
+def _check_disk() -> dict[str, Any]:
+    """Проверить свободное место на диске."""
+    try:
+        total, used, free = shutil.disk_usage(".")
+        return {
+            "status": "ok",
+            "total_bytes": total,
+            "used_bytes": used,
+            "free_bytes": free,
+            "free_percent": round(free / total * 100, 2) if total > 0 else 0,
+        }
+    except Exception as e:
+        return {"status": "error", "error": str(e)}
+
+
+def _check_sqlite_integrity(db: Session) -> dict[str, Any]:
+    """Проверить целостность SQLite."""
+    try:
+        result = db.execute(text("PRAGMA integrity_check")).fetchall()
+        integrity_ok = all(row[0] == "ok" for row in result)
+        return {
+            "status": "ok" if integrity_ok else "error",
+            "integrity_check": [row[0] for row in result],
+        }
+    except Exception as e:
+        return {"status": "error", "error": str(e)}
+
+
+@router.get("/", response_model=dict[str, Any])
+def get_system_diagnostics(db: Session = Depends(get_db)):
+    """Получить общую диагностику системы: БД, диск, общее состояние."""
+    return {
+        "timestamp": datetime.now(UTC).isoformat(),
+        "database": _check_database(db),
+        "disk": _check_disk(),
+        "sqlite_integrity": _check_sqlite_integrity(db),
+    }
+
+
+@router.get("/database", response_model=dict[str, Any])
+def get_database_diagnostics(db: Session = Depends(get_db)):
+    """Получить диагностику только базы данных."""
+    return _check_database(db)
+
+
+@router.get("/disk", response_model=dict[str, Any])
+def get_disk_diagnostics():
+    """Получить диагностику диска."""
+    return _check_disk()

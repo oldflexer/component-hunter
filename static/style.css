@@ -1,0 +1,572 @@
+/* style.css — Component Hunter (DNSight) */
+/* Скрыть заголовок сайдбара */
+[data-testid="stSidebarHeader"] {
+    display: none !important;
+}
+[data-testid="stSidebarUserContent"] {
+    padding-top: 10px !important;
+}
+[class*="en7m6i63"] {
+    display: none !important;
+}
+
+/* Темная тема с фоновым изображением */
+[data-testid="stAppViewContainer"] {
+    position: relative;
+    min-height: 100vh;
+    color: #e0e0e0;
+    z-index: 1;
+    background-color: #0a0a0a;
+}
+
+
+/* Скрыть верхнюю панель Streamlit (Deploy, три точки) */
+[data-testid="stHeader"] {
+    display: none !important;
+}
+
+/* Убрать отступ сверху у основного контента и заголовков */
+[data-testid="stMainBlockContainer"] {
+    padding-top: 0 !important;
+}
+[data-testid="stMainBlockContainer"] h2 {
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+}
+
+/* Сайдбар */
+.stSidebar {
+    background-color: #121212;
+    border-right: 1px solid #2a2a2a;
+}
+[data-testid="stSidebar"] {
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    max-height: 100vh !important;
+}
+[data-testid="stSidebarUserContent"] {
+    overflow-y: visible !important;
+    overflow-x: visible !important;
+}
+
+/* Типографика */
+h1, h2, h3, h4, h5, h6 {
+    color: #e0e0e0;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+.stMarkdown {
+    color: #e0e0e0;
+}
+.stCaption {
+    color: #888888;
+}
+html, body, [class*="st"] {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Кнопки */
+.stButton > button {
+    background-color: #1a1a1a !important;
+    color: #e0e0e0 !important;
+    border: 1px solid #2a2a2a !important;
+    border-radius: 0 !important;
+    background: #1a1a1a !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+.stButton > button:hover {
+    background-color: #222222 !important;
+    border-color: #00d94d !important;
+    color: #00d94d !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+.stButton > button[kind="primary"] {
+    background-color: #00d94d !important;
+    color: #0a0a0a !important;
+    border: none !important;
+}
+.stButton > button[kind="primary"]:hover {
+    background-color: #00a83e !important;
+}
+
+/* Инпуты и селектбоксы */
+.stTextInput > div > div > input,
+.stSelectbox > div > div {
+    background-color: #1a1a1a !important;
+    color: #e0e0e0 !important;
+    border: 1px solid #2a2a2a !important;
+    border-radius: 0 !important;
+}
+.stTextInput > div > div > input:focus,
+.stSelectbox > div > div:focus-within {
+    border-color: #00d94d !important;
+}
+/* Карточки компонентов */
+.component-card,
+.category-card,
+.stMetric,
+.stMetric > div,
+[data-testid="stMetric"] {
+    background-color: #121212 !important;
+    border: 1px solid #2a2a2a !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+}
+.component-card {
+    padding: 12px;
+    margin-bottom: 8px;
+    transition: all 0.2s ease;
+}
+.component-card:hover,
+.category-card:hover {
+    background-color: #1a1a1a !important;
+    border: 1px solid #00d94d !important;
+    overflow: visible !important;
+}
+.component-card.selected {
+    background-color: #1a1a1a !important;
+    border: 1px solid #00d94d !important;
+    border-left: 4px solid #00d94d !important;
+    overflow: visible !important;
+}
+.component-card .name {
+    color: #e0e0e0;
+    font-weight: 600;
+    font-size: 0.95rem;
+    margin-bottom: 4px;
+}
+.component-card .specs {
+    color: #888888;
+    font-size: 0.8rem;
+    margin-bottom: 6px;
+}
+.component-card .price {
+    color: #00d94d;
+    font-weight: 700;
+    font-size: 1rem;
+}
+.component-card .benefit {
+    color: #888888;
+    font-size: 0.8rem;
+}
+.component-card .indicator {
+    font-size: 0.75rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+.component-card .indicator.ok { color: #10b981; }
+.component-card .indicator.warn { color: #f59e0b; }
+.component-card .indicator.conflict { color: #ef4444; }
+.component-card .indicator.fallback { color: #f59e0b; }
+
+/* Убрать фон за текстом выбранного раздела в радио-кнопках */
+.stRadio [data-baseweb="radio"] > div[data-checked="true"] {
+    background-color: transparent !important;
+}
+
+/* Жидкое стекло для таблиц */
+.stDataFrame {
+    background-color: #121212 !important;
+    border: 1px solid #2a2a2a !important;
+    border-radius: 0 !important;
+}
+
+/* Адаптивность для мобильных устройств */
+@media (max-width: 768px) {
+    .stSidebar {
+        width: 280px !important;
+    }
+    .stDataFrame {
+        font-size: 0.8rem;
+    }
+    .stButton > button {
+        width: 100%;
+        margin-bottom: 4px;
+    }
+    .stColumns > div {
+        width: 100% !important;
+        flex: 1 1 100% !important;
+    }
+    .component-card {
+        padding: 10px;
+    }
+    .stMetric {
+        padding: 8px;
+    }
+    .stMetric [data-testid="stMetricValue"] {
+        font-size: 1.2rem;
+    }
+}
+@media (max-width: 480px) {
+    .stSidebar {
+        width: 240px !important;
+    }
+    .stDataFrame {
+        font-size: 0.7rem;
+    }
+    .stMetric [data-testid="stMetricValue"] {
+        font-size: 1rem;
+    }
+}
+
+/* Карточки категорий (вынесено из dashboard/pages/summary.py) */
+.category-card {
+    background: rgba(255, 255, 255, 0.03) !important;
+    border: 1px solid #2a2a2a !important;
+    border-radius: 0 !important;
+    padding: 12px !important;
+    margin-bottom: 12px !important;
+    box-shadow: none !important;
+    transition: all 0.2s ease !important;
+    overflow: visible !important;
+}
+.category-card:hover {
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: 1px solid #00d94d !important;
+    box-shadow: none !important;
+}
+.category-card h3 {
+    margin-top: 0 !important;
+    margin-bottom: 8px !important;
+}
+
+/* Навигация по разделам — стандартные кнопки без скруглений, с зелеными акцентами */
+.section-nav {
+    display: flex !important;
+    flex-direction: column !important;
+    row-gap: 4px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+/* row-gap на контейнере stVerticalBlock, который оборачивает кнопки разделов */
+[data-testid="stVerticalBlock"] {
+    row-gap: 4px !important;
+}
+
+.section-nav .stButton {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+}
+
+.section-nav .stButton > button {
+    display: flex !important;
+    align-items: center !important;
+    width: 100% !important;
+    padding: 4px 8px !important;
+    margin: 0 !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    color: #888888 !important;
+    cursor: pointer !important;
+    transition: all 0.2s ease !important;
+    text-align: left !important;
+    font-size: 0.8rem !important;
+    font-weight: 600 !important;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+    position: relative !important;
+    overflow: hidden !important;
+    justify-content: flex-start !important;
+    gap: 4px !important;
+    height: auto !important;
+    min-height: 24px !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+/* Градиентный индикатор выбора слева (скрыт по умолчанию) */
+.section-nav .stButton > button::before {
+    content: '' !important;
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    width: 0 !important;
+    background: linear-gradient(90deg, #00d94d 0%, #00a83e 100%) !important;
+    transition: width 0.2s ease !important;
+    z-index: 1 !important;
+}
+
+/* Текст внутри кнопки */
+.section-nav .stButton > button span {
+    position: relative !important;
+    z-index: 2 !important;
+    margin-left: 0 !important;
+    transition: margin-left 0.2s ease, color 0.2s ease !important;
+}
+
+/* Состояние наведения */
+.section-nav .stButton > button:hover:not([kind="primary"]) {
+    background-color: #1a1a1a !important;
+    background: #1a1a1a !important;
+    color: #e0e0e0 !important;
+}
+
+.section-nav .stButton > button:hover:not([kind="primary"]) span {
+    color: #e0e0e0 !important;
+}
+
+/* Состояние выбора — активная кнопка навигации горит зеленым */
+.section-nav .stButton > button[data-testid="stBaseButton-primary"] {
+    background-color: #00d94d !important;
+    background: #00d94d !important;
+    color: #0a0a0a !important;
+    border: none !important;
+    border-left: 6px solid #00d94d !important;
+    padding-left: 10px !important;
+}
+
+.section-nav .stButton > button[data-testid="stBaseButton-primary"] span {
+    color: #0a0a0a !important;
+    margin-left: 10px !important;
+}
+
+/* Убрать фокус-контур */
+.section-nav .stButton > button:focus {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+/* Кнопки управления — как кнопки разделов: прозрачные, без скруглений, с зелеными акцентами */
+/* Ключ key="mgmt_*" находится на stElementContainer контейнере, цепляемся через него */
+/* Все кнопки имеют data-testid="stBaseButton-secondary" даже когда active — используем [aria-pressed="true"] как fallback */
+[data-testid="stElementContainer"][class*="st-key-mgmt_"] button {
+    width: 100% !important;
+    padding: 4px 8px !important;
+    margin: 0 !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    border: 1px solid #2a2a2a !important;
+    border-radius: 0 !important;
+    color: #888888 !important;
+    cursor: pointer !important;
+    transition: all 0.2s ease !important;
+    text-align: center !important;
+    font-size: 0.8rem !important;
+    font-weight: 600 !important;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+    position: relative !important;
+    overflow: hidden !important;
+    justify-content: center !important;
+    gap: 4px !important;
+    height: auto !important;
+    min-height: 24px !important;
+    box-shadow: none !important;
+    outline: none !important;
+    display: flex !important;
+    align-items: center !important;
+}
+
+/* Градиентный индикатор выбора слева (скрыт по умолчанию) */
+[data-testid="stElementContainer"][class*="st-key-mgmt_"] button::before {
+    content: '' !important;
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    width: 0 !important;
+    background: linear-gradient(90deg, #00d94d 0%, #00a83e 100%) !important;
+    transition: width 0.2s ease !important;
+    z-index: 1 !important;
+}
+
+/* Текст внутри кнопки управления */
+[data-testid="stElementContainer"][class*="st-key-mgmt_"] button span {
+    position: relative !important;
+    z-index: 2 !important;
+    margin-left: 0 !important;
+    transition: margin-left 0.2s ease, color 0.2s ease !important;
+}
+
+/* Состояние наведения — подсветка как у кнопок разделов */
+[data-testid="stElementContainer"][class*="st-key-mgmt_"] button:hover {
+    background-color: #1a1a1a !important;
+    background: #1a1a1a !important;
+    border-color: #00d94d !important;
+    color: #e0e0e0 !important;
+}
+
+[data-testid="stElementContainer"][class*="st-key-mgmt_"] button:hover span {
+    color: #e0e0e0 !important;
+}
+
+/* Активная кнопка управления горит зеленым — как у разделов */
+/* Streamlit не меняет data-testid на stBaseButton-primary, используем [aria-pressed="true"] как fallback */
+[data-testid="stElementContainer"][class*="st-key-mgmt_"] button[data-testid="stBaseButton-primary"],
+[data-testid="stElementContainer"][class*="st-key-mgmt_"] button[kind="primary"],
+[data-testid="stElementContainer"][class*="st-key-mgmt_"] button[aria-pressed="true"] {
+    background-color: #00d94d !important;
+    background: #00d94d !important;
+    color: #0a0a0a !important;
+    border: 1px solid #00d94d !important;
+    border-left: 6px solid #00d94d !important;
+    padding-left: 10px !important;
+}
+
+[data-testid="stElementContainer"][class*="st-key-mgmt_"] button[data-testid="stBaseButton-primary"] span,
+[data-testid="stElementContainer"][class*="st-key-mgmt_"] button[kind="primary"] span,
+[data-testid="stElementContainer"][class*="st-key-mgmt_"] button[aria-pressed="true"] span {
+    color: #0a0a0a !important;
+    margin-left: 10px !important;
+}
+
+/* Убрать фокус-контур */
+[data-testid="stElementContainer"][class*="st-key-mgmt_"] button:focus {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+/* Уменьшить gap между колонками управления */
+.stHorizontalBlock {
+    gap: 4px !important;
+}
+
+/* Квадратные карточки сводки — обёртка card-body */
+.card-body {
+    aspect-ratio: 1 !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+    border: 1px solid #2a2a2a !important;
+    border-radius: 0 !important;
+    padding: 12px !important;
+    box-sizing: border-box !important;
+    transition: all 0.2s ease !important;
+}
+
+/* Подсветка при наведении */
+.card-body:hover {
+    border-color: #00d94d !important;
+    background-color: rgba(0, 217, 77, 0.05) !important;
+}
+
+/* Кликабельные карточки сводки — кнопка внутри контейнера выглядит как часть карточки */
+[data-testid="stElementContainer"][class*="st-key-nav_to_queries_"] button {
+    width: 100% !important;
+    padding: 8px 12px !important;
+    margin: 8px 0 0 0 !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    border-top: 1px solid #2a2a2a !important;
+    border-radius: 0 !important;
+    color: #00d94d !important;
+    cursor: pointer !important;
+    transition: all 0.2s ease !important;
+    text-align: left !important;
+    font-size: 0.8rem !important;
+    font-weight: 600 !important;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+    justify-content: flex-start !important;
+    box-shadow: none !important;
+    outline: none !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+}
+
+[data-testid="stElementContainer"][class*="st-key-nav_to_queries_"] button:hover {
+    background-color: rgba(0, 217, 77, 0.05) !important;
+    color: #00d94d !important;
+    border-top-color: #00d94d !important;
+}
+
+[data-testid="stElementContainer"][class*="st-key-nav_to_queries_"] button span {
+    color: #00d94d !important;
+}
+
+[data-testid="stElementContainer"][class*="st-key-nav_to_queries_"] button:focus {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+/* Сжать отступы между всеми элементами сайдбара */
+.stSidebar h1,
+.stSidebar h2,
+.stSidebar h3,
+.stSidebar h4,
+.stSidebar h5,
+.stSidebar h6 {
+    margin-top: 4px !important;
+    margin-bottom: 6px !important;
+    padding: 0 !important;
+}
+
+.stSidebar .stCaption {
+    margin-top: 2px !important;
+    margin-bottom: 6px !important;
+}
+
+.stSidebar hr,
+.stSidebar [data-testid="stHorizontalBlock"] {
+    margin-top: 4px !important;
+    margin-bottom: 4px !important;
+}
+
+.stSidebar .stMarkdown {
+    margin-top: 2px !important;
+    margin-bottom: 2px !important;
+}
+
+.stSidebar .stElementContainer {
+    margin-bottom: 1px !important;
+    padding-bottom: 0 !important;
+}
+
+.stSidebar .stButton {
+    margin-bottom: 0 !important;
+    padding-bottom: 0 !important;
+}
+
+.stSidebar .stHeader,
+.stSidebar h1,
+.stSidebar h2,
+.stSidebar h3,
+.stSidebar h4,
+.stSidebar h5,
+.stSidebar h6 {
+    margin-top: 2px !important;
+    margin-bottom: 4px !important;
+    padding: 0 !important;
+}
+
+.stSidebar .stCaption {
+    margin-top: 1px !important;
+    margin-bottom: 4px !important;
+}
+
+.stSidebar hr,
+.stSidebar [data-testid="stHorizontalBlock"] {
+    margin-top: 2px !important;
+    margin-bottom: 2px !important;
+}
+
+.stSidebar .stMarkdown {
+    margin-top: 1px !important;
+    margin-bottom: 1px !important;
+}
+
+/* Отступы вокруг заголовков разделов сайдбара ("Управление", "Разделы") */
+.stSidebar h2,
+.stSidebar h3 {
+    margin-top: 12px !important;
+    margin-bottom: 12px !important;
+}
+
+/* Разрешить отображение box-shadow за пределами родительских контейнеров */
+.stColumns > div,
+.stElementContainer,
+[data-testid="stColumn"],
+[data-testid="stVerticalBlock"] > div {
+    overflow: visible !important;
+}
+
