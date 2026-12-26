@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 import streamlit as st
 from dnsight.core.database import init_db, get_db, get_setting_json, set_setting_json
 from dnsight.parsers.dns import DNSParser
-from dnsight.workers.saver import save_product_and_attributes
+from dnsight.workers.saver import save_product_and_attributes, mark_unseen_products_inactive
 from dnsight.workers.update_passmark import update_passmark_scores
 from dnsight.workers.recalc import recalculate_scores
 from dnsight.config.settings import DNS_CATEGORIES, PASSMARK_CATEGORY_TO_TYPE, CATEGORY_MAPPING as CATEGORY_TO_TYPE
@@ -99,6 +99,10 @@ def run_dns_parsing(progress_bar=None, text_callback=None, categories=None) -> s
             if text_callback:
                 text_callback(f"DNS: {cat_key} ({idx_cat}/{total_categories})")
 
+            # Clear seen products for this category
+            from dnsight.workers.saver import clear_seen_products
+            clear_seen_products()
+
             try:
                 products = parser.parse_category(cat_key)
             except Exception as e:
@@ -140,7 +144,10 @@ def run_dns_parsing(progress_bar=None, text_callback=None, categories=None) -> s
 
                 time.sleep(0.1)
 
-    except Exception as e:
+            # Mark unseen products as inactive for this category
+            mark_unseen_products_inactive(db, type_name)
+
+        except Exception as e:
         dashboard_logger.exception("Критическая ошибка в DNS")
         if text_callback:
             text_callback(f"❌ Критическая ошибка: {e}")
