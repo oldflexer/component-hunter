@@ -149,8 +149,26 @@ def render_current_step_options(assistant, component_service):
         st.warning("Нет доступных вариантов для этого шага.")
         return
 
-    rows = []
+    # --- B.2.1: Предварительная фильтрация по совместимости с уже выбранными компонентами ---
+    selected_components = list(state.selected_components.values())
+    compatible_options = []
     for item in options:
+        product = item[0]
+        component = item[1]
+        violations = assistant.compatibility_service.check_against_build(
+            component, selected_components
+        )
+        critical = [v for v in violations if v.severity.value == "critical"]
+        if not critical:
+            compatible_options.append(item)
+
+    # Если после фильтрации не осталось вариантов, показываем все с предупреждением
+    if not compatible_options and options:
+        st.warning("⚠️ Нет полностью совместимых вариантов — показаны все (есть конфликты)")
+        compatible_options = options
+
+    rows = []
+    for item in compatible_options:
         product = item[0]
         component = item[1]
         is_fallback = item[2] if len(item) > 2 else False
@@ -213,7 +231,9 @@ def render_current_step_options(assistant, component_service):
             component, list(state.selected_components.values())
         )
         critical = [v for v in violations if v.severity.value == "critical"]
+        warnings = [v for v in violations if v.severity.value == "warning"]
         has_conflict = len(critical) > 0
+        has_warning = len(warnings) > 0
 
         spec_parts = []
         for key, value in specs.items():
@@ -261,6 +281,8 @@ def render_current_step_options(assistant, component_service):
                 st.error("⚠️ Конфликт совместимости")
             elif row.get("is_fallback", False):
                 st.warning("⚠️ Нет совместимых вариантов — показаны все (есть конфликты)")
+            elif has_warning:
+                st.warning("⚠️ Есть предупреждения совместимости")
             else:
                 st.success("✅ Совместим")
 
