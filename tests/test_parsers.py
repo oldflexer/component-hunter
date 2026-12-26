@@ -327,3 +327,65 @@ class TestParseProductDetails:
                 parser.parse_product_details("https://www.dns-shop.ru/product/123/")
                 == {}
             )
+
+
+class TestHandleErrorPage:
+    """Тесты _handle_error_page: обнаружение страниц ошибок и 403."""
+
+    def test_detects_error_code_div(self):
+        """Обнаружение div.error-code на странице ошибки."""
+        parser = DNSParser()
+        fake_driver = MagicMock()
+        fake_driver.find_element.return_value = MagicMock()
+        with patch("dnsight.parsers.dns.time.sleep"):
+            assert parser._handle_error_page(fake_driver) is True
+
+    def test_detects_403_forbidden(self):
+        """Обнаружение 403 Forbidden в заголовке страницы."""
+        parser = DNSParser()
+        fake_driver = MagicMock()
+        error_elem = MagicMock()
+        error_elem.text = "403 Forbidden"
+        # Первое find_element (div.error-code) выбрасывает исключение
+        # Второе find_element (div.title) возвращает элемент с 403
+        fake_driver.find_element.side_effect = [
+            None,
+            error_elem,
+        ]
+        with patch("dnsight.parsers.dns.time.sleep"):
+            assert parser._handle_error_page(fake_driver) is True
+
+    def test_no_error_page(self):
+        """Отсутствие страницы ошибки — возвращает False."""
+        parser = DNSParser()
+        fake_driver = MagicMock()
+        fake_driver.find_element.side_effect = Exception("not found")
+        assert parser._handle_error_page(fake_driver) is False
+
+
+class TestNormalizeGpuModel:
+    """Тесты normalize_gpu_model из saver.py."""
+
+    def test_normalizes_nvidia_rtx(self):
+        from dnsight.workers.saver import normalize_gpu_model
+
+        result = normalize_gpu_model("GeForce RTX 3060 Ti")
+        assert result == "GeForce RTX 3060 Ti"
+
+    def test_normalizes_nvidia_gtx(self):
+        from dnsight.workers.saver import normalize_gpu_model
+
+        result = normalize_gpu_model("GeForce GTX 1660 SUPER")
+        assert result == "GeForce GTX 1660 SUPER"
+
+    def test_normalizes_amd_rx(self):
+        from dnsight.workers.saver import normalize_gpu_model
+
+        result = normalize_gpu_model("Radeon RX 6650 GRE")
+        assert result == "Radeon RX 6650 GRE"
+
+    def test_normalizes_unknown_returns_cleaned(self):
+        from dnsight.workers.saver import normalize_gpu_model
+
+        result = normalize_gpu_model("Some Unknown Card [OC Edition]")
+        assert result == "Some Unknown Card"
