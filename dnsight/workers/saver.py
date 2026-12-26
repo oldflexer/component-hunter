@@ -33,7 +33,6 @@ from dnsight.config.attributes import (
     ATTR_CASE_FORM_FACTOR, ATTR_CASE_GPU_LENGTH, ATTR_CASE_CPU_COOLER_HEIGHT, ATTR_CASE_FANS,
     ATTR_COOLER_TDP, ATTR_COOLER_TYPE, ATTR_COOLER_NOISE
 )
-# from dnsight.config.settings import TDP_PHASE_RATIO  # если нужно
 
 logger = get_logger("saver", "logs/saver.log", mode='w')
 

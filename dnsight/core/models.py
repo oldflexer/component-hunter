@@ -1,6 +1,6 @@
 from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey
 from sqlalchemy.orm import declarative_base, relationship
-from datetime import datetime
+from datetime import datetime, timezone
 
 Base = declarative_base()
 
@@ -30,7 +30,7 @@ class ModelScore(Base):
     model_id = Column(Integer, ForeignKey("models.id"), nullable=False)
     score = Column(Float, nullable=False)
     source = Column(String(50), default="passmark")
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, index=True)
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc), index=True)
 
     model = relationship("Model", back_populates="scores")
 
@@ -41,8 +41,8 @@ class Product(Base):
     model_id = Column(Integer, ForeignKey("models.id"), nullable=True)
     name = Column(String(200), nullable=False)
     url = Column(String(500), unique=True)   # dns_url
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, onupdate=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(DateTime, onupdate=lambda: datetime.now(timezone.utc))
 
     product_type = relationship("ProductType", back_populates="products")
     model = relationship("Model", back_populates="products")
@@ -65,7 +65,7 @@ class AttributeValue(Base):
     product_id = Column(Integer, ForeignKey("products.id"), nullable=False)
     attribute_id = Column(Integer, ForeignKey("attributes.id"), nullable=False)
     raw_value = Column(String(500), nullable=False)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 
     product = relationship("Product", back_populates="attribute_values")
     attribute = relationship("Attribute", back_populates="attribute_values")
@@ -75,7 +75,7 @@ class PriceHistory(Base):
     id = Column(Integer, primary_key=True)
     product_id = Column(Integer, ForeignKey("products.id"), nullable=False)
     price = Column(Float, nullable=False)
-    timestamp = Column(DateTime, default=datetime.utcnow, index=True)
+    timestamp = Column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
 
     product = relationship("Product", back_populates="price_history")
 
@@ -84,6 +84,6 @@ class BenefitHistory(Base):
     id = Column(Integer, primary_key=True)
     product_id = Column(Integer, ForeignKey("products.id"), nullable=False)
     benefit = Column(Float, nullable=False)
-    timestamp = Column(DateTime, default=datetime.utcnow, index=True)
+    timestamp = Column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
 
     product = relationship("Product", back_populates="benefit_history")
