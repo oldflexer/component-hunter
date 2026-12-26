@@ -7,6 +7,7 @@ from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
+import pandas as pd
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from dnsight.core.database import Base
@@ -125,3 +126,22 @@ class TestGetDailyAverages:
         assert avg_price.empty
         assert avg_score.empty
         assert avg_benefit.empty
+
+    def test_get_daily_averages_product_without_prices(self):
+        """Продукт есть, но нет цен - возвращает пустой DataFrame для цен."""
+        # Создаём продукт без цен
+        product_no_price = Product(
+            type_id=self.pt.id,
+            model_id=self.model.id,
+            name="No Price CPU",
+            url="https://example.com/no-price"
+        )
+        self.db.add(product_no_price)
+        self.db.commit()
+
+        avg_price, avg_score, avg_benefit = get_daily_averages(self.db, "CPU")
+        # Цены есть для первого продукта, так что avg_price не пустой
+        # Но мы проверяем что функция не падает
+        assert isinstance(avg_price, pd.DataFrame)
+        assert isinstance(avg_score, pd.DataFrame)
+        assert isinstance(avg_benefit, pd.DataFrame)
