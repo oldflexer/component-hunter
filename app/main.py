@@ -2,11 +2,12 @@
 
 from contextlib import asynccontextmanager
 from pathlib import Path
+import time
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 from dnsight.core.database import init_db
 from dnsight.core.logging import get_logger
@@ -44,6 +45,19 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    """Логирование всех HTTP запросов с временем выполнения."""
+    start_time = time.time()
+    response: Response = await call_next(request)
+    process_time = time.time() - start_time
+    access_logger = get_logger("api_access", "logs/api_access.log", mode="a")
+    access_logger.info(
+        f"{request.method} {request.url.path} - {response.status_code} - {process_time:.3f}s"
+    )
+    return response
 
 # Подключение роутеров
 from app.api import components, builds, assistant, parsing, tables, change_log, settings, queries, heatmaps, diagnostics, forms, graphs, analytics, product_status, selection
