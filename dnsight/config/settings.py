@@ -402,6 +402,9 @@ ANOMALY_THRESHOLD = int(os.getenv('ANOMALY_THRESHOLD', '10000000'))
 MAX_REASONABLE_PRICE = int(os.getenv('MAX_REASONABLE_PRICE', '500000'))
 MIN_REASONABLE_PRICE = int(os.getenv('MIN_REASONABLE_PRICE', '1000'))
 
+# --- Константы для актуальности цен компонентов ---
+COMPONENT_PRICE_MAX_AGE_DAYS = int(os.getenv('COMPONENT_PRICE_MAX_AGE_DAYS', '30'))
+
 # --- Константы для PassMark ---
 PASSMARK_REQUEST_DELAY = int(os.getenv('PASSMARK_REQUEST_DELAY', '2'))
 
