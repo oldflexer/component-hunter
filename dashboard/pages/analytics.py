@@ -4,7 +4,7 @@ import plotly.express as px
 from sqlalchemy.orm import Session
 from typing import Optional
 from dnsight.core.models import ProductType, Product, PriceHistory, ModelScore, BenefitHistory
-from dnsight.config.settings import CACHE_TTL
+
 
 
 def get_type_id(db: Session, component_type: str) -> Optional[int]:
@@ -12,7 +12,6 @@ def get_type_id(db: Session, component_type: str) -> Optional[int]:
     return pt.id if pt else None
 
 
-@st.cache_data(ttl=CACHE_TTL, hash_funcs={Session: lambda _: None})
 def get_daily_averages(db: Session, component_type: str):
     type_id = get_type_id(db, component_type)
     if type_id is None:

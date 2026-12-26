@@ -4,10 +4,9 @@ import plotly.express as px
 from datetime import datetime, timedelta
 from sqlalchemy.orm import Session
 from dnsight.core.models import ProductType, Product, PriceHistory, ModelScore, BenefitHistory
-from dnsight.config.settings import CACHE_TTL
 
 
-@st.cache_data(ttl=CACHE_TTL, hash_funcs={Session: lambda _: None})
+
 def plot_product_history(db: Session, component_type: str, selected_id: int):
     thirty_days_ago = datetime.now() - timedelta(days=30)
 
