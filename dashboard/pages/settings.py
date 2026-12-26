@@ -85,7 +85,7 @@ def render(db):
 
     # Показать существующие бэкапы
     from pathlib import Path
-    backup_dir = Path(__file__).parent.parent.parent / "backups"
+    backup_dir = Path(__file__).resolve().parent.parent.parent / "backups"
     if backup_dir.exists():
         backups = sorted(backup_dir.glob("dnsight_*.db"), key=lambda p: p.stat().st_mtime, reverse=True)
         if backups:
