@@ -330,8 +330,9 @@ html, body, [class*="st"] {
 }
 
 /* Кнопки управления — квадратные, в одну строку, скругленные, с зелеными акцентами */
-.stSidebar .stButton > button {
+.stSidebar .stButton > button[key^="mgmt_"] {
     width: 100% !important;
+    aspect-ratio: 1 / 1 !important;
     padding: 8px 4px !important;
     margin: 0 !important;
     background-color: #1a1a1a !important;
@@ -355,19 +356,14 @@ html, body, [class*="st"] {
     justify-content: center !important;
 }
 
-/* Кнопки управления — квадратные (aspect-ratio 1/1) */
-.stSidebar button[key^="mgmt_"] {
-    aspect-ratio: 1 / 1 !important;
-}
-
-.stSidebar .stButton > button:hover {
+.stSidebar .stButton > button[key^="mgmt_"]:hover {
     background-color: #222222 !important;
     border-color: #00d94d !important;
     color: #00d94d !important;
 }
 
 /* Активная кнопка управления горит зеленым */
-.stSidebar .stButton > button[kind="primary"] {
+.stSidebar .stButton > button[key^="mgmt_"][kind="primary"] {
     background-color: #00d94d !important;
     background: #00d94d !important;
     color: #0a0a0a !important;
@@ -375,8 +371,13 @@ html, body, [class*="st"] {
     border-radius: 6px !important;
 }
 
-.stSidebar .stButton > button[kind="primary"] span {
+.stSidebar .stButton > button[key^="mgmt_"][kind="primary"] span {
     color: #0a0a0a !important;
+}
+
+/* Уменьшить gap между колонками управления */
+.stSidebar .stHorizontalBlock {
+    gap: 4px !important;
 }
 
 /* Сжать отступы между всеми элементами сайдбара */
