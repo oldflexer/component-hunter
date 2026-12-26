@@ -9,20 +9,25 @@ from dnsight.config.attributes import ATTR_SOCKET, ATTR_MB_PCIE, ATTR_MB_PHASES,
 
 
 class MotherboardComponent(BaseComponent):
-    def __init__(self, db: Session, product_id: int, name: str, model_id: Optional[int] = None, product=None, attrs=None):
+    def __init__(self, db: Session, model_id: Optional[int] = None, name: str = "", product_id: Optional[int] = None, product=None, attrs=None):
         super().__init__(db, model_id, name)
-        self.product_id = product_id
+        self.product_id = product_id or (product.id if product else None)
         if product is not None:
             self._product = product
+        elif self.product_id:
+            self._product = db.query(Product).filter_by(id=self.product_id).first()
         else:
-            self._product = db.query(Product).filter_by(id=product_id).first()
+            self._product = None
         if attrs is not None:
             self._attrs = attrs
         else:
             self._attrs = self._load_attrs()
 
     def _load_attrs(self) -> dict:
-        attrs = self.db.query(AttributeValue).filter_by(product_id=self.product_id).all()
+        if not self._product:
+            return {}
+        pid = self._product.id
+        attrs = self.db.query(AttributeValue).filter_by(product_id=pid).all()
         result = {}
         for av in attrs:
             if av.attribute is not None:
