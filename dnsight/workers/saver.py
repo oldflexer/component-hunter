@@ -93,33 +93,57 @@ from ..core.models import (
 
 logger = get_logger("saver", "logs/saver.log", mode="a")
 
-# Track products seen during current parsing run
-_seen_product_ids: set[int] = set()
+
+def mark_product_seen(product_id: int, seen_ids: set[int] | None = None) -> None:
+    """Mark a product as seen during current parsing run.
+
+    Args:
+        product_id: ID of the product to mark as seen
+        seen_ids: Optional set to track seen products. If None, product is not tracked.
+    """
+    if seen_ids is not None:
+        seen_ids.add(product_id)
 
 
-def mark_product_seen(product_id: int):
-    """Mark a product as seen during current parsing run."""
-    _seen_product_ids.add(product_id)
+def get_seen_product_ids(seen_ids: set[int] | None = None) -> set[int]:
+    """Get the set of product IDs seen in current parsing run.
+
+    Args:
+        seen_ids: Optional set to return. If None, returns empty set.
+
+    Returns:
+        Copy of the seen IDs set, or empty set if None.
+    """
+    return seen_ids.copy() if seen_ids is not None else set()
 
 
-def get_seen_product_ids() -> set[int]:
-    """Get the set of product IDs seen in current parsing run."""
-    return _seen_product_ids.copy()
+def clear_seen_products(seen_ids: set[int] | None = None) -> None:
+    """Clear the set of seen product IDs (call at start of new parsing run).
+
+    Args:
+        seen_ids: Optional set to clear. If None, does nothing.
+    """
+    if seen_ids is not None:
+        seen_ids.clear()
 
 
-def clear_seen_products():
-    """Clear the set of seen product IDs (call at start of new parsing run)."""
-    _seen_product_ids.clear()
-
-
-def mark_unseen_products_inactive(db: Session, type_name: str | None = None):
+def mark_unseen_products_inactive(
+    db: Session,
+    type_name: str | None = None,
+    seen_ids: set[int] | None = None,
+) -> None:
     """Mark products as inactive if they weren't seen in the current parsing run.
 
     Args:
         db: Database session
         type_name: Optional product type to limit the scope (e.g., "CPU", "GPU")
+        seen_ids: Set of product IDs seen in current run. Products not in this set
+                  will be marked inactive. If None, no products are marked.
     """
     from dnsight.core.models import Product, ProductType
+
+    if seen_ids is None:
+        return
 
     query = db.query(Product).filter(Product.is_active == True)
 
@@ -132,7 +156,7 @@ def mark_unseen_products_inactive(db: Session, type_name: str | None = None):
 
     marked_inactive = 0
     for product in active_products:
-        if product.id not in _seen_product_ids:
+        if product.id not in seen_ids:
             product.is_active = False
             marked_inactive += 1
             logger.info(
@@ -144,9 +168,6 @@ def mark_unseen_products_inactive(db: Session, type_name: str | None = None):
         logger.info(
             f"Marked {marked_inactive} products as inactive for type: {type_name or 'all'}"
         )
-
-    # Clear seen products for next run
-    clear_seen_products()
 
 
 def normalize_gpu_model(raw_model: str) -> str:
@@ -683,6 +704,7 @@ def save_product_and_attributes(
     price: float | None,
     specs: dict[str, str],
     image_url: str | None = None,
+    seen_ids: set[int] | None = None,
 ) -> Product:
     """Сохранить продукт и его характеристики в базу данных.
 
@@ -878,5 +900,5 @@ def save_product_and_attributes(
     db.commit()
     logger.info(f"Сохранён продукт {product_name} с {len(specs)} характеристиками")
     update_benefit_for_product(product, db)
-    mark_product_seen(product.id)
+    mark_product_seen(product.id, seen_ids)
     return product
