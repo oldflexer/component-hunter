@@ -20,6 +20,12 @@ from ..calculators.normalization import (
     COOLER_TYPE_MAPPING, COOLER_TDP_MAX, COOLER_NOISE_MAX, COOLER_NOISE_MIN,
     PCIE_VERSION_MAPPING, LAN_SPEED_MAPPING
 )
+from dnsight.config.settings import (
+    MB_SCORE_WEIGHTS, RAM_SCORE_WEIGHTS, RAM_ECC_BONUS, RAM_HEATSINK_BONUS,
+    PSU_SCORE_WEIGHTS, PSU_POWER_DEFAULT_TARGET, PSU_PROTECTIONS_MAX,
+    STORAGE_SCORE_WEIGHTS, TB_TO_GB_MULTIPLIER,
+    CASE_SCORE_WEIGHTS, COOLER_SCORE_WEIGHTS
+)
 from dnsight.config.attributes import (
     ATTR_GPU_CHIP, ATTR_MB_PCIE, ATTR_MODEL, ATTR_MB_PHASES, ATTR_MB_FREQ,
     ATTR_MB_MAX_RAM, ATTR_MB_CHANNELS, ATTR_MB_SLOTS, ATTR_MB_M2_SLOTS, ATTR_MB_LAN_SPEED,
@@ -126,12 +132,12 @@ def calculate_motherboard_score(specs: Dict[str, str]) -> Optional[float]:
     
     # Взвешенная сумма
     score_0_1 = (
-        0.20 * phases_norm +
-        0.25 * pcie_norm +
-        0.25 * freq_norm +
-        0.15 * m2_norm +
-        0.10 * slots_norm +
-        0.05 * lan_norm
+        MB_SCORE_WEIGHTS["phases"] * phases_norm +
+        MB_SCORE_WEIGHTS["pcie"] * pcie_norm +
+        MB_SCORE_WEIGHTS["freq"] * freq_norm +
+        MB_SCORE_WEIGHTS["m2_slots"] * m2_norm +
+        MB_SCORE_WEIGHTS["ram_slots"] * slots_norm +
+        MB_SCORE_WEIGHTS["lan"] * lan_norm
     )
     
     # Масштабируем к [0, 100]
@@ -194,22 +200,22 @@ def calculate_ram_score(specs: Dict[str, str]) -> Optional[float]:
     cl_norm = norm_inverse_linear(cl, RAM_CL_MIN, RAM_CL_MAX)
     
     # Каналы - категориальная
-    channels_norm = norm_categorical(str(int(channels)) if channels else None, {1: 0.0, 2: 0.5, 4: 1.0})
+    channels_norm = norm_categorical(str(int(channels)) if channels else None, MB_RAM_SLOTS_MAPPING)
     
     # Взвешенная сумма основных признаков
     score_0_1 = (
-        0.40 * cap_norm +
-        0.35 * freq_norm +
-        0.15 * cl_norm +
-        0.10 * channels_norm
+        RAM_SCORE_WEIGHTS["capacity"] * cap_norm +
+        RAM_SCORE_WEIGHTS["freq"] * freq_norm +
+        RAM_SCORE_WEIGHTS["cl"] * cl_norm +
+        RAM_SCORE_WEIGHTS["channels"] * channels_norm
     )
     
     # Бонусы: ECC и радиатор дают небольшой буст (макс +10% каждый)
     bonus_multiplier = 1.0
     if ecc_norm > 0:
-        bonus_multiplier *= 1.05  # +5% за ECC
+        bonus_multiplier *= RAM_ECC_BONUS  # +5% за ECC
     if heatsink_norm > 0:
-        bonus_multiplier *= 1.05  # +5% за радиатор
+        bonus_multiplier *= RAM_HEATSINK_BONUS  # +5% за радиатор
     
     score_0_1 = min(score_0_1 * bonus_multiplier, 1.0)
     
@@ -242,7 +248,7 @@ def calculate_psu_score(specs: Dict[str, str], target_watt: Optional[float] = No
     Возвращает скор в диапазоне [0, 100].
     """
     if target_watt is None:
-        target_watt = 600.0  # дефолт для средней игровой системы
+        target_watt = PSU_POWER_DEFAULT_TARGET
     
     # Мощность
     power_raw = get_spec_value(specs, "Мощность", "Номинал", ATTR_PSU_POWER)
@@ -265,14 +271,14 @@ def calculate_psu_score(specs: Dict[str, str], target_watt: Optional[float] = No
         protections_list = [p.strip().lower() for p in protections_raw.split(',') if p.strip()]
         known_protections = {'ovp', 'uvp', 'ocp', 'opp', 'scp', 'otp', 'oip', 'uip', 'ovp', 'uvp'}
         protections_count = sum(1 for p in protections_list if any(kp in p for kp in known_protections))
-    protections_norm = norm_linear(protections_count, 0, 6)
+    protections_norm = norm_linear(protections_count, 0, PSU_PROTECTIONS_MAX)
     
     # Взвешенная сумма
     score_0_1 = (
-        0.50 * power_norm +
-        0.25 * cert_norm +
-        0.15 * cables_norm +
-        0.10 * protections_norm
+        PSU_SCORE_WEIGHTS["power"] * power_norm +
+        PSU_SCORE_WEIGHTS["cert"] * cert_norm +
+        PSU_SCORE_WEIGHTS["cables"] * cables_norm +
+        PSU_SCORE_WEIGHTS["protections"] * protections_norm
     )
     
     # Масштабируем к [0, 100]
@@ -331,7 +337,7 @@ def calculate_storage_score(specs: Dict[str, str]) -> Optional[float]:
             # Проверяем единицы измерения
             raw_lower = capacity_raw.lower()
             if 'тб' in raw_lower or 'tb' in raw_lower:
-                capacity = num * 1000  # ТБ -> ГБ
+                capacity = num * TB_TO_GB_MULTIPLIER  # ТБ -> ГБ
             else:
                 capacity = num  # считаем ГБ
     capacity_norm = norm_threshold(capacity, STORAGE_CAPACITY_THRESHOLDS)
@@ -343,10 +349,10 @@ def calculate_storage_score(specs: Dict[str, str]) -> Optional[float]:
     
     # Взвешенная сумма
     score_0_1 = (
-        0.40 * interface_norm +
-        0.30 * read_norm +
-        0.20 * capacity_norm +
-        0.10 * tbw_norm
+        STORAGE_SCORE_WEIGHTS["interface"] * interface_norm +
+        STORAGE_SCORE_WEIGHTS["read_speed"] * read_norm +
+        STORAGE_SCORE_WEIGHTS["capacity"] * capacity_norm +
+        STORAGE_SCORE_WEIGHTS["tbw"] * tbw_norm
     )
     
     # Масштабируем к [0, 100]
@@ -395,10 +401,10 @@ def calculate_case_score(specs: Dict[str, str]) -> Optional[float]:
     
     # Взвешенная сумма
     score_0_1 = (
-        0.30 * form_factor_norm +
-        0.30 * gpu_length_norm +
-        0.20 * cooler_height_norm +
-        0.20 * fans_norm
+        CASE_SCORE_WEIGHTS["form_factor"] * form_factor_norm +
+        CASE_SCORE_WEIGHTS["gpu_length"] * gpu_length_norm +
+        CASE_SCORE_WEIGHTS["cooler_height"] * cooler_height_norm +
+        CASE_SCORE_WEIGHTS["fans"] * fans_norm
     )
     
     # Масштабируем к [0, 100]
@@ -424,24 +430,24 @@ def calculate_cooler_score(specs: Dict[str, str]) -> Optional[float]:
     Возвращает скор в диапазоне [0, 100].
     """
     # TDP обработки
-    tdp_raw = get_spec_value(specs, "TDP обработки", "TDP", "Тепловыделение", ATTR_COOLER_TDP)
+    tdp_raw = get_spec_value(specs, "Рассеиваемая мощность", "TDP обработки", "TDP", "Тепловыделение", ATTR_COOLER_TDP)
     tdp = extract_number(tdp_raw) if tdp_raw else None
     tdp_norm = norm_linear(tdp, 0, COOLER_TDP_MAX)
     
     # Тип охлаждения
-    type_raw = get_spec_value(specs, "Тип охлаждения", "Тип", ATTR_COOLER_TYPE)
+    type_raw = get_spec_value(specs, "Тип конструкции", "Тип охлаждения", "Тип", ATTR_COOLER_TYPE)
     type_norm = norm_categorical(type_raw, COOLER_TYPE_MAPPING)
     
     # Шум
-    noise_raw = get_spec_value(specs, "Уровень шума", "Шум", "Уровень шума (дБА)", ATTR_COOLER_NOISE)
+    noise_raw = get_spec_value(specs, "Максимальный уровень шума", "Уровень шума", "Шум", "Уровень шума (дБА)", ATTR_COOLER_NOISE)
     noise = extract_number(noise_raw) if noise_raw else None
     noise_norm = norm_inverse_linear(noise, COOLER_NOISE_MIN, COOLER_NOISE_MAX)
     
     # Взвешенная сумма
     score_0_1 = (
-        0.60 * tdp_norm +
-        0.25 * type_norm +
-        0.15 * noise_norm
+        COOLER_SCORE_WEIGHTS["tdp"] * tdp_norm +
+        COOLER_SCORE_WEIGHTS["type"] * type_norm +
+        COOLER_SCORE_WEIGHTS["noise"] * noise_norm
     )
     
     # Масштабируем к [0, 100]

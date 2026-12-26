@@ -8,18 +8,19 @@ load_dotenv()  # загружаем .env
 # --- Переменные из .env с дефолтами ---
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///dnsight.db")
 
-REQUEST_TIMEOUT = int(os.getenv("REQUEST_TIMEOUT", "60"))
+REQUEST_TIMEOUT = int(os.getenv("REQUEST_TIMEOUT", "120"))
 MAX_RETRIES = int(os.getenv("MAX_RETRIES", "5"))
 RETRY_DELAY = int(os.getenv("RETRY_DELAY", "5"))
 
-CACHE_TTL = int(os.getenv("CACHE_TTL", "3600"))
+SCRIPT_TIMEOUT = int(os.getenv("SCRIPT_TIMEOUT", "60"))
 
+CACHE_TTL = int(os.getenv("CACHE_TTL", "3600"))
 GPU_TARGET_MULTIPLIER = float(os.getenv("GPU_TARGET_MULTIPLIER", "1.25"))
-TDP_PHASE_RATIO = float(os.getenv("TDP_PHASE_RATIO", "10.58"))
-PHASE_TDP_RATIO = float(os.getenv("PHASE_TDP_RATIO", "35"))
+PHASE_TDP_RATIO = float(os.getenv("PHASE_TDP_RATIO", "10.58"))
+TDP_PHASE_RATIO = float(os.getenv("TDP_PHASE_RATIO", "35"))
 INF_REPLACEMENT = float(os.getenv("INF_REPLACEMENT", "0.0"))
 
-LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
+
 LOG_FILE = os.getenv("LOG_FILE", "logs/app.log")
 
 # --- DNS категории (можно переопределить через .env) ---
@@ -55,7 +56,6 @@ PASSMARK_CATEGORY_TO_TYPE = {
 class ComponentType(str, Enum):
     CPU = "CPU"
     GPU = "GPU"
-    MOTHERBOARD = "Motherboard"
     RAM = "RAM"
     PSU = "PSU"
     CASE = "Case"
@@ -316,7 +316,7 @@ COOLER_TYPE_MAPPING = {
     "низкий": 0.4
 }
 
-COOLER_TDP_MAX = 300
+COOLER_TDP_MAX = 250
 COOLER_NOISE_MAX = 40
 COOLER_NOISE_MIN = 15
 
@@ -382,5 +382,26 @@ CATEGORY_MAPPING = {
     "hdd25": "Storage",
 }
 
+
+
+# --- Константы для парсера DNS ---
+RETRY_ATTEMPTS_EMPTY = int(os.getenv('RETRY_ATTEMPTS_EMPTY', '3'))
+RETRY_DELAY_EMPTY = int(os.getenv('RETRY_DELAY_EMPTY', '30'))
+URL_LOAD_ATTEMPTS = int(os.getenv('URL_LOAD_ATTEMPTS', '2'))
+SCROLL_MAX_ATTEMPTS = int(os.getenv('SCROLL_MAX_ATTEMPTS', '10'))
+
+# --- Константы для детекции аномальных цен ---
+ANOMALY_THRESHOLD = int(os.getenv('ANOMALY_THRESHOLD', '10000000'))
+MAX_REASONABLE_PRICE = int(os.getenv('MAX_REASONABLE_PRICE', '500000'))
+MIN_REASONABLE_PRICE = int(os.getenv('MIN_REASONABLE_PRICE', '1000'))
+
+# --- Константы для PassMark ---
+PASSMARK_REQUEST_DELAY = int(os.getenv('PASSMARK_REQUEST_DELAY', '2'))
+
+# --- Константы для конвертации единиц ---
+TB_TO_GB_MULTIPLIER = int(os.getenv('TB_TO_GB_MULTIPLIER', '1000'))
+
+# --- Константы для PSU ---
+PSU_PROTECTIONS_MAX = int(os.getenv('PSU_PROTECTIONS_MAX', '6'))
+
 # Коэффициент для расчета динамики (по умолчанию)
-DEFAULT_DAYS_BACK = 7

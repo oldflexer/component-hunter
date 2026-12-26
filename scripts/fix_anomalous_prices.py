@@ -34,8 +34,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-ANOMALY_THRESHOLD = 10_000_000  # 10 млн руб. - порог аномалии
-MAX_REASONABLE_PRICE = 500_000  # Макс. разумная цена для любого компонента
+from dnsight.config.settings import ANOMALY_THRESHOLD, MAX_REASONABLE_PRICE, MIN_REASONABLE_PRICE
 
 def find_anomalous_prices(db):
     """Находит все аномальные цены в PriceHistory."""
@@ -56,7 +55,7 @@ def try_split_price(anomalous_price: float) -> tuple[float | None, float | None]
         part1 = int(price_str[:mid])
         part2 = int(price_str[mid:])
         
-        if 1000 <= part1 <= MAX_REASONABLE_PRICE and 1000 <= part2 <= MAX_REASONABLE_PRICE:
+        if MIN_REASONABLE_PRICE <= part1 <= MAX_REASONABLE_PRICE and MIN_REASONABLE_PRICE <= part2 <= MAX_REASONABLE_PRICE:
             current = min(part1, part2)
             old = max(part1, part2)
             return current, old
@@ -65,7 +64,7 @@ def try_split_price(anomalous_price: float) -> tuple[float | None, float | None]
         for split_pos in [5, 6]:
             part1 = int(price_str[:split_pos])
             part2 = int(price_str[split_pos:])
-            if 1000 <= part1 <= MAX_REASONABLE_PRICE and 1000 <= part2 <= MAX_REASONABLE_PRICE:
+            if MIN_REASONABLE_PRICE <= part1 <= MAX_REASONABLE_PRICE and MIN_REASONABLE_PRICE <= part2 <= MAX_REASONABLE_PRICE:
                 current = min(part1, part2)
                 old = max(part1, part2)
                 return current, old

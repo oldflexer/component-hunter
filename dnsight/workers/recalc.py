@@ -9,9 +9,11 @@ from ..workers.saver import (
 )
 from ..calculators.benefit import update_benefit_for_product
 from ..config.attributes import ATTR_MODEL, ATTR_CPU_TDP, ATTR_GPU_CHIP
+from dnsight.config.settings import PSU_POWER_DEFAULT_TARGET
 from datetime import datetime, timezone
 import time
 from datetime import timedelta
+import os
 
 logger = get_logger("recalc", "logs/recalc.log", mode='a')
 
@@ -76,7 +78,7 @@ def recalculate_scores(status=None, progress_bar=None, text_callback=None):
                     cpu_tdp = 0
                     gpu_tdp = 0
                     # Можно добавить логику получения TDP из БД, пока используем дефолт
-                    target_watt = 600  # дефолт, можно улучшить
+                    target_watt = PSU_POWER_DEFAULT_TARGET  # дефолт, можно улучшить
                     score = calc_func(specs, target_watt=target_watt)
                 else:
                     score = calc_func(specs)

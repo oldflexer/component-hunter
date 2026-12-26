@@ -1,11 +1,11 @@
 import time
 import logging
 import asyncio
+import os
 from dnsight.core.database import init_db, get_db, get_setting_json
 from dnsight.parsers.dns import DNSParser
 from dnsight.workers.saver import save_product_and_attributes
 from dnsight.config.settings import DNS_CATEGORIES, CATEGORY_MAPPING as CATEGORY_TO_TYPE
-import os
 from dnsight.core.logging import setup_logging
 
 # Импорт функций бэкапа
