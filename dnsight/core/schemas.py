@@ -136,7 +136,6 @@ class BuildCreate(BaseModel):
 
 class SavedBuildBase(BaseModel):
     """Схема сохранённой сборки."""
-
     id: int
     name: str
     total_price: float
@@ -144,6 +143,22 @@ class SavedBuildBase(BaseModel):
     total_tdp: int
     recommended_psu_power: int
     created_at: Optional[str] = None
+
+
+class SavedBuildResponse(SavedBuildBase):
+    """Схема сохранённой сборки с компонентами."""
+    components: dict[str, Any] = {}
+
+
+class BuildExport(BaseModel):
+    """Схема для экспорта сборки в JSON."""
+    name: str
+    total_price: float
+    total_benefit: float
+    total_tdp: int
+    recommended_psu_power: int
+    created_at: Optional[str] = None
+    components: dict[str, Any] = {}
 
 
 class SettingUpdate(BaseModel):
