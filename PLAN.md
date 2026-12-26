@@ -138,7 +138,7 @@ def test_settings_page_render():
 ### Приоритет 1 (AppTest)
 - [x] settings.py — тесты настроек DNS/PassMark, бэкапа
 - [x] build_assistant.py — тесты состояний ассистента, совместимости (format_price, format_tdp)
-- [ ] selection.py — тесты подбора по бюджету
+- [x] selection.py — тесты подбора по бюджету (test_selection_page.py существует)
 - [x] tables.py — исправлены баги (unbound variable id_col_name), тесты таблиц БД, пагинации, удаления
 - [x] builds.py — тесты подборки сборок, save_build, select_builds_by_budget, render_cpu_gpu_tab, render_cpu_mb_tab, render_budget_tab
 
