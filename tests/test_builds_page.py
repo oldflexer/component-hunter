@@ -26,10 +26,10 @@ from dashboard.pages.builds import (
     get_ram_data,
     get_storage_data,
     load_saved_builds,
-    render_cpu_gpu_tab,
-    render_cpu_mb_tab,
     render,
     render_budget_tab,
+    render_cpu_gpu_tab,
+    render_cpu_mb_tab,
     render_saved_builds_tab,
     save_build,
     select_builds_by_budget,
@@ -1004,11 +1004,14 @@ class TestRenderBudgetTab:
             },
         }
 
-        with patch("dashboard.pages.builds.select_builds_by_budget", return_value=[variant]):
-            with patch("dashboard.pages.builds.safe_image"):
+        with (
+            patch("dashboard.pages.builds.select_builds_by_budget", return_value=[variant]),
+            patch("dashboard.pages.builds.safe_image"),
+        ):
                 render_budget_tab(MagicMock(), [], [], [], [], [], [], [], [])
                 mock_st.subheader.assert_called()
                 mock_st.metric.assert_called()
+
 
 
 class TestRenderSavedBuildsTab:
@@ -1049,11 +1052,14 @@ class TestRenderSavedBuildsTab:
         mock_st.expander.return_value = mock_expander
 
         db = MagicMock()
-        with patch("dashboard.pages.builds.load_saved_builds", return_value=[mock_build]):
-            with patch("dashboard.pages.builds.get_build_components_from_saved", return_value={"CPU": {"name": "Test CPU"}}):
-                with patch("dashboard.pages.builds.safe_image"):
+        with (
+            patch("dashboard.pages.builds.load_saved_builds", return_value=[mock_build]),
+            patch("dashboard.pages.builds.get_build_components_from_saved", return_value={"CPU": {"name": "Test CPU"}}),
+            patch("dashboard.pages.builds.safe_image"),
+        ):
                     render_saved_builds_tab(db)
                     mock_st.header.assert_called_with("Сохранённые сборки")
+
 
     @patch("dashboard.pages.builds.st")
     def test_render_saved_builds_tab_delete(self, mock_st):
@@ -1081,13 +1087,16 @@ class TestRenderSavedBuildsTab:
         mock_st.expander.return_value = mock_expander
 
         db = MagicMock()
-        with patch("dashboard.pages.builds.load_saved_builds", return_value=[mock_build]):
-            with patch("dashboard.pages.builds.delete_saved_build") as mock_delete:
-                with patch("dashboard.pages.builds.get_build_components_from_saved", return_value={"CPU": {"name": "Test CPU"}}):
-                    with patch("dashboard.pages.builds.safe_image"):
+        with (
+            patch("dashboard.pages.builds.load_saved_builds", return_value=[mock_build]),
+            patch("dashboard.pages.builds.delete_saved_build") as mock_delete,
+            patch("dashboard.pages.builds.get_build_components_from_saved", return_value={"CPU": {"name": "Test CPU"}}),
+            patch("dashboard.pages.builds.safe_image"),
+        ):
                         render_saved_builds_tab(db)
                         mock_delete.assert_called_with(db, 1)
                         mock_st.success.assert_called_with("Сборка удалена")
+
 
 
 class TestRender:
@@ -1105,12 +1114,15 @@ class TestRender:
         mock_executor.return_value.__enter__.return_value.submit.return_value = mock_future
 
         db = MagicMock()
-        with patch("dashboard.pages.builds.render_cpu_gpu_tab"):
-            with patch("dashboard.pages.builds.render_cpu_mb_tab"):
-                with patch("dashboard.pages.builds.render_budget_tab"):
-                    with patch("dashboard.pages.builds.render_saved_builds_tab"):
+        with (
+            patch("dashboard.pages.builds.render_cpu_gpu_tab"),
+            patch("dashboard.pages.builds.render_cpu_mb_tab"),
+            patch("dashboard.pages.builds.render_budget_tab"),
+            patch("dashboard.pages.builds.render_saved_builds_tab"),
+        ):
                         render(db)
                         mock_st.tabs.assert_called()
+
 
 
 class TestSelectBuildsByBudgetAltCase:
@@ -1297,6 +1309,5 @@ class TestCalculateCombinedMbEdgeCases:
 
     def test_zero_diff_inf(self):
         """Когда diff = 0, возвращается INF_REPLACEMENT."""
-        from dnsight.config.settings import INF_REPLACEMENT
         result = calculate_combined_mb(0.5, 0.8, 65, 65 / 35.0)
         assert result != float("inf")
