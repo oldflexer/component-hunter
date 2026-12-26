@@ -20,3 +20,6 @@ pandas==3.0.3
 
 # sheduler
 apscheduler==3.11.2
+
+# testing
+pytest==9.2.0
