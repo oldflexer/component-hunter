@@ -13,7 +13,7 @@ import time
 
 logger = get_logger("recalc", "logs/recalc.log", mode='a')
 
-def recalculate_scores(status=None, progress_bar=None, text_callback=None):
+def recalculate_scores(db, status=None, progress_bar=None, text_callback=None):
     """Пересчитать скоры для всех моделей компонентов.
 
     Пересчитывает скоры для Motherboard, RAM, PSU, Storage, Case, Cooler
