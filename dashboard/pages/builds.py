@@ -4,175 +4,134 @@ import json
 from datetime import datetime, timezone
 from sqlalchemy.orm import Session
 from concurrent.futures import ThreadPoolExecutor
-from dnsight.core.database import SessionLocal
 from dnsight.services.component_service import ComponentService
 from dnsight.core.models import Product, SavedBuild
-from dnsight.config.settings import GPU_TARGET_MULTIPLIER, TDP_PHASE_RATIO, INF_REPLACEMENT, CACHE_TTL
+from dnsight.config.settings import GPU_TARGET_MULTIPLIER, TDP_PHASE_RATIO, INF_REPLACEMENT
 from dashboard.utils import get_last_price
 
 
-@st.cache_data(ttl=CACHE_TTL)
-def get_cpu_data():
-    db = SessionLocal()
-    try:
-        service = ComponentService(db)
-        cpus = service.get_cpu_components()
-        return [{
-            "name": cpu.name,
-            "score": cpu.get_score(),
-            "benefit": cpu.get_benefit(),
-            "price": get_last_price(db, cpu._product.id) if cpu._product else 0,
-            "socket": cpu.get_socket(),
-            "tdp": cpu.get_tdp() if hasattr(cpu, "get_tdp") else 0,
-            "image_url": cpu._product.image_url if cpu._product else None,
-        } for cpu in cpus if cpu.get_score() is not None]
-    finally:
-        db.close()
+def get_cpu_data(db: Session):
+    service = ComponentService(db)
+    cpus = service.get_cpu_components()
+    return [{
+        "name": cpu.name,
+        "score": cpu.get_score(),
+        "benefit": cpu.get_benefit(),
+        "price": get_last_price(db, cpu._product.id) if cpu._product else 0,
+        "socket": cpu.get_socket(),
+        "tdp": cpu.get_tdp() if hasattr(cpu, "get_tdp") else 0,
+        "image_url": cpu._product.image_url if cpu._product else None,
+    } for cpu in cpus if cpu.get_score() is not None]
 
 
-@st.cache_data(ttl=CACHE_TTL)
-def get_gpu_data():
-    db = SessionLocal()
-    try:
-        service = ComponentService(db)
-        gpus = service.get_gpu_components()
-        return [{
-            "name": gpu.name,
-            "score": gpu.get_score(),
-            "benefit": gpu.get_benefit(),
-            "price": get_last_price(db, gpu._product.id) if gpu._product else 0,
-            "power": gpu.get_power() if hasattr(gpu, "get_power") else 0,
-            "gpu_length": gpu.get_length() if hasattr(gpu, "get_length") else 0,
-            "image_url": gpu._product.image_url if gpu._product else None,
-        } for gpu in gpus if gpu.get_score() is not None]
-    finally:
-        db.close()
+def get_gpu_data(db: Session):
+    service = ComponentService(db)
+    gpus = service.get_gpu_components()
+    return [{
+        "name": gpu.name,
+        "score": gpu.get_score(),
+        "benefit": gpu.get_benefit(),
+        "price": get_last_price(db, gpu._product.id) if gpu._product else 0,
+        "power": gpu.get_power() if hasattr(gpu, "get_power") else 0,
+        "gpu_length": gpu.get_length() if hasattr(gpu, "get_length") else 0,
+        "image_url": gpu._product.image_url if gpu._product else None,
+    } for gpu in gpus if gpu.get_score() is not None]
 
 
-@st.cache_data(ttl=CACHE_TTL)
-def get_mb_data():
-    db = SessionLocal()
-    try:
-        service = ComponentService(db)
-        mbs = service.get_mb_components()
-        # Пакетная загрузка изображений для всех материнских плат (избегаем N+1)
-        mb_product_ids = [mb.product_id for mb in mbs if mb.product_id]
-        mb_image_map = {}
-        if mb_product_ids:
-            mb_products = db.query(Product).filter(Product.id.in_(mb_product_ids)).all()
-            mb_image_map = {p.id: p.image_url for p in mb_products}
-        return [{
-            "name": mb.name,
-            "benefit": mb.get_benefit(),
-            "socket": mb.get_socket(),
-            "price": get_last_price(db, mb.product_id) if mb.product_id else 0,
-            "phase": mb.get_phase() if hasattr(mb, "get_phase") else 0,
-            "score": mb.get_score() or 0,
-            "image_url": mb_image_map.get(mb.product_id) if mb.product_id else None,
-        } for mb in mbs]
-    finally:
-        db.close()
+def get_mb_data(db: Session):
+    service = ComponentService(db)
+    mbs = service.get_mb_components()
+    # Пакетная загрузка изображений для всех материнских плат (избегаем N+1)
+    mb_product_ids = [mb.product_id for mb in mbs if mb.product_id]
+    mb_image_map = {}
+    if mb_product_ids:
+        mb_products = db.query(Product).filter(Product.id.in_(mb_product_ids)).all()
+        mb_image_map = {p.id: p.image_url for p in mb_products}
+    return [{
+        "name": mb.name,
+        "benefit": mb.get_benefit(),
+        "socket": mb.get_socket(),
+        "price": get_last_price(db, mb.product_id) if mb.product_id else 0,
+        "phase": mb.get_phase() if hasattr(mb, "get_phase") else 0,
+        "score": mb.get_score() or 0,
+        "image_url": mb_image_map.get(mb.product_id) if mb.product_id else None,
+    } for mb in mbs]
 
 
-@st.cache_data(ttl=CACHE_TTL)
-def get_ram_data():
-    db = SessionLocal()
-    try:
-        service = ComponentService(db)
-        rams = service.get_ram_components()
-        return [{
-            "name": ram.name,
-            "score": ram.get_score(),
-            "benefit": ram.get_benefit(),
-            "price": get_last_price(db, ram._product.id) if ram._product else 0,
-            "image_url": ram._product.image_url if ram._product else None,
-        } for ram in rams if ram.get_score() is not None]
-    finally:
-        db.close()
+def get_ram_data(db: Session):
+    service = ComponentService(db)
+    rams = service.get_ram_components()
+    return [{
+        "name": ram.name,
+        "score": ram.get_score(),
+        "benefit": ram.get_benefit(),
+        "price": get_last_price(db, ram._product.id) if ram._product else 0,
+        "image_url": ram._product.image_url if ram._product else None,
+    } for ram in rams if ram.get_score() is not None]
 
 
-@st.cache_data(ttl=CACHE_TTL)
-def get_case_data():
-    db = SessionLocal()
-    try:
-        service = ComponentService(db)
-        cases = service.get_case_components()
-        # Пакетная загрузка изображений для всех корпусов (избегаем N+1)
-        case_product_ids = [case.product_id for case in cases if case.product_id]
-        case_image_map = {}
-        if case_product_ids:
-            case_products = db.query(Product).filter(Product.id.in_(case_product_ids)).all()
-            case_image_map = {p.id: p.image_url for p in case_products}
-        return [{
-            "name": case.name,
-            "score": case.get_score(),
-            "benefit": case.get_benefit(),
-            "price": get_last_price(db, case.product_id) if case.product_id else 0,
-            "gpu_length_max": case.get_gpu_length_max(),
-            "cooler_height_max": case.get_cooler_height_max(),
-            "image_url": case_image_map.get(case.product_id) if case.product_id else None,
-        } for case in cases]
-    finally:
-        db.close()
+def get_case_data(db: Session):
+    service = ComponentService(db)
+    cases = service.get_case_components()
+    # Пакетная загрузка изображений для всех корпусов (избегаем N+1)
+    case_product_ids = [case.product_id for case in cases if case.product_id]
+    case_image_map = {}
+    if case_product_ids:
+        case_products = db.query(Product).filter(Product.id.in_(case_product_ids)).all()
+        case_image_map = {p.id: p.image_url for p in case_products}
+    return [{
+        "name": case.name,
+        "score": case.get_score(),
+        "benefit": case.get_benefit(),
+        "price": get_last_price(db, case.product_id) if case.product_id else 0,
+        "gpu_length_max": case.get_gpu_length_max(),
+        "cooler_height_max": case.get_cooler_height_max(),
+        "image_url": case_image_map.get(case.product_id) if case.product_id else None,
+    } for case in cases]
 
 
-@st.cache_data(ttl=CACHE_TTL)
-def get_cooler_data():
-    db = SessionLocal()
-    try:
-        service = ComponentService(db)
-        coolers = service.get_cooler_components()
-        # Пакетная загрузка изображений для всех кулеров (избегаем N+1)
-        cooler_product_ids = [cooler.product_id for cooler in coolers if cooler.product_id]
-        cooler_image_map = {}
-        if cooler_product_ids:
-            cooler_products = db.query(Product).filter(Product.id.in_(cooler_product_ids)).all()
-            cooler_image_map = {p.id: p.image_url for p in cooler_products}
-        return [{
-            "name": cooler.name,
-            "score": cooler.get_score(),
-            "benefit": cooler.get_benefit(),
-            "price": get_last_price(db, cooler.product_id) if cooler.product_id else 0,
-            "tdp": cooler.get_tdp(),
-            "image_url": cooler_image_map.get(cooler.product_id) if cooler.product_id else None,
-        } for cooler in coolers]
-    finally:
-        db.close()
+def get_cooler_data(db: Session):
+    service = ComponentService(db)
+    coolers = service.get_cooler_components()
+    # Пакетная загрузка изображений для всех кулеров (избегаем N+1)
+    cooler_product_ids = [cooler.product_id for cooler in coolers if cooler.product_id]
+    cooler_image_map = {}
+    if cooler_product_ids:
+        cooler_products = db.query(Product).filter(Product.id.in_(cooler_product_ids)).all()
+        cooler_image_map = {p.id: p.image_url for p in cooler_products}
+    return [{
+        "name": cooler.name,
+        "score": cooler.get_score(),
+        "benefit": cooler.get_benefit(),
+        "price": get_last_price(db, cooler.product_id) if cooler.product_id else 0,
+        "tdp": cooler.get_tdp(),
+        "image_url": cooler_image_map.get(cooler.product_id) if cooler.product_id else None,
+    } for cooler in coolers]
 
 
-@st.cache_data(ttl=CACHE_TTL)
-def get_psu_data():
-    db = SessionLocal()
-    try:
-        service = ComponentService(db)
-        psus = service.get_psu_components()
-        return [{
-            "name": psu.name,
-            "score": psu.get_score(),
-            "benefit": psu.get_benefit(),
-            "price": get_last_price(db, psu._product.id) if psu._product else 0,
-            "power": psu.get_power(),
-            "image_url": psu._product.image_url if psu._product else None,
-        } for psu in psus]
-    finally:
-        db.close()
+def get_psu_data(db: Session):
+    service = ComponentService(db)
+    psus = service.get_psu_components()
+    return [{
+        "name": psu.name,
+        "score": psu.get_score(),
+        "benefit": psu.get_benefit(),
+        "price": get_last_price(db, psu._product.id) if psu._product else 0,
+        "power": psu.get_power(),
+        "image_url": psu._product.image_url if psu._product else None,
+    } for psu in psus]
 
 
-@st.cache_data(ttl=CACHE_TTL)
-def get_storage_data():
-    db = SessionLocal()
-    try:
-        service = ComponentService(db)
-        storages = service.get_storage_components()
-        return [{
-            "name": storage.name,
-            "score": storage.get_score(),
-            "benefit": storage.get_benefit(),
-            "price": get_last_price(db, storage._product.id) if storage._product else 0,
-            "image_url": storage._product.image_url if storage._product else None,
-        } for storage in storages]
-    finally:
-        db.close()
+def get_storage_data(db: Session):
+    service = ComponentService(db)
+    storages = service.get_storage_components()
+    return [{
+        "name": storage.name,
+        "score": storage.get_score(),
+        "benefit": storage.get_benefit(),
+        "price": get_last_price(db, storage._product.id) if storage._product else 0,
+        "image_url": storage._product.image_url if storage._product else None,
+    } for storage in storages]
 
 
 def calculate_combined_gpu(cpu_benefit, gpu_benefit, cpu_delta, gpu_delta, cpu_score, gpu_score):
@@ -641,7 +600,7 @@ def render_budget_tab(db: Session, cpu_data, gpu_data, mb_data, ram_data, case_d
                     use_container_width=True,
                 ):
                     st.session_state["build_from_budget"] = variant["components"]
-                    st.switch_page("pages/build_assistant.py")
+                    st.switch_page("dashboard/pages/build_assistant.py")
 
                 if st.button(
                     f"Сохранить сборку",
@@ -665,14 +624,14 @@ def render(db: Session):
 
     # Загружаем данные параллельно
     with ThreadPoolExecutor() as executor:
-        future_cpu = executor.submit(get_cpu_data)
-        future_gpu = executor.submit(get_gpu_data)
-        future_mb = executor.submit(get_mb_data)
-        future_ram = executor.submit(get_ram_data)
-        future_case = executor.submit(get_case_data)
-        future_cooler = executor.submit(get_cooler_data)
-        future_psu = executor.submit(get_psu_data)
-        future_storage = executor.submit(get_storage_data)
+        future_cpu = executor.submit(get_cpu_data, db)
+        future_gpu = executor.submit(get_gpu_data, db)
+        future_mb = executor.submit(get_mb_data, db)
+        future_ram = executor.submit(get_ram_data, db)
+        future_case = executor.submit(get_case_data, db)
+        future_cooler = executor.submit(get_cooler_data, db)
+        future_psu = executor.submit(get_psu_data, db)
+        future_storage = executor.submit(get_storage_data, db)
         cpu_data = future_cpu.result()
         gpu_data = future_gpu.result()
         mb_data = future_mb.result()
