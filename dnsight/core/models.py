@@ -56,6 +56,7 @@ class Product(Base):
     model_id = Column(Integer, ForeignKey("models.id"), nullable=True)
     name = Column(String(200), nullable=False)
     url = Column(String(500), unique=True)   # dns_url
+    image_url = Column(String(500), nullable=True)  # ссылка на изображение товара
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
     updated_at = Column(DateTime, onupdate=lambda: datetime.now(timezone.utc))
     is_active = Column(Boolean, default=True, index=True)

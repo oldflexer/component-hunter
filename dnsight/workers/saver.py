@@ -546,7 +546,8 @@ def save_product_and_attributes(
     product_name: str,
     url: str,
     price: Optional[float],
-    specs: Dict[str, str]
+    specs: Dict[str, str],
+    image_url: Optional[str] = None,
 ) -> Product:
     """Сохранить продукт и его характеристики в базу данных.
 
@@ -605,6 +606,7 @@ def save_product_and_attributes(
     product = db.query(Product).filter_by(url=url).first()
     if product:
         product.name = product_name
+        product.image_url = image_url
         product.updated_at = datetime.now(timezone.utc)
         if model:
             product.model_id = model.id
@@ -613,7 +615,8 @@ def save_product_and_attributes(
             type_id=type_id_value,
             model_id=model.id if model else None,
             name=product_name,
-            url=url
+            url=url,
+            image_url=image_url,
         )
         db.add(product)
         db.flush()
