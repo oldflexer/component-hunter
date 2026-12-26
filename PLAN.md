@@ -21,7 +21,7 @@
 |---|--------|----------|-------|
 | ~~2.1~~ | ~~Удалить дублирующиеся константы в `settings.py`~~ | ✅ Готово | `dnsight/config/settings.py` |
 | ~~2.2~~ | ~~Синхронизировать `docs/STAGE1_AUDIT.md` с текущим кодом~~ | ✅ Готово | `docs/STAGE1_AUDIT.md` |
-| 2.3 | Унифицировать сигнатуры компонентов в `ComponentService` | `MotherboardComponent`, `CaseComponent`, `CoolerComponent` принимают `product_id`, а `CPUComponent`, `GPUComponent`, `RAMComponent`, `PSUComponent`, `StorageComponent` — `model_id`. Это создаёт несоответствия в `get_product_component()`. | `dnsight/services/component_service.py`, `dnsight/components/*.py` |
+| ~~2.3~~ | ~~Унифицировать сигнатуры компонентов в `ComponentService`~~ | ✅ Готово | `dnsight/services/component_service.py`, `dnsight/components/*.py` |
 
 ---
 
@@ -29,7 +29,7 @@
 
 | # | Задача | Описание | Файлы |
 |---|--------|----------|-------|
-| 3.1 | Добавить отсутствующие атрибуты в `attributes.py` | Для расчёта скоров нужны константы: M.2 слоты, LAN скорость для Motherboard; форм-фактор, длина GPU, высота кулера, вентиляторы для Case; TDP, тип, шум для Cooler (частично уже есть). | `dnsight/config/attributes.py` |
+| ~~3.1~~ | ~~Добавить отсутствующие атрибуты в `attributes.py`~~ | ✅ Проверено: все необходимые константы уже определены (ATTR_MB_M2_SLOTS, ATTR_MB_LAN_SPEED, ATTR_CASE_*, ATTR_COOLER_*) | `dnsight/config/attributes.py` |
 | 3.2 | Добавить типы компонентов в БД через миграцию или `init_db` | Убедиться, что все типы (CPU, GPU, Motherboard, RAM, PSU, Case, Cooler, Storage) создаются в `product_types` при инициализации. | `dnsight/core/database.py`, `migrations/` |
 | 3.3 | Добавить обработку ошибок при отсутствии Chrome в парсерах | Парсеры падают с `RuntimeError` если Chrome не установлен. Нужно добавить более понятное сообщение и fallback. | `dnsight/parsers/dns.py`, `dnsight/parsers/passmark.py` |
 | 3.4 | Добавить валидацию цен в `save_product_and_attributes` | Сейчас аномальные цены (>10 млн) фильтруются только в парсере. Нужна дополнительная проверка на уровне сохранения. | `dnsight/workers/saver.py` |
