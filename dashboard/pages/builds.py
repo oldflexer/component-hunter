@@ -604,7 +604,7 @@ def render_budget_tab(db: Session, cpu_data, gpu_data, mb_data, ram_data, case_d
                     st.metric("Остаток бюджета", f"{variant['remaining_budget']:,.0f} ₽")
 
                 if st.button(
-                    f"[Редактировать] Редактировать в ассистенте",
+                    f"Редактировать в ассистенте",
                     key=f"edit_build_{i}",
                     use_container_width=True,
                 ):
@@ -612,7 +612,7 @@ def render_budget_tab(db: Session, cpu_data, gpu_data, mb_data, ram_data, case_d
                     st.switch_page("pages/build_assistant.py")
 
                 if st.button(
-                    f"[Сохранить] Сохранить сборку",
+                    f"Сохранить сборку",
                     key=f"save_build_{i}",
                     use_container_width=True,
                 ):
@@ -686,7 +686,7 @@ def render_saved_builds_tab(db: Session):
                 st.metric("Реком. БП", f"{build.recommended_psu_power} Вт")
             with col3:
                 if st.button(
-                    "[Редактировать] Редактировать в ассистенте",
+                    "Редактировать в ассистенте",
                     key=f"edit_saved_{build.id}",
                     use_container_width=True,
                 ):
@@ -694,7 +694,7 @@ def render_saved_builds_tab(db: Session):
                     st.session_state["build_from_budget"] = components
                     st.switch_page("pages/build_assistant.py")
                 if st.button(
-                    "[Удалить] Удалить",
+                    "Удалить",
                     key=f"delete_saved_{build.id}",
                     use_container_width=True,
                 ):
