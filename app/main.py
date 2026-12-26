@@ -46,7 +46,7 @@ app.add_middleware(
 )
 
 # Подключение роутеров
-from app.api import components, builds, assistant, parsing, tables, change_log, settings, queries, heatmaps
+from app.api import components, builds, assistant, parsing, tables, change_log, settings, queries, heatmaps, diagnostics
 
 app.include_router(components.router, prefix="/api/components", tags=["components"])
 app.include_router(builds.router, prefix="/api/builds", tags=["builds"])
@@ -56,6 +56,8 @@ app.include_router(tables.router, prefix="/api/tables", tags=["tables"])
 app.include_router(change_log.router, prefix="/api/change-log", tags=["change-log"])
 app.include_router(settings.router, prefix="/api/settings", tags=["settings"])
 app.include_router(queries.router, prefix="/api/queries", tags=["queries"])
+app.include_router(heatmaps.router, prefix="/api/heatmaps", tags=["heatmaps"])
+app.include_router(diagnostics.router, prefix="/api/diagnostics", tags=["diagnostics"])
 
 
 @app.get("/health")
