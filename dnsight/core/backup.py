@@ -8,6 +8,15 @@ import argparse
 import shutil
 import os
 import sqlite3
+
+def vacuum_database(db_path: str) -> None:
+    conn = sqlite3.connect(db_path)
+    try:
+        conn.execute(VACUUM)
+        conn.commit()
+    finally:
+        conn.close()
+
 import logging
 from datetime import datetime
 from pathlib import Path

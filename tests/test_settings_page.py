@@ -235,9 +235,10 @@ class TestSettingsPage:
 
         try:
             from dashboard.pages.settings import render
+            from unittest.mock import patch as _patch
+            _mock_backup = _patch("dashboard.pages.settings.safe_create_backup", return_value=True).start()
             db = MagicMock()
             render(db)
-            from dashboard.pages.settings import safe_create_backup
-            safe_create_backup.assert_called_once()
+            _mock_backup.assert_called_once()
         finally:
             patch.stopall()
