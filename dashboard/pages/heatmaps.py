@@ -19,22 +19,19 @@ from dnsight.config.settings import GPU_TARGET_MULTIPLIER, CACHE_TTL, PHASE_TDP_
 HEATMAP_CACHE_TTL = 86400
 
 
-# --- Функции получения компонентов (с кэшированием и сортировкой) ---
-@st.cache_data(ttl=HEATMAP_CACHE_TTL, hash_funcs={Session: lambda _: None})
+# --- Функции получения компонентов (без кэширования, т.к. возвращают несериализуемые объекты) ---
 def get_cpu_components(db: Session):
     service = ComponentService(db)
     cpus = service.get_cpu_components()
     cpus.sort(key=lambda cpu: cpu.get_score() if cpu.get_score() is not None else 0, reverse=True)
     return cpus
 
-@st.cache_data(ttl=HEATMAP_CACHE_TTL, hash_funcs={Session: lambda _: None})
 def get_gpu_components(db: Session):
     service = ComponentService(db)
     gpus = service.get_gpu_components()
     gpus.sort(key=lambda gpu: gpu.get_score() if gpu.get_score() is not None else 0, reverse=True)
     return gpus
 
-@st.cache_data(ttl=HEATMAP_CACHE_TTL, hash_funcs={Session: lambda _: None})
 def get_mb_components(db: Session):
     service = ComponentService(db)
     return service.get_mb_components()
