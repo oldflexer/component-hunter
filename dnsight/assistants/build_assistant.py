@@ -179,7 +179,7 @@ class BuildAssistant:
 
         # Convert selected products to components for compatibility check
         selected_components = []
-        for comp_type, prod in self.state.selected_components.items():
+        for prod in self.state.selected_components.values():
             comp = self.component_service.get_product_component(prod)
             if comp:
                 selected_components.append(comp)
@@ -230,7 +230,7 @@ class BuildAssistant:
 
         # Convert selected products to components for compatibility check
         selected_components = []
-        for comp_type, prod in self.state.selected_components.items():
+        for prod in self.state.selected_components.values():
             comp = self.component_service.get_product_component(prod)
             if comp:
                 selected_components.append(comp)
@@ -293,7 +293,7 @@ class BuildAssistant:
 
         compatible = []
         selected_components = []
-        for comp_type, prod in self.state.selected_components.items():
+        for prod in self.state.selected_components.values():
             comp = self.component_service.get_product_component(prod)
             if comp:
                 selected_components.append(comp)

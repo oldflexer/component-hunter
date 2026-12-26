@@ -67,16 +67,18 @@ def render_step_indicator(assistant):
                     label = STEP_NAMES_RU[step]
                     button_type = "secondary"
 
-                if st.button(
-                    label,
-                    key=f"step_{step.value}",
-                    use_container_width=True,
-                    type=button_type,
+                if (
+                    st.button(
+                        label,
+                        key=f"step_{step.value}",
+                        use_container_width=True,
+                        type=button_type,
+                    )
+                    and not is_selected
                 ):
-                    if not is_selected:
-                        assistant.set_current_step(step)
-                        st.session_state.build_assistant_state = assistant.state
-                        st.rerun()
+                    assistant.set_current_step(step)
+                    st.session_state.build_assistant_state = assistant.state
+                    st.rerun()
 
 
 def render_totals_bar(assistant, component_service):
@@ -309,10 +311,9 @@ def render_current_step_options(assistant, component_service):
             cpu_prod = state.selected_components.get(BuildStep.CPU.value)
             if cpu_prod:
                 cpu_comp = component_service.get_product_component(cpu_prod)
-                if cpu_comp:
-                    if benefit > 0:
-                        optimal_score = (combined * combined) / benefit
-                        optimal_str = " | Оптимальность: " + f"{optimal_score:.4f}"
+                if cpu_comp and benefit > 0:
+                    optimal_score = (combined * combined) / benefit
+                    optimal_str = " | Оптимальность: " + f"{optimal_score:.4f}"
         elif current_step == BuildStep.CPU and state.is_component_selected(
             BuildStep.GPU.value
         ):
@@ -557,17 +558,19 @@ def render(db):
 
         col1, col2 = st.columns(2)
         with col1:
-            if state.current_step != RECOMMENDED_STEPS[0]:
-                if st.button("Назад", use_container_width=True):
-                    assistant.go_to_previous_step()
-                    st.session_state.build_assistant_state = assistant.state
-                    st.rerun()
+            if state.current_step != RECOMMENDED_STEPS[0] and st.button(
+                "Назад", use_container_width=True
+            ):
+                assistant.go_to_previous_step()
+                st.session_state.build_assistant_state = assistant.state
+                st.rerun()
         with col2:
-            if state.current_step != RECOMMENDED_STEPS[-1]:
-                if st.button("Вперёд", use_container_width=True):
-                    assistant.go_to_next_step()
-                    st.session_state.build_assistant_state = assistant.state
-                    st.rerun()
+            if state.current_step != RECOMMENDED_STEPS[-1] and st.button(
+                "Вперёд", use_container_width=True
+            ):
+                assistant.go_to_next_step()
+                st.session_state.build_assistant_state = assistant.state
+                st.rerun()
 
         st.markdown("---")
 

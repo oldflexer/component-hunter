@@ -70,7 +70,7 @@ class PassMarkParser:
             )
             self.driver.switch_to.window(self.driver.current_window_handle)
             logger.info("Инициализирован ChromeDriver для PassMark")
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             logger.error(f"Не удалось инициализировать ChromeDriver: {e}")
             self.driver = None
             return None
@@ -89,7 +89,7 @@ class PassMarkParser:
             search_input = WebDriverWait(driver, 20).until(
                 EC.presence_of_element_located((By.CSS_SELECTOR, "input#search_name"))
             )
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             logger.warning(f"Не найдено поле поиска #search_name на CPU Mega Page: {e}")
             return None
 
@@ -101,7 +101,7 @@ class PassMarkParser:
             WebDriverWait(driver, 15).until(
                 EC.presence_of_element_located((By.CSS_SELECTOR, "#cputable tbody tr"))
             )
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             logger.warning(
                 f"Таблица с результатами не загрузилась для CPU {model_name}: {e}"
             )
@@ -162,7 +162,7 @@ class PassMarkParser:
             search_input = WebDriverWait(driver, 20).until(
                 EC.presence_of_element_located((By.CSS_SELECTOR, "input#search_name"))
             )
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             logger.warning(f"Не найдено поле поиска #search_name на GPU Mega Page: {e}")
             return None
 
@@ -174,7 +174,7 @@ class PassMarkParser:
             WebDriverWait(driver, 15).until(
                 EC.presence_of_element_located((By.CSS_SELECTOR, "#cputable tbody tr"))
             )
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             logger.warning(
                 f"Таблица с результатами не загрузилась для GPU {model_name}: {e}"
             )

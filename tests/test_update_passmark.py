@@ -131,10 +131,12 @@ class TestUpdateModelScoresAndBenefit:
         db = MagicMock()
         db.query.return_value.filter_by.return_value.all.return_value = []
 
-        with patch("dnsight.workers.update_passmark.logger") as mock_logger:
-            with patch("dnsight.workers.update_passmark.update_benefit_for_product"):
-                update_model_scores_and_benefit(db, [1], 85.0)
-                mock_logger.info.assert_called()
+        with (
+            patch("dnsight.workers.update_passmark.logger") as mock_logger,
+            patch("dnsight.workers.update_passmark.update_benefit_for_product"),
+        ):
+            update_model_scores_and_benefit(db, [1], 85.0)
+            mock_logger.info.assert_called()
 
 
 class TestUpdatePassmarkScores:

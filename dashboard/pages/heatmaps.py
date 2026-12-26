@@ -258,7 +258,11 @@ def render(db: Session):
                 norm_mat,
                 x=gpu_names,
                 y=cpu_names,
-                labels=dict(x="GPU (чип)", y="CPU (модель)", color="Benefit (норм.)"),
+                labels={
+                    "x": "GPU (чип)",
+                    "y": "CPU (модель)",
+                    "color": "Benefit (норм.)",
+                },
                 title="Тепловая карта: Benefit_CPU × Benefit_GPU",
                 color_continuous_scale="Plasma",
                 aspect="auto",
@@ -276,9 +280,11 @@ def render(db: Session):
                 norm_mat,
                 x=gpu_names,
                 y=cpu_names,
-                labels=dict(
-                    x="GPU (чип)", y="CPU (модель)", color="Оптимальность (норм.)"
-                ),
+                labels={
+                    "x": "GPU (чип)",
+                    "y": "CPU (модель)",
+                    "color": "Оптимальность (норм.)",
+                },
                 title="Тепловая карта: (1/|Score_CPU×1.25 - Score_GPU|)¹/²",
                 color_continuous_scale="Plasma",
                 aspect="auto",
@@ -296,7 +302,11 @@ def render(db: Session):
                 norm_mat,
                 x=gpu_names,
                 y=cpu_names,
-                labels=dict(x="GPU (чип)", y="CPU (модель)", color="Кривая (норм.)"),
+                labels={
+                    "x": "GPU (чип)",
+                    "y": "CPU (модель)",
+                    "color": "Кривая (норм.)",
+                },
                 title="Тепловая карта: Benefit × Оптимальность",
                 color_continuous_scale="Plasma",
                 aspect="auto",
@@ -314,7 +324,11 @@ def render(db: Session):
                 norm_mat,
                 x=mb_names,
                 y=cpu_names,
-                labels=dict(x="Motherboard", y="CPU (модель)", color="Benefit (норм.)"),
+                labels={
+                    "x": "Motherboard",
+                    "y": "CPU (модель)",
+                    "color": "Benefit (норм.)",
+                },
                 title="Тепловая карта: Benefit_CPU × Benefit_MB (совместимые по сокету)",
                 color_continuous_scale="Plasma",
                 aspect="auto",
@@ -332,9 +346,11 @@ def render(db: Session):
                 norm_mat,
                 x=mb_names,
                 y=cpu_names,
-                labels=dict(
-                    x="Motherboard", y="CPU (модель)", color="Запас мощности (норм.)"
-                ),
+                labels={
+                    "x": "Motherboard",
+                    "y": "CPU (модель)",
+                    "color": "Запас мощности (норм.)",
+                },
                 title="Тепловая карта: (Phase * PHASE_TDP_RATIO) / (TDP / TDP_PHASE_RATIO)",
                 color_continuous_scale="Plasma",
                 aspect="auto",
@@ -352,7 +368,11 @@ def render(db: Session):
                 norm_mat,
                 x=mb_names,
                 y=cpu_names,
-                labels=dict(x="Motherboard", y="CPU (модель)", color="Кривая (норм.)"),
+                labels={
+                    "x": "Motherboard",
+                    "y": "CPU (модель)",
+                    "color": "Кривая (норм.)",
+                },
                 title="Тепловая карта: Benefit_CPU_MB × Power_CPU_MB",
                 color_continuous_scale="Plasma",
                 aspect="auto",

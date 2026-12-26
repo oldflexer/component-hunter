@@ -2,10 +2,10 @@ from datetime import datetime
 
 import streamlit as st
 
-from dnsight.core.database import get_setting_json, set_setting_json  # noqa: F401, RUF100
 from dnsight.config.settings import CATEGORY_MAPPING as CATEGORY_TO_TYPE
 from dnsight.config.settings import DNS_CATEGORIES, PASSMARK_CATEGORY_TO_TYPE
 from dnsight.core.backup import safe_create_backup
+from dnsight.core.database import get_setting_json, set_setting_json  # noqa: F401, RUF100
 
 
 def render(db):

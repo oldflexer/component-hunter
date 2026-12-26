@@ -27,7 +27,7 @@ def get_component_data(db: Session, component_type: str):
         )
 
     # Пакетная загрузка моделей (одним запросом вместо N+1)
-    model_ids = list(set(p.model_id for p in products if p.model_id))
+    model_ids = list({p.model_id for p in products if p.model_id})
     models = db.query(Model).filter(Model.id.in_(model_ids)).all() if model_ids else []
     model_dict = {m.id: m.name for m in models}
 

@@ -270,13 +270,15 @@ class TestSafeImage:
 
     def test_safe_image_valid_url(self):
         """Рендерит изображение если URL валиден."""
-        with patch("streamlit.image") as mock_image:
-            with patch("urllib.request.urlopen") as mock_urlopen:
-                mock_resp = MagicMock()
-                mock_resp.status = 200
-                mock_urlopen.return_value.__enter__.return_value = mock_resp
-                safe_image("https://example.com/image.jpg", width=100, caption="Test")
-                mock_image.assert_called_once()
+        with (
+            patch("streamlit.image") as mock_image,
+            patch("urllib.request.urlopen") as mock_urlopen,
+        ):
+            mock_resp = MagicMock()
+            mock_resp.status = 200
+            mock_urlopen.return_value.__enter__.return_value = mock_resp
+            safe_image("https://example.com/image.jpg", width=100, caption="Test")
+            mock_image.assert_called_once()
 
 
 from datetime import datetime, timedelta
@@ -378,30 +380,36 @@ class TestSafeImageExtended:
 
     def test_safe_image_http_error_400(self):
         """HTTP ошибка 400+ показывает caption."""
-        with patch("streamlit.caption") as mock_caption:
-            with patch("urllib.request.urlopen") as mock_urlopen:
-                mock_resp = MagicMock()
-                mock_resp.status = 404
-                mock_urlopen.return_value.__enter__.return_value = mock_resp
-                safe_image("https://example.com/image.jpg", width=100, caption="Test")
-                mock_caption.assert_called_once()
-                assert "HTTP 404" in mock_caption.call_args[0][0]
+        with (
+            patch("streamlit.caption") as mock_caption,
+            patch("urllib.request.urlopen") as mock_urlopen,
+        ):
+            mock_resp = MagicMock()
+            mock_resp.status = 404
+            mock_urlopen.return_value.__enter__.return_value = mock_resp
+            safe_image("https://example.com/image.jpg", width=100, caption="Test")
+            mock_caption.assert_called_once()
+            assert "HTTP 404" in mock_caption.call_args[0][0]
 
     def test_safe_image_http_exception(self):
         """HTTPError исключение показывает caption."""
-        with patch("streamlit.caption") as mock_caption:
-            with patch("urllib.request.urlopen") as mock_urlopen:
-                mock_urlopen.side_effect = Exception("Connection error")
-                safe_image("https://example.com/image.jpg", width=100, caption="Test")
-                # Должно не падать
-                assert True
+        with (
+            patch("streamlit.caption") as mock_caption,  # noqa: F841
+            patch("urllib.request.urlopen") as mock_urlopen,
+        ):
+            mock_urlopen.side_effect = Exception("Connection error")
+            safe_image("https://example.com/image.jpg", width=100, caption="Test")
+            # Должно не падать
+            assert True
 
     def test_safe_image_no_caption(self):
         """Без caption не вызывает st.caption."""
-        with patch("streamlit.caption") as mock_caption:
-            with patch("urllib.request.urlopen") as mock_urlopen:
-                mock_resp = MagicMock()
-                mock_resp.status = 200
-                mock_urlopen.return_value.__enter__.return_value = mock_resp
-                safe_image("https://example.com/image.jpg", width=100)
-                mock_caption.assert_not_called()
+        with (
+            patch("streamlit.caption") as mock_caption,
+            patch("urllib.request.urlopen") as mock_urlopen,
+        ):
+            mock_resp = MagicMock()
+            mock_resp.status = 200
+            mock_urlopen.return_value.__enter__.return_value = mock_resp
+            safe_image("https://example.com/image.jpg", width=100)
+            mock_caption.assert_not_called()

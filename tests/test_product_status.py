@@ -56,7 +56,7 @@ class TestProductStatusPage:
         # Dispose engine to release all SQLite connections
         try:
             self.db.get_bind().dispose()
-        except Exception:
+        except Exception:  # noqa: BLE001, S110
             pass
 
     def _setup_test_data(self):
@@ -103,7 +103,7 @@ class TestProductStatusPage:
         """Страница рендерится без ошибок при наличии данных."""
         try:
             render(self.db)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             # Streamlit может выдать предупреждения о отсутствии контекста,
             # но не должно быть критических ошибок в логике
             assert "product_status" in str(e) or "Streamlit" in str(type(e).__name__), (

@@ -36,14 +36,18 @@ class TestRandomSleep:
     def test_random_sleep_default_range(self):
         """random_sleep с параметрами по умолчанию не вызывает ошибок."""
         # Используем малый диапазон для ускорения теста
-        with patch("dnsight.core.utils.time.sleep") as mock_sleep:
-            with patch("dnsight.core.utils.random.uniform", return_value=0.5):
-                random_sleep()
-                mock_sleep.assert_called_once_with(0.5)
+        with (
+            patch("dnsight.core.utils.time.sleep") as mock_sleep,
+            patch("dnsight.core.utils.random.uniform", return_value=0.5),
+        ):
+            random_sleep()
+            mock_sleep.assert_called_once_with(0.5)
 
     def test_random_sleep_custom_range(self):
         """random_sleep с пользовательским диапазоном."""
-        with patch("dnsight.core.utils.time.sleep") as mock_sleep:
-            with patch("dnsight.core.utils.random.uniform", return_value=1.5):
-                random_sleep(min_sec=1.0, max_sec=3.0)
-                mock_sleep.assert_called_once_with(1.5)
+        with (
+            patch("dnsight.core.utils.time.sleep") as mock_sleep,
+            patch("dnsight.core.utils.random.uniform", return_value=1.5),
+        ):
+            random_sleep(min_sec=1.0, max_sec=3.0)
+            mock_sleep.assert_called_once_with(1.5)
