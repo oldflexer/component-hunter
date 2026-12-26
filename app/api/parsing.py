@@ -19,8 +19,9 @@ router = APIRouter()
 _parsing_tasks: dict[str, dict[str, Any]] = {}
 
 
-def _run_dns_parsing(task_id: str, categories: list[str], db: Session):
+def _run_dns_parsing(task_id: str, categories: list[str]):
     """Фоновая задача парсинга DNS."""
+    db = SessionLocal()
     try:
         _parsing_tasks[task_id]["status"] = "running"
         _parsing_tasks[task_id]["progress"] = 0
@@ -68,10 +69,13 @@ def _run_dns_parsing(task_id: str, categories: list[str], db: Session):
     except Exception as e:
         _parsing_tasks[task_id]["status"] = "error"
         _parsing_tasks[task_id]["message"] = f"Критическая ошибка: {e}"
+    finally:
+        db.close()
 
 
-def _run_passmark_update(task_id: str, update_cpu: bool, update_gpu: bool, db: Session):
+def _run_passmark_update(task_id: str, update_cpu: bool, update_gpu: bool):
     """Фоновая задача обновления PassMark."""
+    db = SessionLocal()
     try:
         _parsing_tasks[task_id]["status"] = "running"
         _parsing_tasks[task_id]["progress"] = 0
@@ -85,10 +89,13 @@ def _run_passmark_update(task_id: str, update_cpu: bool, update_gpu: bool, db: S
     except Exception as e:
         _parsing_tasks[task_id]["status"] = "error"
         _parsing_tasks[task_id]["message"] = f"Ошибка PassMark: {e}"
+    finally:
+        db.close()
 
 
-def _run_recalc_scores(task_id: str, db: Session):
+def _run_recalc_scores(task_id: str):
     """Фоновая задача пересчета скоров."""
+    db = SessionLocal()
     try:
         _parsing_tasks[task_id]["status"] = "running"
         _parsing_tasks[task_id]["progress"] = 0
@@ -102,6 +109,8 @@ def _run_recalc_scores(task_id: str, db: Session):
     except Exception as e:
         _parsing_tasks[task_id]["status"] = "error"
         _parsing_tasks[task_id]["message"] = f"Ошибка пересчета: {e}"
+    finally:
+        db.close()
 
 
 def get_db():
@@ -116,7 +125,6 @@ def get_db():
 def start_dns_parsing(
     background_tasks: BackgroundTasks,
     categories: list[str] | None = None,
-    db: Session = Depends(get_db),
 ):
     """Запуск парсинга DNS в фоновом режиме."""
     if categories is None:
@@ -129,7 +137,7 @@ def start_dns_parsing(
         "message": "Очередь...",
         "type": "dns",
     }
-    background_tasks.add_task(_run_dns_parsing, task_id, categories, db)
+    background_tasks.add_task(_run_dns_parsing, task_id, categories)
     return {"task_id": task_id, "status": "pending"}
 
 
@@ -138,7 +146,6 @@ def start_passmark_update(
     background_tasks: BackgroundTasks,
     update_cpu: bool = True,
     update_gpu: bool = True,
-    db: Session = Depends(get_db),
 ):
     """Запуск обновления PassMark в фоновом режиме."""
     task_id = str(uuid.uuid4())
@@ -148,14 +155,13 @@ def start_passmark_update(
         "message": "Очередь...",
         "type": "passmark",
     }
-    background_tasks.add_task(_run_passmark_update, task_id, update_cpu, update_gpu, db)
+    background_tasks.add_task(_run_passmark_update, task_id, update_cpu, update_gpu)
     return {"task_id": task_id, "status": "pending"}
 
 
 @router.post("/recalc")
 def start_recalc_scores(
     background_tasks: BackgroundTasks,
-    db: Session = Depends(get_db),
 ):
     """Запуск пересчета скоров в фоновом режиме."""
     task_id = str(uuid.uuid4())
@@ -165,7 +171,7 @@ def start_recalc_scores(
         "message": "Очередь...",
         "type": "recalc",
     }
-    background_tasks.add_task(_run_recalc_scores, task_id, db)
+    background_tasks.add_task(_run_recalc_scores, task_id)
     return {"task_id": task_id, "status": "pending"}
 
 
@@ -181,7 +187,6 @@ def get_parsing_status(task_id: str):
 def start_full_cycle(
     background_tasks: BackgroundTasks,
     categories: list[str] | None = None,
-    db: Session = Depends(get_db),
 ):
     """Запуск полного цикла: DNS -> PassMark -> Пересчет."""
     if categories is None:
@@ -196,13 +201,13 @@ def start_full_cycle(
     }
 
     def _run_full_cycle():
-        _run_dns_parsing(task_id, categories, db)
+        _run_dns_parsing(task_id, categories)
         if _parsing_tasks[task_id]["status"] == "completed":
             update_cpu = "CPU" in categories or any("cpu" in c.lower() for c in categories)
             update_gpu = "GPU" in categories or any("gpu" in c.lower() for c in categories)
-            _run_passmark_update(task_id, update_cpu, update_gpu, db)
+            _run_passmark_update(task_id, update_cpu, update_gpu)
         if _parsing_tasks[task_id]["status"] == "completed":
-            _run_recalc_scores(task_id, db)
+            _run_recalc_scores(task_id)
 
     background_tasks.add_task(_run_full_cycle)
     return {"task_id": task_id, "status": "pending"}

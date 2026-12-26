@@ -20,6 +20,16 @@ def get_db():
         db.close()
 
 
+def _safe_json_loads(val: str | None) -> dict | list | None:
+    """Безопасная десериализация JSON с fallback на None при битых данных."""
+    if not val:
+        return None
+    try:
+        return json.loads(val)
+    except (json.JSONDecodeError, TypeError):
+        return None
+
+
 @router.get("/")
 def get_change_log(
     table_name: str | None = None,
@@ -42,8 +52,8 @@ def get_change_log(
             "table_name": log.table_name,
             "record_id": log.record_id,
             "action": log.action,
-            "old_values": json.loads(log.old_values) if log.old_values else None,
-            "new_values": json.loads(log.new_values) if log.new_values else None,
+            "old_values": _safe_json_loads(log.old_values),
+            "new_values": _safe_json_loads(log.new_values),
             "changed_at": str(log.changed_at) if log.changed_at else None,
             "changed_by": log.changed_by,
         }
@@ -62,8 +72,8 @@ def get_change_log_detail(log_id: int, db: Session = Depends(get_db)):
         "table_name": log.table_name,
         "record_id": log.record_id,
         "action": log.action,
-        "old_values": json.loads(log.old_values) if log.old_values else None,
-        "new_values": json.loads(log.new_values) if log.new_values else None,
+        "old_values": _safe_json_loads(log.old_values),
+        "new_values": _safe_json_loads(log.new_values),
         "changed_at": str(log.changed_at) if log.changed_at else None,
         "changed_by": log.changed_by,
     }
