@@ -877,7 +877,8 @@ def render_budget_tab(
                     use_container_width=True,
                 ):
                     st.session_state["build_from_budget"] = variant["components"]
-                    st.switch_page("dashboard/pages/build_assistant.py")
+                    st.session_state["selected_page"] = "Ассистент сборки"
+                    st.rerun()
 
                 if st.button(
                     "Сохранить сборку",
@@ -1130,7 +1131,8 @@ def render_saved_builds_tab(db: Session):
                 ):
                     components = get_build_components_from_saved(build)
                     st.session_state["build_from_budget"] = components
-                    st.switch_page("dashboard/pages/build_assistant.py")
+                    st.session_state["selected_page"] = "Ассистент сборки"
+                    st.rerun()
                 if st.button(
                     "Удалить",
                     key=f"delete_saved_{build.id}",

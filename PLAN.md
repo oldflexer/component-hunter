@@ -94,7 +94,71 @@
 | 12.1 | Новые источники данных | Отменено пользователем |
 | 12.3 | Уведомления о ценах | Отменено пользователем |
 
-## 7. Следующие шаги
+## 7. Исправление критических ошибок (текущий сеанс)
+
+| ID | Файл | Проблема | Приоритет | Статус |
+|----|------|----------|-----------|--------|
+| B.1 | dashboard/pages/build_assistant.py:154-162, 343-354 | Экранированные кавычки в HTML классах — CSS .component-card.selected не срабатывает, индикаторы совместимости не отображаются | 🔴 Критично | ✅ Завершено |
+| B.2 | dashboard/pages/builds.py:880, 1133 | st.switch_page() из не-страницы, хрупкий относительный путь | 🔴 Критично | ✅ Завершено |
+| B.3 | dashboard/pages/selection.py:57-63 | Одна SQLAlchemy Session в 3 потоках ThreadPoolExecutor — не потокобезопасно | 🔴 Критично | ✅ Завершено |
+| B.4 | dashboard/pages/change_log.py:77-78 | json.loads() без try/except — битая JSON уронит страницу "История изменений" | 🔴 Критично | ✅ Завершено |
+| B.5 | dashboard/pages/heatmaps.py:235-238 | Одна SQLAlchemy Session в 3 потоках ThreadPoolExecutor — не потокобезопасно | 🔴 Критично | ✅ Завершено |
+| B.6 | dnsight/workers/saver.py:115-149 + app.py:120,172 | clear_seen_products() перед каждой категорией + mark_unseen_products_inactive — продукты других категорий помечаются неактивными | 🔴 Критично | ✅ Завершено |
+
+| B.7 | dashboard/pages/queries.py:93-95 | Данные в st.session_state кэшируются навсегда без инвалидации | 🟡 Средне | ⏳ Планируется |
+| B.8 | dnsight/workers/saver.py:97 | Модуль-level изменяемое состояние _seen_product_ids сохраняется между rerun | 🟡 Средне | ⏳ Планируется |
+| B.9 | dashboard/pages/tables.py:181, dashboard/pages/product_status.py:139 | == True вместо булева сравнения | 🟡 Средне | ⏳ Планируется |
+| B.10 | dashboard/pages/build_assistant.py:596-597 | Новый BuildAssistant при каждом rerun, потеря кэша | 🟡 Средне | ⏳ Планируется |
+
+| B.11 | app.py:454-459 | CSS инжектится дважды | 🟢 Низко | ⏳ Планируется |
+| B.12 | dashboard/pages/build_assistant.py:271 | Динамическое поле combined_scores не в BuildState dataclass | 🟢 Низко | ⏳ Планируется |
+| B.13 | dnsight/components/cpu.py:64, motherboard.py:99 | .strip() на потенциально None | 🟢 Низко | ⏳ Планируется |
+| B.14 | dnsight/components/cooler.py:161, case.py:175 | .split() на потенциально не-строковом значении | 🟢 Низко | ⏳ Планируется |
+| B.15 | dnsight/services/compatibility.py:230-231 | .strip() на потенциально None | 🟢 Низко | ⏳ Планируется |
+
+### Описание задач
+
+**B.1 — Исправить экранирование кавычек в HTML классах**
+- Убрать лишние обратные слэши перед кавычками в f-строках render_selected_components (строки 154-162) и render_current_step_options (строки 343-354)
+- class="component-card selected" → class="component-card selected"
+- После исправления CSS .component-card.selected и .indicator.ok/.warn/.conflict/.fallback начнут применяться
+
+**B.2 — Исправить st.switch_page в builds.py**
+- Заменить относительный путь "dashboard/pages/build_assistant.py" на абсолютный или использовать st.session_state для навигации
+- Убедиться, что кнопки "Редактировать в ассистенте" работают на страницах подборки и сохранённых сборок
+
+**B.3 — Исправить потокобезопасность SQLAlchemy Session в selection.py**
+- В каждом потоке (get_cpu_list, get_gpu_list, get_mb_list) создавать свою SessionLocal() вместо передачи общей db
+- Привести к паттерну, использованному в summary.py, builds.py, diagnostics.py
+
+**B.4 — Защитить json.loads от битых JSON в change_log.py**
+- Обернуть json.loads(log.old_values) и json.loads(log.new_values) в try/except json.JSONDecodeError
+- При ошибке парсинга отображать {} вместо падения всей страницы
+
+**B.5 — Исправить потокобезопасность SQLAlchemy Session в heatmaps.py**
+- В get_cpu_components, get_gpu_components, get_mb_components создавать свою SessionLocal() вместо использования общей db
+- Эти функции вызываются через executor.submit() с общей сессией
+
+**B.6 — Исправить логику маркировки продуктов неактивными в saver.py**
+- clear_seen_products() вызывается в app.py:120 перед каждой категорией, а затем mark_unseen_products_inactive в app.py:172 помечает все невидимые продукты данного типа как неактивные
+- Нужно убедиться, что mark_unseen_products_inactive ограничивается только текущим типом продукта
+
+**B.7 — Инвалидация кэша в queries.py**
+- Добавить механизм инвалидации st.session_state[data_key] при изменении данных (добавлении/удалении/обновлении продуктов)
+- Или добавить кнопку "Обновить данные" на странице "Запросы"
+
+**B.8 — Модуль-level состояние в saver.py**
+- _seen_product_ids: set[int] = set() на уровне модуля сохраняется между rerun Streamlit
+- Рассмотреть перенос в экземпляр класса или передачу через аргументы функций
+
+**B.9 — Заменить == True на булево сравнение**
+- dashboard/pages/tables.py:181: to_delete_mask = edited_df[delete_col] == True → .astype(bool)
+- dashboard/pages/product_status.py:139: selected_mask = edited_df["""] == True → .astype(bool)
+
+**B.10 — Переиспользование BuildAssistant в build_assistant.py**
+- Создавать BuildAssistant один раз и хранить в st.session_state, а не создавать новый при каждом rerun
+
+## 8. Следующие шаги
 
 **Эпик 15 — Миграция с Streamlit на FastAPI + HTML/JS** (выбран стек "A. FastAPI + HTML/JS frontend")
 

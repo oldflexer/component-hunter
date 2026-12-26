@@ -110,14 +110,14 @@ def run_dns_parsing(progress_bar=None, text_callback=None, categories=None) -> s
                 text_callback("    Скачайте Chrome: https://www.google.com/chrome/")
             st.cache_data.clear()
             return set()
+            # Clear seen products once before parsing all categories
+            from dnsight.workers.saver import clear_seen_products
+            clear_seen_products()
+
         for idx_cat, cat_key in enumerate(categories, 1):
             type_name = CATEGORY_TO_TYPE[cat_key]
             if text_callback:
                 text_callback(f"DNS: {cat_key} ({idx_cat}/{total_categories})")
-
-            # Clear seen products for this category
-            from dnsight.workers.saver import clear_seen_products
-            clear_seen_products()
 
             try:
                 products = parser.parse_category(cat_key)
@@ -169,7 +169,10 @@ def run_dns_parsing(progress_bar=None, text_callback=None, categories=None) -> s
                 time.sleep(0.1)
 
             # Mark unseen products as inactive for this category
-            mark_unseen_products_inactive(db, type_name)
+
+            # Mark unseen products as inactive for each parsed type
+            for processed_type in processed_types:
+                mark_unseen_products_inactive(db, processed_type)
 
     except Exception as e:
         dashboard_logger.exception("Критическая ошибка в DNS")

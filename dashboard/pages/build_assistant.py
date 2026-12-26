@@ -151,11 +151,11 @@ def render_selected_components(assistant, component_service):
             safe_image(product.image_url, width=100, caption=product.name)
             st.markdown(
                 f"""
-                <div class=\"component-card selected\">
-                    <div class=\"name\">{STEP_NAMES_RU[step]}: {product.name}</div>
-                    <div class=\"specs\">{spec_str}</div>
-                    <div class=\"price\">{format_price(price)}</div>
-                    <div class=\"benefit\">Benefit: {benefit_str}</div>
+                <div class="component-card selected">
+                    <div class="name">{STEP_NAMES_RU[step]}: {product.name}</div>
+                    <div class="specs">{spec_str}</div>
+                    <div class="price">{format_price(price)}</div>
+                    <div class="benefit">Benefit: {benefit_str}</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -342,12 +342,12 @@ def render_current_step_options(assistant, component_service):
         safe_image(product.image_url, width=80, caption=product.name)
         st.markdown(
             f"""
-            <div class=\"component-card\">
-                <div class=\"indicator {indicator_class}\">{indicator}</div>
-                <div class=\"name\">{product.name}</div>
-                <div class=\"specs\">{spec_str}</div>
-                <div class=\"price\">{price_str}</div>
-                <div class=\"benefit\">Benefit: {benefit_str}{combined_str}{optimal_str}</div>
+            <div class="component-card">
+                <div class="indicator {indicator_class}">{indicator}</div>
+                <div class="name">{product.name}</div>
+                <div class="specs">{spec_str}</div>
+                <div class="price">{price_str}</div>
+                <div class="benefit">Benefit: {benefit_str}{combined_str}{optimal_str}</div>
             </div>
             """,
             unsafe_allow_html=True,
