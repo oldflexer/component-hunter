@@ -14,7 +14,7 @@ from dnsight.core.models import ProductType, Product, Model, ModelScore, PriceHi
 from dnsight.services.component_service import ComponentService
 from dnsight.services.compatibility import CompatibilityService
 from dnsight.config.settings import ComponentType
-from dashboard.utils import get_last_price, get_last_score, get_last_benefit
+from dnsight.core.metrics import get_last_price, get_last_score, get_last_benefit
 
 
 def timed(name, func, *args, **kwargs):
