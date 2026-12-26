@@ -4,7 +4,7 @@
 
 Режимы:
   --activate-all      Установить is_active=True для всех продуктов
-  --deactivate-stale  Установить is_active=False для продуктов с updated_at старше N дней
+  --deactivate-stale  Установить is_active=False для продуктов без PriceHistory за N дней
   --days              Количество дней для определения "устаревших" (по умолчанию 28)
 
 Перед любыми изменениями создаётся специальный бэкап БД.
@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from dnsight.core.database import SessionLocal, init_db
 from dnsight.core.backup import safe_create_backup
-from dnsight.core.models import Product
+from dnsight.core.models import Product, PriceHistory
 
 # Настройка логирования
 LOG_FILE = Path(__file__).parent.parent / "logs" / "product_activity.log"
@@ -71,25 +71,36 @@ def activate_all_products(db) -> int:
 
 
 def deactivate_stale_products(db, days: int) -> int:
-    """Установить is_active=False для продуктов с updated_at старше days дней.
+    """Установить is_active=False для продуктов без PriceHistory за days дней.
     
-    Продукты с updated_at = NULL не затрагиваются (NULL сравнения в SQL возвращают NULL, не True).
+    Продукт считается устаревшим, если у него НЕТ записей в PriceHistory
+    с timestamp >= cutoff (now - days).
     """
     cutoff = datetime.now(UTC) - timedelta(days=days)
-    logger.info(f"Отсечка для деактивации: updated_at < {cutoff}")
+    logger.info(f"Отсечка для деактивации: последняя цена >= {cutoff}")
     
     products = (
         db.query(Product)
         .filter(Product.is_active == True)
-        .filter(Product.updated_at < cutoff)
+        .filter(
+            ~Product.price_history.any(PriceHistory.timestamp >= cutoff)
+        )
         .all()
     )
     count = len(products)
     for product in products:
+        # Получаем дату последней цены для лога
+        last_price = (
+            db.query(PriceHistory)
+            .filter(PriceHistory.product_id == product.id)
+            .order_by(PriceHistory.timestamp.desc())
+            .first()
+        )
+        last_price_str = last_price.timestamp if last_price else "никогда"
         product.is_active = False
         logger.info(
             f"Деактивирован (устарел): {product.name} (ID: {product.id}, "
-            f"updated_at: {product.updated_at})"
+            f"последняя цена: {last_price_str})"
         )
     if count > 0:
         db.commit()
@@ -109,7 +120,7 @@ def main():
     parser.add_argument(
         "--deactivate-stale",
         action="store_true",
-        help="Установить is_active=False для продуктов без обновлений более N дней",
+        help="Установить is_active=False для продуктов без PriceHistory за N дней",
     )
     parser.add_argument(
         "--days",
@@ -154,7 +165,7 @@ def main():
         # Этап 2: Деактивация устаревших
         if args.deactivate_stale:
             logger.info("=" * 60)
-            logger.info(f"Этап 2: Деактивация продуктов без обновлений > {args.days} дней")
+            logger.info(f"Этап 2: Деактивация продуктов без PriceHistory > {args.days} дней")
             logger.info("=" * 60)
             deactivated = deactivate_stale_products(db, args.days)
             print_report(db, "ПОСЛЕ деактивации устаревших")
