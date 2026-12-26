@@ -42,6 +42,57 @@ from ..config.attributes import (
 
 logger = get_logger("saver", "logs/saver.log", mode='a')
 
+# Track products seen during current parsing run
+_seen_product_ids: set[int] = set()
+
+
+def mark_product_seen(product_id: int):
+    """Mark a product as seen during current parsing run."""
+    _seen_product_ids.add(product_id)
+
+
+def get_seen_product_ids() -> set[int]:
+    """Get the set of product IDs seen in current parsing run."""
+    return _seen_product_ids.copy()
+
+
+def clear_seen_products():
+    """Clear the set of seen product IDs (call at start of new parsing run)."""
+    _seen_product_ids.clear()
+
+
+def mark_unseen_products_inactive(db: Session, type_name: Optional[str] = None):
+    """Mark products as inactive if they weren't seen in the current parsing run.
+    
+    Args:
+        db: Database session
+        type_name: Optional product type to limit the scope (e.g., "CPU", "GPU")
+    """
+    from dnsight.core.models import Product, ProductType
+    
+    query = db.query(Product).filter(Product.is_active == True)
+    
+    if type_name:
+        pt = db.query(ProductType).filter_by(name=type_name).first()
+        if pt:
+            query = query.filter(Product.type_id == pt.id)
+    
+    active_products = query.all()
+    
+    marked_inactive = 0
+    for product in active_products:
+        if product.id not in _seen_product_ids:
+            product.is_active = False
+            marked_inactive += 1
+            logger.info(f"Marked product as inactive: {product.name} (ID: {product.id})")
+    
+    if marked_inactive > 0:
+        db.commit()
+        logger.info(f"Marked {marked_inactive} products as inactive for type: {type_name or 'all'}")
+    
+    # Clear seen products for next run
+    clear_seen_products()
+
 def normalize_gpu_model(raw_model: str) -> str:
     """Нормализует название GPU до вида 'GeForce RTX 5060' или 'Radeon RX 7650 GRE'."""
     nvidia_patterns = [
@@ -614,4 +665,5 @@ def save_product_and_attributes(
     db.commit()
     logger.info(f"Сохранён продукт {product_name} с {len(specs)} характеристиками")
     update_benefit_for_product(product, db)
+    mark_product_seen(product.id)
     return product
