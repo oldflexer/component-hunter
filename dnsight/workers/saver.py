@@ -6,14 +6,32 @@ import re
 from ..core.models import Product, Attribute, AttributeValue, ProductType, PriceHistory, Model, ModelScore
 from ..core.logging import get_logger
 from ..calculators.benefit import update_benefit_for_product
+from ..calculators.normalization import (
+    norm_linear, norm_log, norm_categorical, norm_threshold, norm_inverse_linear,
+    norm_power_margin,
+    extract_number, extract_pcie_version, sum_phases, find_key_contains, get_spec_value,
+    MB_PHASES_MAX, MB_M2_SLOTS_MAX, MB_RAM_SLOTS_MAPPING,
+    RAM_FREQ_MIN, RAM_FREQ_MAX, RAM_CL_MIN, RAM_CL_MAX,
+    RAM_CAPACITY_THRESHOLDS, RAM_ECC_MAPPING, RAM_HEATSINK_MAPPING,
+    PSU_CERT_MAPPING, PSU_CABLES_MAPPING,
+    STORAGE_INTERFACE_MAPPING, STORAGE_READ_MIN, STORAGE_READ_MAX,
+    STORAGE_CAPACITY_THRESHOLDS, STORAGE_TBW_THRESHOLDS,
+    CASE_FORM_FACTOR_MAPPING, CASE_GPU_LENGTH_MAX, CASE_CPU_COOLER_HEIGHT_MAX, CASE_FANS_MAX,
+    COOLER_TYPE_MAPPING, COOLER_TDP_MAX, COOLER_NOISE_MAX, COOLER_NOISE_MIN,
+    PCIE_VERSION_MAPPING, LAN_SPEED_MAPPING
+)
 from dnsight.config.attributes import (
     ATTR_GPU_CHIP, ATTR_MB_PCIE, ATTR_MODEL, ATTR_MB_PHASES, ATTR_MB_FREQ,
-    ATTR_MB_MAX_RAM, ATTR_MB_CHANNELS, ATTR_PSU_CABLES, ATTR_PSU_CERT, ATTR_PSU_POWER,
+    ATTR_MB_MAX_RAM, ATTR_MB_CHANNELS, ATTR_MB_SLOTS, ATTR_MB_M2_SLOTS, ATTR_MB_LAN_SPEED,
+    ATTR_PSU_CABLES, ATTR_PSU_CERT, ATTR_PSU_POWER,
     ATTR_PSU_PROTECTIONS, ATTR_PSU_SLEEVING, ATTR_PSU_STANDARD, ATTR_RAM_CAS,
     ATTR_RAM_ECC, ATTR_RAM_FREQ, ATTR_RAM_HEATSINK, ATTR_RAM_MODULE, ATTR_RAM_TOTAL,
+    ATTR_RAM_CHANNELS,
     ATTR_STORAGE_CAPACITY, ATTR_STORAGE_READ, ATTR_STORAGE_WRITE,
-    ATTR_STORAGE_TBW, ATTR_STORAGE_DWPD, ATTR_STORAGE_WARRANTY,
-    ATTR_STORAGE_WARRANTY_ALT, ATTR_STORAGE_WARRANTY_ALT2
+    ATTR_STORAGE_TBW, ATTR_STORAGE_DWPD, ATTR_STORAGE_INTERFACE,
+    ATTR_STORAGE_WARRANTY, ATTR_STORAGE_WARRANTY_ALT, ATTR_STORAGE_WARRANTY_ALT2,
+    ATTR_CASE_FORM_FACTOR, ATTR_CASE_GPU_LENGTH, ATTR_CASE_CPU_COOLER_HEIGHT, ATTR_CASE_FANS,
+    ATTR_COOLER_TDP, ATTR_COOLER_TYPE, ATTR_COOLER_NOISE
 )
 # from dnsight.config.settings import TDP_PHASE_RATIO  # если нужно
 
@@ -65,213 +83,208 @@ def get_or_create_model(db: Session, model_name: str, type_id: int) -> Model:
     return model
 
 def calculate_motherboard_score(specs: Dict[str, str]) -> Optional[float]:
-    def extract_number(value: str) -> float:
-        if not value:
-            return 1.0
-        match = re.search(r'(\d+(?:\.\d+)?)', value)
-        return float(match.group(1)) if match else 1.0
-
-    def sum_phases(value: str) -> int:
-        if not value:
-            return 1
-        numbers = re.findall(r'\d+', value)
-        return sum(int(n) for n in numbers) if numbers else 1
-
-    def find_key_contains(*substrings):
-        for key in specs.keys():
-            if all(sub in key for sub in substrings):
-                return key
-        return None
-
-    # Поиск ключей
-    channels_key = find_key_contains("Количество каналов памяти")
-    if not channels_key:
-        channels_key = find_key_contains("Каналы памяти")
-    max_ram_key = find_key_contains("Максимальный объем памяти")
-    if not max_ram_key:
-        max_ram_key = find_key_contains("Макс. объем памяти")
-    freq_key = find_key_contains("Максимальная частота памяти", "JEDEC")
-    if not freq_key:
-        freq_key = find_key_contains("Максимальная частота памяти")
-    pcie_key = find_key_contains("Версия PCI Express")
-    if not pcie_key:
-        pcie_key = find_key_contains("PCI Express")
-    phases_key = find_key_contains("Количество фаз питания")
-    if not phases_key:
-        phases_key = find_key_contains("Фазы питания")
-
-    channels = int(extract_number(specs.get(channels_key))) if channels_key else 1
-    max_ram = extract_number(specs.get(max_ram_key)) if max_ram_key else 1.0
-    freq = extract_number(specs.get(freq_key)) if freq_key else 1.0
-    pcie = extract_number(specs.get(pcie_key)) if pcie_key else 1.0
-    phases = sum_phases(specs.get(phases_key)) if phases_key else 1
-
-    score = (channels * max_ram * freq * pcie * phases) ** (1 / 2)
-    logger.info(f"Вычислен скор для MB: {score} (каналы={channels}, max_ram={max_ram}, частота={freq}, PCIe={pcie}, фазы={phases})")
+    """
+    Вычисляет скор материнской платы на основе нормализованных характеристик.
+    
+    Веса (сумма = 1.0):
+    - VRM фазы: 0.20
+    - PCIe версия: 0.25
+    - Макс. частота RAM: 0.25
+    - M.2 слоты: 0.15
+    - Слоты RAM: 0.10
+    - LAN: 0.05
+    
+    Возвращает скор в диапазоне [0, 100].
+    """
+    # VRM фазы
+    phases_raw = get_spec_value(specs, "Количество фаз питания", "Фазы питания")
+    phases = sum_phases(phases_raw) if phases_raw else 0
+    phases_norm = norm_linear(phases, 0, MB_PHASES_MAX)
+    
+    # PCIe версия
+    pcie_raw = get_spec_value(specs, "Версия PCI Express", "PCI Express")
+    pcie_version = extract_pcie_version(pcie_raw) if pcie_raw else None
+    pcie_norm = norm_categorical(str(pcie_version) if pcie_version else None, PCIE_VERSION_MAPPING)
+    
+    # Макс. частота RAM
+    freq_raw = get_spec_value(specs, "Максимальная частота памяти", "JEDEC", "Максимальная частота памяти")
+    freq = extract_number(freq_raw) if freq_raw else None
+    freq_norm = norm_linear(freq, RAM_FREQ_MIN, RAM_FREQ_MAX)
+    
+    # M.2 слоты
+    m2_raw = get_spec_value(specs, "Количество разъемов M.2", "M.2 слот", "M.2 разъем")
+    m2_slots = extract_number(m2_raw) if m2_raw else None
+    m2_norm = norm_linear(m2_slots, 0, MB_M2_SLOTS_MAX)
+    
+    # Слоты RAM
+    slots_raw = get_spec_value(specs, "Количество слотов памяти", "Слоты памяти")
+    slots = extract_number(slots_raw) if slots_raw else None
+    slots_norm = norm_categorical(str(int(slots)) if slots else None, MB_RAM_SLOTS_MAPPING)
+    
+    # LAN скорость
+    lan_raw = get_spec_value(specs, "Скорость сетевого адаптера", "LAN", "Ethernet", "Сетевой")
+    lan_norm = norm_categorical(lan_raw, LAN_SPEED_MAPPING)
+    
+    # Взвешенная сумма
+    score_0_1 = (
+        0.20 * phases_norm +
+        0.25 * pcie_norm +
+        0.25 * freq_norm +
+        0.15 * m2_norm +
+        0.10 * slots_norm +
+        0.05 * lan_norm
+    )
+    
+    # Масштабируем к [0, 100]
+    score = score_0_1 * 100
+    
+    logger.info(
+        f"Вычислен скор для MB: {score:.1f} "
+        f"(фазы={phases}→{phases_norm:.2f}, PCIe={pcie_version}→{pcie_norm:.2f}, "
+        f"freq={freq}→{freq_norm:.2f}, M.2={m2_slots}→{m2_norm:.2f}, "
+        f"slots={slots}→{slots_norm:.2f}, LAN={lan_raw}→{lan_norm:.2f})"
+    )
     return score
 
 def calculate_ram_score(specs: Dict[str, str]) -> Optional[float]:
     """
-    Вычисляет скор оперативной памяти по характеристикам.
-    Формула: total * module * ecc_coeff * freq * (1 / cl) * heatsink_coeff
+    Вычисляет скор оперативной памяти на основе нормализованных характеристик.
+    
+    Веса (сумма = 1.0):
+    - Ёмкость (total): 0.40 (пороговая: 8→0.5, 16-32→1.0, 64→0.9)
+    - Частота: 0.35 (линейно 2400-6400 МГц)
+    - Тайминги CL: 0.15 (обратная: 14→1.0, 22→0.0)
+    - Каналы: 0.10 (1→0.0, 2→0.5, 4→1.0)
+    
+    ECC и радиатор — небольшие бонусы (множители к итоговому скору).
+    
+    Возвращает скор в диапазоне [0, 100].
     """
-    import os
-
-    def extract_number(value: str) -> float:
-        if not value:
-            return 0.0
-        match = re.search(r'(\d+(?:\.\d+)?)', value)
-        return float(match.group(1)) if match else 0.0
-
-    def get_ecc_coeff(value: str) -> float:
-        if not value:
-            return float(os.getenv("RAM_ECC_NO", "1.0"))
-        value = value.strip().lower()
-        if "да" in value or "есть" in value or "yes" in value:
-            return float(os.getenv("RAM_ECC_YES", "1.5"))
-        else:
-            return float(os.getenv("RAM_ECC_NO", "1.0"))
-
-    def get_heatsink_coeff(value: str) -> float:
-        if not value:
-            return float(os.getenv("RAM_HEATSINK_NO", "0.5"))
-        value = value.strip().lower()
-        if "да" in value or "есть" in value or "yes" in value:
-            return float(os.getenv("RAM_HEATSINK_YES", "1.0"))
-        else:
-            return float(os.getenv("RAM_HEATSINK_NO", "0.5"))
-
-    total_raw = specs.get(ATTR_RAM_TOTAL)
-    total = extract_number(total_raw)
-    if total == 0:
-        logger.warning(f"Не удалось извлечь суммарный объем из '{total_raw}'")
-        return None
-
-    module_raw = specs.get(ATTR_RAM_MODULE)
-    module = extract_number(module_raw)
-    if module == 0:
-        module = total
-        logger.info(f"Объём модуля не найден, используем суммарный: {module}")
-
-    # --- ИЗМЕНЕНИЯ ЗДЕСЬ: fallback для частоты ---
-    freq_raw = specs.get(ATTR_RAM_FREQ)
-    freq = extract_number(freq_raw)
-    if freq == 0:
-        # Пробуем альтернативный ключ "Частота"
-        freq_raw_alt = specs.get("Частота")
-        if freq_raw_alt:
-            freq = extract_number(freq_raw_alt)
-            if freq != 0:
-                logger.info(f"Частота взята из альтернативного ключа 'Частота': {freq}")
-    if freq == 0:
-        logger.warning(f"Не удалось извлечь частоту из '{freq_raw}' (и из альтернатив)")
-        return None
-
-    cl_raw = specs.get(ATTR_RAM_CAS)
-    cl = extract_number(cl_raw)
-    if cl == 0:
-        logger.warning(f"Не удалось извлечь CAS Latency из '{cl_raw}'")
-        return None
-
-    ecc_coeff = get_ecc_coeff(specs.get(ATTR_RAM_ECC))
-    heatsink_coeff = get_heatsink_coeff(specs.get(ATTR_RAM_HEATSINK))
-
-    score = (total * module * ecc_coeff * freq * (1.0 / cl) * heatsink_coeff) ** (1 / 1.25)
-    logger.info(f"Вычислен скор для RAM: {score:.2f} (total={total}, module={module}, ecc={ecc_coeff}, "
-                f"freq={freq}, cl={cl}, heatsink={heatsink_coeff})")
+    # Ёмкость (total)
+    total_raw = get_spec_value(specs, "Суммарный объем памяти", "Объем памяти")
+    total = extract_number(total_raw) if total_raw else None
+    
+    # Частота
+    freq_raw = get_spec_value(specs, "Тактовая частота", "Частота", ATTR_RAM_FREQ)
+    freq = extract_number(freq_raw) if freq_raw else None
+    
+    # CL (CAS Latency)
+    cl_raw = get_spec_value(specs, "CAS Latency", "CL", ATTR_RAM_CAS)
+    cl = extract_number(cl_raw) if cl_raw else None
+    
+    # Каналы памяти
+    channels_raw = get_spec_value(specs, "Количество каналов памяти", "Каналы памяти", ATTR_RAM_CHANNELS)
+    channels = extract_number(channels_raw) if channels_raw else None
+    
+    # ECC (бонус)
+    ecc_raw = get_spec_value(specs, "ECC-память", "ECC", ATTR_RAM_ECC)
+    ecc_norm = norm_categorical(ecc_raw, RAM_ECC_MAPPING)
+    
+    # Радиатор (бонус)
+    heatsink_raw = get_spec_value(specs, "Наличие радиатора", "Радиатор", ATTR_RAM_HEATSINK)
+    heatsink_norm = norm_categorical(heatsink_raw, RAM_HEATSINK_MAPPING)
+    
+    # Нормализация основных признаков
+    # Ёмкость - пороговая
+    cap_norm = norm_threshold(total, RAM_CAPACITY_THRESHOLDS)
+    
+    # Частота - линейная
+    freq_norm = norm_linear(freq, RAM_FREQ_MIN, RAM_FREQ_MAX)
+    
+    # CL - обратная линейная (меньше лучше)
+    cl_norm = norm_inverse_linear(cl, RAM_CL_MIN, RAM_CL_MAX)
+    
+    # Каналы - категориальная
+    channels_norm = norm_categorical(str(int(channels)) if channels else None, {1: 0.0, 2: 0.5, 4: 1.0})
+    
+    # Взвешенная сумма основных признаков
+    score_0_1 = (
+        0.40 * cap_norm +
+        0.35 * freq_norm +
+        0.15 * cl_norm +
+        0.10 * channels_norm
+    )
+    
+    # Бонусы: ECC и радиатор дают небольшой буст (макс +10% каждый)
+    bonus_multiplier = 1.0
+    if ecc_norm > 0:
+        bonus_multiplier *= 1.05  # +5% за ECC
+    if heatsink_norm > 0:
+        bonus_multiplier *= 1.05  # +5% за радиатор
+    
+    score_0_1 = min(score_0_1 * bonus_multiplier, 1.0)
+    
+    # Масштабируем к [0, 100]
+    score = score_0_1 * 100
+    
+    logger.info(
+        f"Вычислен скор для RAM: {score:.1f} "
+        f"(total={total}→{cap_norm:.2f}, freq={freq}→{freq_norm:.2f}, "
+        f"cl={cl}→{cl_norm:.2f}, channels={channels}→{channels_norm:.2f}, "
+        f"ecc={ecc_norm:.2f}, heatsink={heatsink_norm:.2f}, bonus={bonus_multiplier:.2f})"
+    )
     return score
 
-def calculate_psu_score(specs: Dict[str, str]) -> Optional[float]:
+def calculate_psu_score(specs: Dict[str, str], target_watt: Optional[float] = None) -> Optional[float]:
     """
-    Вычисляет скор блока питания по характеристикам.
-    Формула: power * cert_coeff * standard_coeff * protections_coeff * cables_coeff * sleeving_coeff
+    Вычисляет скор блока питания на основе нормализованных характеристик.
+    
+    Веса (сумма = 1.0):
+    - Мощность: 0.50 (нормированная к target_watt)
+    - Сертификат 80 PLUS: 0.25
+    - Модульность кабелей: 0.15
+    - Защиты: 0.10
+    
+    Args:
+        specs: характеристики БП
+        target_watt: целевая мощность системы (TDP CPU + TDP GPU + 100Вт запас).
+                     Если не указано, используется 600Вт как дефолт.
+    
+    Возвращает скор в диапазоне [0, 100].
     """
-    import os
-
-    def extract_number(value: str) -> float:
-        if not value:
-            return 0.0
-        match = re.search(r'(\d+(?:\.\d+)?)', value)
-        return float(match.group(1)) if match else 0.0
-
-    def get_cert_coeff(value: str) -> float:
-        if not value:
-            return float(os.getenv("PSU_CERT_80PLUS_NO", "1.0"))
-        # Нормализуем: убираем пробелы, приводим к нижнему регистру
-        value = value.strip().lower()
-        if "titanium" in value:
-            return float(os.getenv("PSU_CERT_80PLUS_TITANIUM", "4.0"))
-        elif "platinum" in value:
-            return float(os.getenv("PSU_CERT_80PLUS_PLATINUM", "3.5"))
-        elif "gold" in value:
-            return float(os.getenv("PSU_CERT_80PLUS_GOLD", "3.0"))
-        elif "silver" in value:
-            return float(os.getenv("PSU_CERT_80PLUS_SILVER", "2.5"))
-        elif "bronze" in value:
-            return float(os.getenv("PSU_CERT_80PLUS_BRONZE", "2.0"))
-        elif "standard" in value:
-            return float(os.getenv("PSU_CERT_80PLUS_STANDARD", "1.5"))
-        else:
-            return float(os.getenv("PSU_CERT_80PLUS_NO", "1.0"))
-
-    def get_standard_coeff(value: str) -> float:
-        if not value:
-            return 1.0
-        # Ищем последнее число вида "2.4"
-        matches = re.findall(r'(\d+\.\d+)', value)
-        if matches:
-            return float(matches[-1])
-        matches = re.findall(r'(\d+)', value)
-        if matches:
-            return float(matches[-1])
-        return 1.0
-
-    def get_protections_coeff(value: str) -> float:
-        if not value:
-            return float(os.getenv("PSU_PROTECTIONS_DEFAULT", "0.5"))
-        # Считаем количество элементов через запятую
-        items = [item.strip() for item in value.split(',') if item.strip()]
-        return float(len(items))
-
-    def get_cables_coeff(value: str) -> float:
-        if not value:
-            return float(os.getenv("PSU_CABLES_NO", "1.0"))
-        value = value.strip().lower()
-        if "полностью модульный" in value or "full" in value:
-            return float(os.getenv("PSU_CABLES_FULL", "2.0"))
-        elif "полумодульный" in value or "semi" in value:
-            return float(os.getenv("PSU_CABLES_SEMI", "1.5"))
-        else:
-            return float(os.getenv("PSU_CABLES_NO", "1.0"))
-
-    def get_sleeving_coeff(value: str) -> float:
-        if not value:
-            return float(os.getenv("PSU_SLEEVING_NO", "0.5"))
-        value = value.strip().lower()
-        if "индивидуальная тканевая оплетка" in value or "individual" in value:
-            return float(os.getenv("PSU_SLEEVING_INDIVIDUAL", "2.0"))
-        elif "защитная оплетка" in value or "protective" in value:
-            return float(os.getenv("PSU_SLEEVING_PROTECTIVE", "1.5"))
-        elif "оплетка" in value or "sleeved" in value:
-            return float(os.getenv("PSU_SLEEVING_YES", "1.0"))
-        else:
-            return float(os.getenv("PSU_SLEEVING_NO", "0.5"))
-
-    power_raw = specs.get(ATTR_PSU_POWER)
-    power = extract_number(power_raw)
-    if power == 0:
-        logger.warning(f"Не удалось извлечь мощность из '{power_raw}'")
-        return None
-
-    cert_coeff = get_cert_coeff(specs.get(ATTR_PSU_CERT))
-    standard_coeff = get_standard_coeff(specs.get(ATTR_PSU_STANDARD))
-    protections_coeff = get_protections_coeff(specs.get(ATTR_PSU_PROTECTIONS))
-    cables_coeff = get_cables_coeff(specs.get(ATTR_PSU_CABLES))
-    sleeving_coeff = get_sleeving_coeff(specs.get(ATTR_PSU_SLEEVING))
-
-    score = (power * cert_coeff * standard_coeff * protections_coeff * cables_coeff * sleeving_coeff) ** (1 / 1.25)
-    logger.info(f"Вычислен скор для PSU: {score:.2f} (мощность={power}, сертификат={cert_coeff}, "
-                f"стандарт={standard_coeff}, защиты={protections_coeff}, кабели={cables_coeff}, оплетка={sleeving_coeff})")
+    if target_watt is None:
+        target_watt = 600.0  # дефолт для средней игровой системы
+    
+    # Мощность
+    power_raw = get_spec_value(specs, "Мощность", "Номинал", ATTR_PSU_POWER)
+    power = extract_number(power_raw) if power_raw else None
+    power_norm = norm_power_margin(power, target_watt)
+    
+    # Сертификат 80 PLUS
+    cert_raw = get_spec_value(specs, "Сертификат 80 PLUS", "Сертификат", ATTR_PSU_CERT)
+    cert_norm = norm_categorical(cert_raw, PSU_CERT_MAPPING)
+    
+    # Модульность кабелей
+    cables_raw = get_spec_value(specs, "Отстегивающиеся кабели", "Модульность", ATTR_PSU_CABLES)
+    cables_norm = norm_categorical(cables_raw, PSU_CABLES_MAPPING)
+    
+    # Защиты
+    protections_raw = get_spec_value(specs, "Технологии защиты", "Защиты", ATTR_PSU_PROTECTIONS)
+    # Нормализуем: считаем количество защит, максимум 6 основных (OVP, UVP, OCP, OPP, SCP, OTP)
+    protections_count = 0
+    if protections_raw:
+        protections_list = [p.strip().lower() for p in protections_raw.split(',') if p.strip()]
+        known_protections = {'ovp', 'uvp', 'ocp', 'opp', 'scp', 'otp', 'oip', 'uip', 'ovp', 'uvp'}
+        protections_count = sum(1 for p in protections_list if any(kp in p for kp in known_protections))
+    protections_norm = norm_linear(protections_count, 0, 6)
+    
+    # Взвешенная сумма
+    score_0_1 = (
+        0.50 * power_norm +
+        0.25 * cert_norm +
+        0.15 * cables_norm +
+        0.10 * protections_norm
+    )
+    
+    # Масштабируем к [0, 100]
+    score = score_0_1 * 100
+    
+    logger.info(
+        f"Вычислен скор для PSU: {score:.1f} "
+        f"(power={power}->{power_norm:.2f}, cert={cert_raw}->{cert_norm:.2f}, "
+        f"cables={cables_raw}->{cables_norm:.2f}, protections={protections_count}->{protections_norm:.2f}, "
+        f"target_watt={target_watt})"
+    )
     return score
 
 def extract_number_and_unit(value: str):
@@ -291,124 +304,156 @@ def extract_number_and_unit(value: str):
 
 def calculate_storage_score(specs: Dict[str, str]) -> Optional[float]:
     """
-    Вычисляет скор накопителя по характеристикам.
-    Формула: capacity_GB * read_MBps * write_MBps * tbw_TB * dwpd
-    Если TBW или DWPD отсутствуют, пытается вычислить их через "Гарантию продавца" и скорость записи.
-    """
-    def extract_number_and_unit(value: str):
-        if not value:
-            return None, None
-        match = re.search(r'([\d.]+)\s*([A-Za-zА-Яа-я/]+)', value)
-        if match:
-            num = float(match.group(1))
-            unit = match.group(2).strip()
-            return num, unit
-        match = re.search(r'([\d.]+)', value)
-        if match:
-            return float(match.group(1)), None
-        return None, None
-
-    def extract_months(value: str) -> Optional[int]:
-        """Извлекает количество месяцев из строки вида '24 мес.', '36 мес.', '2 года'."""
-        if not value:
-            return None
-        value = value.strip().strip('.')
-        match = re.search(r'(\d+)\s*(мес|месяц|месяца|месяцев|года|год|лет)', value, re.IGNORECASE)
-        if match:
-            num = int(match.group(1))
-            unit = match.group(2).lower()
-            if 'мес' in unit:
-                return num
-            elif 'год' in unit or 'лет' in unit:
-                return num * 12
-        # Если не удалось, пробуем просто число (считаем месяцами)
-        match = re.search(r'(\d+)', value)
-        if match:
-            return int(match.group(1))
-        return None
-
-    def get_value(key, target_unit=None):
-        raw = specs.get(key)
-        if not raw:
-            return None
-        num, unit = extract_number_and_unit(raw)
-        if num is None:
-            return None
-        if target_unit == 'GB':
-            if unit and ('TB' in unit or 'ТБ' in unit):
-                return num * 1000
-            return num
-        elif target_unit == 'MBps':
-            if unit and ('GB' in unit or 'ГБ' in unit or 'G' in unit):
-                return num * 1000
-            return num
-        elif target_unit == 'TB':
-            if unit and ('GB' in unit or 'ГБ' in unit):
-                return num / 1000
-            return num
-        elif target_unit == 'dwpd':
-            return num
-        return num
+    Вычисляет скор накопителя на основе нормализованных характеристик.
     
-    def find_key_containing(*substrings):
-        for key in specs.keys():
-            key_lower = key.lower()
-            if any(sub in key_lower for sub in substrings):
-                return key
-        return None
-
-    capacity = get_value(ATTR_STORAGE_CAPACITY, 'GB')
-    read = get_value(ATTR_STORAGE_READ, 'MBps')
-    write = get_value(ATTR_STORAGE_WRITE, 'MBps')
-    tbw_raw = get_value(ATTR_STORAGE_TBW, 'TB')
-    dwpd_raw = get_value(ATTR_STORAGE_DWPD, 'dwpd')
-
-    # Поиск гарантии (гибко)
-    warranty_raw = None
-    warranty_key = find_key_containing("гарантия")
-    if warranty_key:
-        warranty_raw = specs[warranty_key]
-    else:
-        # Если нет "гарантия", ищем "срок эксплуатации" или "срок службы"
-        service_key = find_key_containing("срок эксплуатации", "срок службы")
-        if service_key:
-            warranty_raw = specs[service_key]
-
-    tbw = tbw_raw
-    dwpd = dwpd_raw
-
-    # Если TBW отсутствует, пробуем вычислить по гарантии и скорости записи
-    if tbw is None and warranty_raw and write is not None:
-        months = extract_months(warranty_raw)
-        if months is not None:
-            # гарантия в секундах: месяцы * 2592000 (30 дней * 24 * 3600)
-            warranty_seconds = months * 2592000
-            tbw = (warranty_seconds * write / 1048576) ** 0.5
-            logger.info(f"TBW вычислен по гарантии: {tbw:.2f} (месяцы={months}, write={write})")
-
-    # Если DWPD отсутствует, пробуем вычислить по TBW, ёмкости и гарантии
-    if dwpd is None and tbw is not None and capacity is not None:
-        if warranty_raw:
-            months = extract_months(warranty_raw)
-            if months is not None:
-                warranty_years = months / 12
-                capacity_tb = capacity / 1000
-                if capacity_tb > 0 and warranty_years > 0:
-                    dwpd = tbw / (capacity_tb * 365 * warranty_years)
-                    logger.info(f"DWPD вычислен: {dwpd:.4f} (TBW={tbw}, capacity={capacity}GB, warranty={months}мес)")
-                else:
-                    # Альтернативный вариант: используем дни
-                    warranty_days = months * 30
-                    dwpd = tbw / (capacity * warranty_days)
-                    logger.info(f"DWPD вычислен (альт.): {dwpd:.4f} (TBW={tbw}, capacity={capacity}GB, days={warranty_days})")
-
-    if None in (capacity, read, write, tbw, dwpd):
-        logger.warning(f"Недостаточно данных для Storage: capacity={capacity}, read={read}, write={write}, tbw={tbw}, dwpd={dwpd}")
-        return None
-
-    score = (capacity * read * write * tbw * dwpd) ** (1 / 3)
-    logger.info(f"Вычислен скор для Storage: {score:.2f} (capacity={capacity} GB, read={read} MB/s, write={write} MB/s, tbw={tbw} TB, dwpd={dwpd})")
+    Веса (сумма = 1.0):
+    - Интерфейс: 0.40 (NVMe 5.0->1.0, 4.0->0.8, 3.0->0.6, SATA->0.4, HDD->0.2)
+    - Скорость чтения: 0.30 (линейно 500-7000 МБ/с)
+    - Ёмкость: 0.20 (пороговая)
+    - TBW: 0.10 (пороговая)
+    
+    Возвращает скор в диапазоне [0, 100].
+    """
+    # Интерфейс
+    interface_raw = get_spec_value(specs, "Интерфейс", "Тип интерфейса", ATTR_STORAGE_INTERFACE)
+    interface_norm = norm_categorical(interface_raw, STORAGE_INTERFACE_MAPPING)
+    
+    # Скорость чтения
+    read_raw = get_spec_value(specs, "Максимальная скорость последовательного чтения", "Скорость чтения", ATTR_STORAGE_READ)
+    read = extract_number(read_raw) if read_raw else None
+    read_norm = norm_linear(read, STORAGE_READ_MIN, STORAGE_READ_MAX)
+    
+    # Ёмкость (с обработкой единиц ТБ/ГБ)
+    capacity_raw = get_spec_value(specs, "Объем накопителя", "Ёмкость", "Объем", ATTR_STORAGE_CAPACITY)
+    capacity = None
+    if capacity_raw:
+        num = extract_number(capacity_raw)
+        if num is not None:
+            # Проверяем единицы измерения
+            raw_lower = capacity_raw.lower()
+            if 'тб' in raw_lower or 'tb' in raw_lower:
+                capacity = num * 1000  # ТБ -> ГБ
+            else:
+                capacity = num  # считаем ГБ
+    capacity_norm = norm_threshold(capacity, STORAGE_CAPACITY_THRESHOLDS)
+    
+    # TBW
+    tbw_raw = get_spec_value(specs, "Максимальный ресурс записи (TBW)", "TBW", "Ресурс записи", ATTR_STORAGE_TBW)
+    tbw = extract_number(tbw_raw) if tbw_raw else None
+    tbw_norm = norm_threshold(tbw, STORAGE_TBW_THRESHOLDS)
+    
+    # Взвешенная сумма
+    score_0_1 = (
+        0.40 * interface_norm +
+        0.30 * read_norm +
+        0.20 * capacity_norm +
+        0.10 * tbw_norm
+    )
+    
+    # Масштабируем к [0, 100]
+    score = score_0_1 * 100
+    
+    logger.info(
+        f"Вычислен скор для Storage: {score:.1f} "
+        f"(interface={interface_raw}->{interface_norm:.2f}, read={read}->{read_norm:.2f}, "
+        f"capacity={capacity}->{capacity_norm:.2f}, tbw={tbw}->{tbw_norm:.2f})"
+    )
     return score
+
+
+
+
+def calculate_case_score(specs: Dict[str, str]) -> Optional[float]:
+    """
+    Вычисляет скор корпуса на основе нормализованных характеристик.
+    
+    Веса (сумма = 1.0):
+    - Форм-фактор: 0.30
+    - Длина GPU: 0.30
+    - Высота кулера CPU: 0.20
+    - Вентиляторы: 0.20
+    
+    Возвращает скор в диапазоне [0, 100].
+    """
+    # Форм-фактор
+    form_factor_raw = get_spec_value(specs, "Форм-фактор", "Тип корпуса", ATTR_CASE_FORM_FACTOR)
+    form_factor_norm = norm_categorical(form_factor_raw, CASE_FORM_FACTOR_MAPPING)
+    
+    # Длина GPU
+    gpu_length_raw = get_spec_value(specs, "Максимальная длина видеокарты", "Длина GPU", "Длина видеокарты", ATTR_CASE_GPU_LENGTH)
+    gpu_length = extract_number(gpu_length_raw) if gpu_length_raw else None
+    gpu_length_norm = norm_linear(gpu_length, 0, CASE_GPU_LENGTH_MAX)
+    
+    # Высота кулера CPU
+    cooler_height_raw = get_spec_value(specs, "Максимальная высота кулера CPU", "Высота кулера", "Высота кулера процессора", ATTR_CASE_CPU_COOLER_HEIGHT)
+    cooler_height = extract_number(cooler_height_raw) if cooler_height_raw else None
+    cooler_height_norm = norm_linear(cooler_height, 0, CASE_CPU_COOLER_HEIGHT_MAX)
+    
+    # Вентиляторы
+    fans_raw = get_spec_value(specs, "Количество вентиляторов", "Вентиляторы", ATTR_CASE_FANS)
+    fans = extract_number(fans_raw) if fans_raw else None
+    fans_norm = norm_linear(fans, 0, CASE_FANS_MAX)
+    
+    # Взвешенная сумма
+    score_0_1 = (
+        0.30 * form_factor_norm +
+        0.30 * gpu_length_norm +
+        0.20 * cooler_height_norm +
+        0.20 * fans_norm
+    )
+    
+    # Масштабируем к [0, 100]
+    score = score_0_1 * 100
+    
+    logger.info(
+        f"Вычислен скор для Case: {score:.1f} "
+        f"(form_factor={form_factor_raw}->{form_factor_norm:.2f}, gpu_length={gpu_length}->{gpu_length_norm:.2f}, "
+        f"cooler_height={cooler_height}->{cooler_height_norm:.2f}, fans={fans}->{fans_norm:.2f})"
+    )
+    return score
+
+
+def calculate_cooler_score(specs: Dict[str, str]) -> Optional[float]:
+    """
+    Вычисляет скор системы охлаждения на основе нормализованных характеристик.
+    
+    Веса (сумма = 1.0):
+    - TDP обработки: 0.60 (нормированная к COOLER_TDP_MAX)
+    - Тип: 0.25
+    - Шум: 0.15 (обратная линейная)
+    
+    Возвращает скор в диапазоне [0, 100].
+    """
+    # TDP обработки
+    tdp_raw = get_spec_value(specs, "TDP обработки", "TDP", "Тепловыделение", ATTR_COOLER_TDP)
+    tdp = extract_number(tdp_raw) if tdp_raw else None
+    tdp_norm = norm_linear(tdp, 0, COOLER_TDP_MAX)
+    
+    # Тип охлаждения
+    type_raw = get_spec_value(specs, "Тип охлаждения", "Тип", ATTR_COOLER_TYPE)
+    type_norm = norm_categorical(type_raw, COOLER_TYPE_MAPPING)
+    
+    # Шум
+    noise_raw = get_spec_value(specs, "Уровень шума", "Шум", "Уровень шума (дБА)", ATTR_COOLER_NOISE)
+    noise = extract_number(noise_raw) if noise_raw else None
+    noise_norm = norm_inverse_linear(noise, COOLER_NOISE_MIN, COOLER_NOISE_MAX)
+    
+    # Взвешенная сумма
+    score_0_1 = (
+        0.60 * tdp_norm +
+        0.25 * type_norm +
+        0.15 * noise_norm
+    )
+    
+    # Масштабируем к [0, 100]
+    score = score_0_1 * 100
+    
+    logger.info(
+        f"Вычислен скор для Cooler: {score:.1f} "
+        f"(tdp={tdp}->{tdp_norm:.2f}, type={type_raw}->{type_norm:.2f}, noise={noise}->{noise_norm:.2f})"
+    )
+    return score
+
 
 def save_product_and_attributes(
     db: Session,
@@ -534,6 +579,32 @@ def save_product_and_attributes(
             )
             db.add(new_score)
             logger.info(f"Добавлен скор {score} для модели Storage {model.name}")
+
+    # Для Case вычисляем скор
+    if type_name == "Case" and model:
+        score = calculate_case_score(specs)
+        if score is not None:
+            new_score = ModelScore(
+                model_id=model.id,
+                score=score,
+                source="dns_case_formula",
+                updated_at=datetime.utcnow()
+            )
+            db.add(new_score)
+            logger.info(f"Добавлен скор {score} для модели Case {model.name}")
+
+    # Для Cooler вычисляем скор
+    if type_name == "Cooler" and model:
+        score = calculate_cooler_score(specs)
+        if score is not None:
+            new_score = ModelScore(
+                model_id=model.id,
+                score=score,
+                source="dns_cooler_formula",
+                updated_at=datetime.utcnow()
+            )
+            db.add(new_score)
+            logger.info(f"Добавлен скор {score} для модели Cooler {model.name}")
 
     db.commit()
     logger.info(f"Сохранён продукт {product_name} с {len(specs)} характеристиками")
