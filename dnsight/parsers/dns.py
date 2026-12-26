@@ -11,11 +11,9 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import TimeoutException
 from bs4 import BeautifulSoup
 
-from ..config.settings import DNS_CATEGORIES, REQUEST_TIMEOUT, RETRY_ATTEMPTS_EMPTY, RETRY_DELAY_EMPTY, URL_LOAD_ATTEMPTS, SCROLL_MAX_ATTEMPTS, ANOMALY_THRESHOLD, SCRIPT_TIMEOUT
+from ..config.settings import DNS_CATEGORIES, REQUEST_TIMEOUT, RETRY_ATTEMPTS_EMPTY, RETRY_DELAY_EMPTY, URL_LOAD_ATTEMPTS, SCROLL_MAX_ATTEMPTS, ANOMALY_THRESHOLD, SCRIPT_TIMEOUT, COOLDOWN_SECONDS, SAFE_GET_MAX_ATTEMPTS, EXPAND_SLEEP_MIN, EXPAND_SLEEP_MAX, DRIVER_RESTART_PAGES
 from ..core.logging import get_logger
 from ..utils.chrome_version import detect_chrome_version, is_chrome_installed
-
-COOLDOWN_SECONDS = 300  # 5 минут
 
 class DNSParser:
     def __init__(self, log_file="logs/parser.log", log_level=logging.INFO, headless: bool = False):
@@ -23,6 +21,7 @@ class DNSParser:
         self.base_url = "https://www.dns-shop.ru"
         self.driver = None
         self.headless = headless
+        self._pages_processed = 0
 
     def _get_driver(self):
         if self.driver is not None:
@@ -57,7 +56,19 @@ class DNSParser:
         
         return self.driver
 
-    def safe_get(self, url: str, max_attempts: int = 3) -> bool:
+    def _restart_driver(self):
+        """Перезапускает драйвер для предотвращения утечек памяти и таймаутов рендерера."""
+        if self.driver:
+            try:
+                self.driver.quit()
+                self.logger.info("Драйвер перезапущен для предотвращения утечек памяти")
+            except Exception as e:
+                self.logger.warning(f"Ошибка при закрытии драйвера: {e}")
+        self.driver = None
+        self._pages_processed = 0
+        return self._get_driver()
+
+    def safe_get(self, url: str, max_attempts: int = SAFE_GET_MAX_ATTEMPTS) -> bool:
         """Загружает URL с повторными попытками при таймауте рендерера."""
         for attempt in range(max_attempts):
             try:
@@ -65,7 +76,7 @@ class DNSParser:
                 return True
             except TimeoutException:
                 self.logger.warning(f"Таймаут загрузки {url}, попытка {attempt+1}/{max_attempts}")
-                time.sleep(5)
+                time.sleep(RETRY_DELAY)
         self.logger.error(f"Не удалось загрузить {url} после {max_attempts} попыток")
         return False
 
@@ -124,7 +135,7 @@ class DNSParser:
                 if attempt == 1:
                     self.logger.error(f"Не удалось загрузить {url} после 2 попыток")
                     return []
-                time.sleep(random.uniform(5, 10))
+                time.sleep(random.uniform(EXPAND_SLEEP_MIN, EXPAND_SLEEP_MAX))
         else:
             self.logger.error(f"Не удалось загрузить {url} после всех попыток")
             return []
@@ -137,7 +148,7 @@ class DNSParser:
             )
             city_element.click()
             self.logger.info("Кликнут текущий город, ожидаем модальное окно")
-            time.sleep(random.uniform(5, 10))
+            time.sleep(random.uniform(EXPAND_SLEEP_MIN, EXPAND_SLEEP_MAX))
 
             input_selector = 'input[data-city-select="city-modal-input-attr"], input[placeholder="Найти город"]'
             city_input = WebDriverWait(driver, 30).until(
@@ -146,14 +157,14 @@ class DNSParser:
             city_input.clear()
             city_input.send_keys("Каменск-Уральский")
             self.logger.info("Введён город 'Каменск-Уральский'")
-            time.sleep(random.uniform(5, 10))
+            time.sleep(random.uniform(EXPAND_SLEEP_MIN, EXPAND_SLEEP_MAX))
 
             target_button = WebDriverWait(driver, 30).until(
                 EC.element_to_be_clickable((By.XPATH, "//button//mark[contains(text(),'Каменск-Уральский')]/ancestor::button"))
             )
             target_button.click()
             self.logger.info("Выбран город 'Каменск-Уральский'")
-            time.sleep(random.uniform(5, 10))
+            time.sleep(random.uniform(EXPAND_SLEEP_MIN, EXPAND_SLEEP_MAX))
         except Exception as e:
             self.logger.warning(f"Не удалось сменить город: {e}. Продолжаем с текущим городом.")
         # --- Парсинг ---
@@ -225,7 +236,7 @@ class DNSParser:
         scrolling = True
         while scrolling:
             driver.execute_script("window.scrollTo(0, document.body.scrollHeight);")
-            time.sleep(random.uniform(5, 10))
+            time.sleep(random.uniform(EXPAND_SLEEP_MIN, EXPAND_SLEEP_MAX))
 
             new_height = driver.execute_script("return document.body.scrollHeight")
             if new_height == last_height:
@@ -243,6 +254,12 @@ class DNSParser:
                 break
             else:
                 self.logger.info(f"Подгружено {new_items} новых товаров, всего {len(products)}")
+
+            # Периодический перезапуск драйвера для предотвращения утечек памяти
+            self._pages_processed += 1
+            if self._pages_processed >= DRIVER_RESTART_PAGES:
+                self.logger.info(f"Достигнут лимит страниц ({DRIVER_RESTART_PAGES}), перезапуск драйвера...")
+                driver = self._restart_driver()
 
             if max_items and len(products) >= max_items:
                 break
@@ -276,7 +293,7 @@ class DNSParser:
                 self.logger.warning(f"Ошибка загрузки {characteristics_url}: {e}, попытка {attempt+1}/4")
                 if attempt == 1:
                     return {}
-                time.sleep(random.uniform(5, 10))
+                time.sleep(random.uniform(EXPAND_SLEEP_MIN, EXPAND_SLEEP_MAX))
         else:
             self.logger.error(f"Не удалось загрузить {characteristics_url} после всех попыток")
             return {}
@@ -302,7 +319,7 @@ class DNSParser:
                 EC.element_to_be_clickable((By.CSS_SELECTOR, '.product-characteristics__expand'))
             )
             expand_btn.click()
-            time.sleep(random.uniform(5, 10))
+            time.sleep(random.uniform(EXPAND_SLEEP_MIN, EXPAND_SLEEP_MAX))
         except Exception:
             pass
 
