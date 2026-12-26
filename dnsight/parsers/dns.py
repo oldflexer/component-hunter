@@ -11,7 +11,7 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import TimeoutException
 from bs4 import BeautifulSoup
 
-from ..config.settings import DNS_CATEGORIES, REQUEST_TIMEOUT
+from ..config.settings import DNS_CATEGORIES, REQUEST_TIMEOUT, RETRY_ATTEMPTS_EMPTY, RETRY_DELAY_EMPTY, URL_LOAD_ATTEMPTS, SCROLL_MAX_ATTEMPTS, ANOMALY_THRESHOLD, SCRIPT_TIMEOUT
 from ..core.logging import get_logger
 from ..utils.chrome_version import detect_chrome_version, is_chrome_installed
 
@@ -41,14 +41,33 @@ class DNSParser:
         options.page_load_strategy = 'eager'
         options.add_argument('--no-sandbox')
         options.add_argument('--disable-dev-shm-usage')
+        options.add_argument('--disable-gpu')
+        options.add_argument('--disable-features=VizDisplayCompositor')
+        options.add_argument('--disable-blink-features=AutomationControlled')
+        options.add_argument('--disable-extensions')
+        options.add_argument('--disable-plugins')
+        options.add_argument('--window-size=1920,1080')
         
         self.driver = uc.Chrome(options=options, version_main=detect_chrome_version())
         self.driver.set_page_load_timeout(REQUEST_TIMEOUT)
-        time.sleep(random.uniform(5, 10))
+        self.driver.set_script_timeout(SCRIPT_TIMEOUT)
+        WebDriverWait(self.driver, 10).until(EC.presence_of_element_located((By.TAG_NAME, "body")))
         self.driver.switch_to.window(self.driver.current_window_handle)
         self.logger.info(f"undetected ChromeDriver инициализирован (eager strategy, headless={self.headless})")
         
         return self.driver
+
+    def safe_get(self, url: str, max_attempts: int = 3) -> bool:
+        """Загружает URL с повторными попытками при таймауте рендерера."""
+        for attempt in range(max_attempts):
+            try:
+                self.driver.get(url)
+                return True
+            except TimeoutException:
+                self.logger.warning(f"Таймаут загрузки {url}, попытка {attempt+1}/{max_attempts}")
+                time.sleep(5)
+        self.logger.error(f"Не удалось загрузить {url} после {max_attempts} попыток")
+        return False
 
     def _handle_error_page(self, driver) -> bool:
         """Проверяет, есть ли на странице элемент ошибки, и если да – делает cooldown."""
@@ -73,12 +92,12 @@ class DNSParser:
     def parse_category(self, category_key: str, max_pages: Optional[int] = None, max_items: Optional[int] = None) -> List[Dict]:
         """Парсинг категории с повторными попытками при 0 товарах."""
         products = []
-        for attempt in range(3):  # до 3 попыток
+        for attempt in range(RETRY_ATTEMPTS_EMPTY):  # до RETRY_ATTEMPTS_EMPTY попыток
             products = self._parse_category_attempt(category_key, max_pages, max_items)
             if products:
                 break
             self.logger.warning(f"Попытка {attempt+1}/3: 0 товаров для {category_key}, повтор через 30 сек...")
-            time.sleep(30)
+            time.sleep(RETRY_DELAY_EMPTY)
 
         if not products:
             self.logger.error(f"Не удалось получить товары для {category_key} после 3 попыток")
@@ -93,9 +112,10 @@ class DNSParser:
         url = DNS_CATEGORIES[category_key]
         driver = self._get_driver()
 
-        for attempt in range(2):
+        for attempt in range(URL_LOAD_ATTEMPTS):
             try:
-                driver.get(url)
+                if not self.safe_get(url):
+                    continue
                 if self._handle_error_page(driver):
                     continue
                 break
@@ -184,7 +204,7 @@ class DNSParser:
                     if price_text:
                         price = float(price_text)
                         # Валидация: отклоняем аномально большие цены (> 10 млн руб.)
-                        if price > 10_000_000:
+                        if price > ANOMALY_THRESHOLD:
                             self.logger.warning(f"Аномальная цена {price} для {name}, игнорируем")
                             price = None
                 products.append({
@@ -210,7 +230,7 @@ class DNSParser:
             new_height = driver.execute_script("return document.body.scrollHeight")
             if new_height == last_height:
                 scroll_attempts += 1
-                if scroll_attempts >= 10:
+                if scroll_attempts >= SCROLL_MAX_ATTEMPTS:
                     self.logger.info("Высота страницы не меняется, завершаем")
                     break
             else:
@@ -242,9 +262,10 @@ class DNSParser:
         else:
             characteristics_url = product_url.rstrip('/') + '/characteristics/'
 
-        for attempt in range(2):
+        for attempt in range(URL_LOAD_ATTEMPTS):
             try:
-                driver.get(characteristics_url)
+                if not self.safe_get(characteristics_url):
+                    continue
                 if self._handle_error_page(driver):
                     continue
                 WebDriverWait(driver, 15).until(
@@ -266,8 +287,9 @@ class DNSParser:
             if analog_link:
                 new_url = analog_link.get_attribute('href')
                 self.logger.info(f"Обнаружена страница аналогов, переходим по ссылке {new_url}")
-                driver.get(new_url)
-                time.sleep(random.uniform(3, 6))
+                if not self.safe_get(new_url):
+                    self.logger.error("Не удалось загрузить страницу аналогов")
+                    return {}
                 if self._handle_error_page(driver):
                     self.logger.error("Страница характеристик после перехода содержит ошибку")
                     return {}

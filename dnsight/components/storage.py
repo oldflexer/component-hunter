@@ -28,6 +28,7 @@ from dnsight.config.attributes import (
     ATTR_STORAGE_WARRANTY_ALT,
     ATTR_STORAGE_WARRANTY_ALT2,
 )
+from dnsight.config.settings import TB_TO_GB_MULTIPLIER
 
 
 class StorageComponent(BaseComponent):
@@ -113,7 +114,7 @@ class StorageComponent(BaseComponent):
         value = float(match.group(1))
         raw_lower = raw.lower()
         if 'tb' in raw_lower:
-            return int(value * 1024)
+            return int(value * TB_TO_GB_MULTIPLIER)
         return int(value)
 
     def get_interface(self) -> str:
@@ -141,7 +142,7 @@ class StorageComponent(BaseComponent):
         value = float(match.group(1))
         raw_lower = raw.lower()
         if 'gb' in raw_lower or 'гб' in raw_lower:
-            return int(value * 1024)
+            return int(value * TB_TO_GB_MULTIPLIER)
         return int(value)
 
     def get_write_speed(self) -> int:
@@ -160,7 +161,7 @@ class StorageComponent(BaseComponent):
         value = float(match.group(1))
         raw_lower = raw.lower()
         if 'gb' in raw_lower or 'гб' in raw_lower:
-            return int(value * 1024)
+            return int(value * TB_TO_GB_MULTIPLIER)
         return int(value)
 
     def get_tbw(self) -> int:
@@ -179,7 +180,7 @@ class StorageComponent(BaseComponent):
         value = float(match.group(1))
         raw_lower = raw.lower()
         if 'pb' in raw_lower:
-            return int(value * 1024)
+            return int(value * TB_TO_GB_MULTIPLIER)
         return int(value)
 
     def get_dwpd(self) -> float:
